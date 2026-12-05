@@ -65,23 +65,25 @@
   .actions .btn { padding: 12px 16px; font-size: 16px; }
 
   .rows { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 8px; min-height: 0; }
-  .row { display: grid; grid-template-columns: minmax(150px, 1.25fr) 104px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; background: var(--surface-1); border-radius: var(--radius); padding: 6px; min-height: 0; }
+  .row { display: grid; grid-template-columns: minmax(160px, 1.1fr) minmax(220px, 1.65fr) repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; background: var(--surface-1); border-radius: var(--radius); padding: 6px; min-height: 0; }
   .row .label { display: flex; flex-direction: column; justify-content: center; padding: 0 8px; min-width: 0; }
-  .row .bname { font-size: 19px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .bname { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.05; overflow-wrap: break-word; }
   .row .unit { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
-  .row .prog { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-right: 6px; }
-  .row .count { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .row .count span { font-size: 16px; color: var(--text-secondary); font-weight: 500; }
-  .bar { height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--text-secondary); border-radius: 3px; }
+  /* Status: big "left" number + one segment per block, colored by who did it */
+  .row .status { display: flex; align-items: center; gap: 14px; padding-right: 8px; min-width: 0; }
+  .row .left { display: flex; flex-direction: column; align-items: center; min-width: 64px; font-size: 46px; font-weight: 800; line-height: 0.95; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .row .left span { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin-top: 4px; }
+  .pips { flex: 1; display: flex; gap: 3px; height: 30px; min-width: 0; }
+  .pips i { flex: 1; background: var(--surface-3); border-radius: 3px; }
   .mbtn { background: var(--c); color: #191919; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
   .mbtn:active { filter: brightness(0.82); }
   .mbtn:disabled { background: var(--surface-2); color: var(--text-muted); }
   .mbtn.flash { animation: flash 0.6s ease-out; }
   @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
-  .row.done { background: transparent; outline: 1px solid var(--surface-2); }
-  .row.done .bname::after { content: "  ✓"; color: var(--good); }
-  .row.done .bar i { background: var(--good); }
+  .row.done { background: rgba(10, 172, 35, 0.14); outline: 2px solid rgba(10, 172, 35, 0.55); outline-offset: -2px; }
+  .row.done .left { color: var(--good); }
+  .row.done .left span { color: var(--good); }
+  .row.done .bname { color: var(--text-secondary); }
   .row.done .mbtn:disabled { background: transparent; color: var(--text-muted); }
 
   /* ---------- Toast & modal ---------- */
@@ -144,9 +146,13 @@
   @media (max-width: 820px) {
     .top { grid-template-columns: 1fr auto; grid-template-areas: "brand actions" "center center"; }
     .brand { grid-area: brand; } .actions { grid-area: actions; } .top .center { grid-area: center; text-align: center; }
-    .row { grid-template-columns: minmax(110px, 1fr) 70px repeat(4, minmax(0, 1fr)); }
-    .row .bname { font-size: 16px; white-space: normal; line-height: 1.1; }
-    .row .count { font-size: 19px; }
+    .row { grid-template-columns: minmax(96px, 0.9fr) minmax(130px, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .row .bname { font-size: 17px; white-space: normal; line-height: 1.1; }
+    .row .status { flex-direction: column; align-items: stretch; gap: 6px; padding-right: 2px; }
+    .row .left { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; font-size: 38px; }
+    .row .left span { margin-top: 0; }
+    .pips { flex: none; height: 18px; gap: 2px; }
+    .row .cnt { display: none; }
     .mbtn { font-size: 15px; }
     .clock { font-size: 52px; }
   }
@@ -398,6 +404,8 @@ function lastLine() {
 function renderEvent() {
   const done = ev.log.length;
   const clockText = ev.start ? fmt((ev.end || Date.now()) - ev.start) : '0:00';
+  const byRow = Object.fromEntries(BLOCKS.map(b => [b.key, []]));
+  ev.log.forEach(e => byRow[e.b].push(e.m));
   $app.innerHTML = `<div class="event">
     <header class="top">
       <div class="brand"><div class="title">Hyrox Scramble</div>
@@ -416,8 +424,11 @@ function renderEvent() {
       const c = countFor(b.key), full = c >= b.total;
       const dis = !ev.start || !!ev.end || full;
       return `<div class="row ${full ? 'done' : ''}">
-        <div class="label"><div class="bname">${b.name}</div><div class="unit">${b.unit} per block</div></div>
-        <div class="prog"><div class="count">${c}<span>/${b.total}</span></div><div class="bar"><i style="width:${(c / b.total) * 100}%"></i></div></div>
+        <div class="label"><div class="bname">${b.name}</div><div class="unit">${b.unit}<span class="cnt"> · ${c}/${b.total} done</span></div></div>
+        <div class="status">
+          <div class="left">${full ? '✓' : b.total - c}<span>${full ? 'done' : 'left'}</span></div>
+          <div class="pips" aria-label="${c} of ${b.total} done">${byRow[b.key].map(m => `<i style="background:${MEMBER_COLORS[m]}"></i>`).join('')}${'<i></i>'.repeat(b.total - c)}</div>
+        </div>
         ${names.map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}>${esc(n)}</button>`).join('')}
       </div>`;
     }).join('')}</main>

@@ -29,7 +29,8 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 
 **Event screen** (best in landscape)
 - **Start** starts the team clock.
-- There are 9 rows, one per block type. Each row shows its progress (for example, `3/8`) and has one button per athlete.
+- There are 9 rows, one per block type. Each row shows how many blocks are **left** in large type, plus a segmented bar with one segment per block. Each finished segment takes the color of the athlete who did it, so the status of every row can be read from across the gym. Finished rows turn green and show **✓ Done**.
+- Each row also has one button per athlete.
 - Each athlete's buttons have their own color: blue, orange, green or gold, in the order the names were entered.
 - An athlete taps their name in a row when they **finish** a block of that type. Each tap is saved with a timestamp. If someone finishes several blocks before logging, they tap once for each block. See *Blocks logged together* below.
 - A full row locks, so extra taps aren't logged.
