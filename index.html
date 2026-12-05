@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scramble">
+<meta name="theme-color" content="#1f1e1d">
+<title>Hyrox Scramble</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1f1e1d;
+    --surface-1: #262624;
+    --surface-2: #30302e;
+    --surface-3: #3d3d3a;
+    --border: #3d3d3a;
+    --text-primary: #faf9f5;
+    --text-secondary: #a6a39a;
+    --text-muted: #75736c;
+    --accent: #d97757;
+    --accent-press: #b85f42;
+    --accent-soft: rgba(217, 119, 87, 0.16);
+    --good: #0aac23;
+    --danger: #eb6263;
+    --radius: 12px;
+    --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text-primary); font-family: var(--font); }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: default; }
+  input { font: inherit; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Shared buttons ---------- */
+  .btn { background: var(--accent); color: #fff; border-radius: 10px; padding: 12px 22px; font-weight: 600; font-size: 17px; }
+  .btn:active { background: var(--accent-press); }
+  .btn.ghost { background: var(--surface-2); color: var(--text-primary); }
+  .btn.ghost:active { background: var(--surface-3); }
+  .btn.danger { background: var(--danger); color: #191919; }
+  .btn:disabled { background: var(--surface-1); color: var(--text-muted); }
+
+  /* ---------- Event screen ---------- */
+  .event { height: 100dvh; display: grid; grid-template-rows: auto 1fr; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); gap: 10px; }
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; min-height: 84px; }
+  .brand .title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { color: var(--text-secondary); font-size: 16px; margin-top: 2px; }
+  .brand .sub b { color: var(--text-primary); font-size: 20px; }
+  .clock { font-family: var(--mono); font-size: 64px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+  .clock.idle { color: var(--text-muted); }
+  .clock.final { color: var(--accent); }
+  .top .center { text-align: center; }
+  .last { margin-top: 6px; font-size: 16px; color: var(--text-secondary); min-height: 20px; white-space: nowrap; }
+  .last b { color: var(--text-primary); }
+  .last.pulse { animation: pulse 0.8s ease-out; }
+  @keyframes pulse { 0% { color: var(--accent); } 100% { color: var(--text-secondary); } }
+  .start { background: var(--accent); color: #fff; font-size: 30px; font-weight: 700; padding: 16px 64px; border-radius: 16px; box-shadow: 0 0 0 6px var(--accent-soft); }
+  .start:active { background: var(--accent-press); }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .actions .btn { padding: 12px 16px; font-size: 16px; }
+
+  .rows { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+  .row { display: grid; grid-template-columns: minmax(150px, 1.25fr) 104px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; background: var(--surface-1); border-radius: var(--radius); padding: 6px; min-height: 0; }
+  .row .label { display: flex; flex-direction: column; justify-content: center; padding: 0 8px; min-width: 0; }
+  .row .bname { font-size: 19px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .unit { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .row .prog { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-right: 6px; }
+  .row .count { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row .count span { font-size: 16px; color: var(--text-secondary); font-weight: 500; }
+  .bar { height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--text-secondary); border-radius: 3px; }
+  .mbtn { background: var(--c); color: #191919; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
+  .mbtn:active { filter: brightness(0.82); }
+  .mbtn:disabled { background: var(--surface-2); color: var(--text-muted); }
+  .mbtn.flash { animation: flash 0.6s ease-out; }
+  @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
+  .row.done { background: transparent; outline: 1px solid var(--surface-2); }
+  .row.done .bname::after { content: "  ✓"; color: var(--good); }
+  .row.done .bar i { background: var(--good); }
+  .row.done .mbtn:disabled { background: transparent; color: var(--text-muted); }
+
+  /* ---------- Toast & modal ---------- */
+  .toast { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%) translateY(-20px); background: var(--surface-3); color: var(--text-primary); padding: 14px 22px; border-radius: 12px; font-size: 18px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; box-shadow: 0 8px 30px rgba(0,0,0,0.5); z-index: 50; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.warn { background: #5a2f2f; }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+  .modal { background: var(--surface-1); border-radius: 16px; padding: 26px; width: min(480px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  .modal h2 { margin: 0 0 8px; font-size: 22px; }
+  .modal p { margin: 0 0 22px; color: var(--text-secondary); font-size: 17px; line-height: 1.45; }
+  .modal .btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .modal .stack { display: flex; flex-direction: column; gap: 10px; }
+  .modal .stack .btn { width: 100%; text-align: left; }
+
+  /* ---------- Setup screen ---------- */
+  .page { min-height: 100dvh; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left)); max-width: 1180px; margin: 0 auto; }
+  .setup { max-width: 560px; margin: 6vh auto 0; }
+  .setup h1 { font-size: 32px; margin: 0 0 6px; }
+  .setup p { color: var(--text-secondary); margin: 0 0 26px; font-size: 17px; line-height: 1.45; }
+  .field { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .field .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .field input { flex: 1; background: var(--surface-1); border: 1px solid var(--border); color: var(--text-primary); border-radius: 10px; padding: 14px 16px; font-size: 20px; -webkit-user-select: text; user-select: text; }
+  .field input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .setup .btns { display: flex; gap: 10px; margin-top: 22px; }
+
+  /* ---------- Results screen ---------- */
+  .results { -webkit-user-select: text; user-select: text; }
+  .rhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .rhead h1 { margin: 0; font-size: 30px; }
+  .rhead .meta { color: var(--text-secondary); margin-top: 4px; font-size: 16px; }
+  .rhead .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 26px; }
+  .tile { background: var(--surface-1); border-radius: var(--radius); padding: 16px 18px; }
+  .tile .k { color: var(--text-secondary); font-size: 14px; }
+  .tile .v { font-size: 34px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .tile .s { color: var(--text-secondary); font-size: 14px; margin-top: 2px; }
+  .tile.hero .v { color: var(--accent); }
+  section.card { background: var(--surface-1); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
+  section.card h2 { margin: 0 0 4px; font-size: 19px; }
+  section.card .hint { color: var(--text-secondary); font-size: 14px; margin: 0 0 14px; line-height: 1.4; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 500; font-size: 13px; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--surface-2); white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+  .who { display: inline-flex; align-items: center; gap: 8px; }
+  .who i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .muted { color: var(--text-muted); }
+  .sub2 { color: var(--text-secondary); font-size: 13px; }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart svg text { font-family: var(--font); }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-3); color: var(--text-primary); border-radius: 8px; padding: 8px 11px; font-size: 13px; line-height: 1.4; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.1s; z-index: 5; }
+  .tip b { font-weight: 650; }
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .twocol { grid-template-columns: 1fr; } }
+
+  /* ---------- Portrait / smaller screens ---------- */
+  @media (max-width: 820px) {
+    .top { grid-template-columns: 1fr auto; grid-template-areas: "brand actions" "center center"; }
+    .brand { grid-area: brand; } .actions { grid-area: actions; } .top .center { grid-area: center; text-align: center; }
+    .row { grid-template-columns: minmax(110px, 1fr) 70px repeat(4, minmax(0, 1fr)); }
+    .row .bname { font-size: 16px; white-space: normal; line-height: 1.1; }
+    .row .count { font-size: 19px; }
+    .mbtn { font-size: 15px; }
+    .clock { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+'use strict';
+
+/* ================= Event definition ================= */
+const BLOCKS = [
+  { key: 'run',    name: 'Run',               unit: '1 km',     total: 16, abbr: 'RUN' },
+  { key: 'ski',    name: 'SkiErg',            unit: '250 m',    total: 8,  abbr: 'SKI' },
+  { key: 'push',   name: 'Sled Push',         unit: '1 length', total: 8,  abbr: 'PUSH' },
+  { key: 'pull',   name: 'Sled Pull',         unit: '1 length', total: 8,  abbr: 'PULL' },
+  { key: 'bbj',    name: 'Burpee Broad Jump', unit: '1 length', total: 8,  abbr: 'BBJ' },
+  { key: 'row',    name: 'RowErg',            unit: '250 m',    total: 8,  abbr: 'ROW' },
+  { key: 'farmer', name: 'Farmers Carry',     unit: '1 lap',    total: 10, abbr: 'FARM' },
+  { key: 'lunge',  name: 'Sandbag Lunges',    unit: '1 length', total: 10, abbr: 'LUNGE' },
+  { key: 'wall',   name: 'Wall Balls',        unit: '20 reps',  total: 10, abbr: 'WB' },
+];
+const BLOCK = Object.fromEntries(BLOCKS.map(b => [b.key, b]));
+const TOTAL = BLOCKS.reduce((s, b) => s + b.total, 0); // 86
+const MEMBER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05']; // validated categorical slots 1–4 (dark)
+const BATCH_MS = 15000; // taps by the same athlete less than this apart are treated as blocks done together
+
+/* ================= Storage ================= */
+const KEY_NAMES = 'hyroxScramble.names.v1';
+const KEY_EVENT = 'hyroxScramble.event.v1';
+function load(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Could not save — storage unavailable', true); } }
+function freshEvent() { return { start: null, end: null, log: [], redo: [] }; }
+
+let names = load(KEY_NAMES);
+let ev = load(KEY_EVENT) || freshEvent();
+let view = !names ? 'setup' : (ev.end ? 'results' : 'event');
+if (!names) names = ['Athlete 1', 'Athlete 2', 'Athlete 3', 'Athlete 4'];
+
+/* ================= Helpers ================= */
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function fmt(ms, tenths) {
+  if (ms == null || isNaN(ms)) return '–';
+  const neg = ms < 0; ms = Math.abs(ms);
+  const totalS = Math.floor(ms / 1000);
+  const h = Math.floor(totalS / 3600), m = Math.floor((totalS % 3600) / 60), s = totalS % 60;
+  const ss = String(s).padStart(2, '0');
+  let out = h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  if (tenths) out += '.' + Math.floor((ms % 1000) / 100);
+  return (neg ? '-' : '') + out;
+}
+const countFor = key => ev.log.filter(e => e.b === key).length;
+const who = i => `<span class="who"><i style="background:${MEMBER_COLORS[i]}"></i>${esc(names[i])}</span>`;
+
+/**
+ * Each log entry enriched with its split.
+ * Raw split = time since that athlete's previous tap (any row), or since Start.
+ * Batched taps: when an athlete finishes several blocks and logs them back to back
+ * (each tap less than BATCH_MS after their previous one), the whole stretch, from the
+ * tap before the batch to the last tap in it, is divided evenly across those blocks.
+ */
+function enriched() {
+  const prev = [ev.start, ev.start, ev.start, ev.start], hasPrev = [false, false, false, false];
+  const cur = [null, null, null, null];
+  const typeCount = {};
+  const out = ev.log.map((e, i) => {
+    typeCount[e.b] = (typeCount[e.b] || 0) + 1;
+    const raw = e.t - prev[e.m];
+    const r = { n: i + 1, t: e.t, m: e.m, b: e.b, typeNo: typeCount[e.b],
+      elapsed: e.t - ev.start,   // tap time, ms since Start
+      rawSplit: raw, prevT: prev[e.m] };
+    if (hasPrev[e.m] && raw < BATCH_MS) cur[e.m].push(r); else cur[e.m] = [r];
+    r.group = cur[e.m];
+    prev[e.m] = e.t; hasPrev[e.m] = true;
+    return r;
+  });
+  const done = new Set();
+  out.forEach(r => {
+    const g = r.group; if (done.has(g)) return; done.add(g);
+    const g0 = g[0].prevT - ev.start, span = g[g.length - 1].t - g[0].prevT;
+    g.forEach((x, k) => {
+      x.batch = g.length;
+      x.split = span / g.length;                       // adjusted split used in all stats
+      x.from = g0 + (span * k) / g.length;             // adjusted block start (timeline)
+      x.to = g0 + (span * (k + 1)) / g.length;         // adjusted block end (timeline)
+    });
+  });
+  out.forEach(r => { delete r.group; delete r.prevT; });
+  return out;
+}
+
+/* ================= Toast & modal ================= */
+let toastTimer;
+function toast(msg, warn) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (warn ? ' warn' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast' + (warn ? ' warn' : ''); }, 2200);
+}
+function modal(html, bind) {
+  const scrim = document.createElement('div');
+  scrim.className = 'scrim';
+  scrim.innerHTML = `<div class="modal">${html}</div>`;
+  const close = () => scrim.remove();
+  scrim.addEventListener('click', e => { if (e.target === scrim) close(); });
+  document.body.appendChild(scrim);
+  bind(scrim, close);
+}
+function confirmModal(title, body, okLabel, onOk, danger) {
+  modal(`<h2>${title}</h2><p>${body}</p><div class="btns">
+      <button class="btn ghost" data-x="cancel">Cancel</button>
+      <button class="btn ${danger ? 'danger' : ''}" data-x="ok">${okLabel}</button></div>`,
+    (root, close) => {
+      root.querySelector('[data-x=cancel]').onclick = close;
+      root.querySelector('[data-x=ok]').onclick = () => { close(); onOk(); };
+    });
+}
+
+/* ================= Screen wake lock ================= */
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* not supported or denied */ }
+}
+function releaseAwake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ev.start && !ev.end) keepAwake(); });
+
+/* ================= Actions ================= */
+function startEvent() {
+  ev = { start: Date.now(), end: null, log: [], redo: [] };
+  save(KEY_EVENT, ev);
+  keepAwake();
+  render();
+}
+
+function press(m, key, btn) {
+  if (!ev.start || ev.end) return;
+  const blk = BLOCK[key];
+  const done = countFor(key);
+  if (done >= blk.total) return;
+  const now = Date.now();
+  ev.log.push({ t: now, m, b: key });
+  ev.redo = []; // a new tap clears anything waiting to be redone
+  if (ev.log.length >= TOTAL) ev.end = now;
+  save(KEY_EVENT, ev);
+  render();
+  const b = $app.querySelector(`.mbtn[data-m="${m}"][data-b="${key}"]`);
+  if (b) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+  const ll = document.getElementById('last'); if (ll) ll.classList.add('pulse');
+  if (ev.end) {
+    releaseAwake();
+    toast(`Finished! Team time ${fmt(ev.end - ev.start)}`);
+    setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800);
+  }
+}
+
+function undoLast() {
+  if (!ev.log.length) return;
+  const last = ev.log.pop();
+  (ev.redo = ev.redo || []).push(last);
+  const wasEnded = !!ev.end;
+  ev.end = null;
+  save(KEY_EVENT, ev);
+  if (wasEnded) keepAwake();
+  view = 'event';
+  render();
+  toast(`Undone: ${names[last.m]} · ${BLOCK[last.b].name}`);
+}
+
+function redoLast() {
+  if (!ev.redo || !ev.redo.length) return;
+  const e = ev.redo.pop();
+  ev.log.push(e); // restored with its original timestamp
+  if (ev.log.length >= TOTAL) ev.end = e.t;
+  save(KEY_EVENT, ev);
+  render();
+  toast(`Redone: ${names[e.m]} · ${BLOCK[e.b].name}`);
+  if (ev.end) { releaseAwake(); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
+}
+
+function resetEvent() {
+  confirmModal('Reset the event?',
+    'This deletes the clock and every logged block on this device. Download the CSV first if you want to keep it. Names are kept.',
+    'Reset event', () => { releaseAwake(); ev = freshEvent(); save(KEY_EVENT, ev); view = 'event'; render(); }, true);
+}
+
+function openMenu() {
+  modal(`<h2>Menu</h2><p>Hyrox Scramble · ${TOTAL} blocks · 4 athletes</p><div class="stack">
+      <button class="btn ghost" data-x="names">Edit athlete names</button>
+      <button class="btn ghost" data-x="csv" ${ev.log.length ? '' : 'disabled'}>Download CSV log</button>
+      <button class="btn ghost" data-x="reset" style="color:var(--danger)">Reset event…</button>
+      <button class="btn ghost" data-x="close">Close</button></div>`,
+    (root, close) => {
+      root.querySelector('[data-x=names]').onclick = () => { close(); view = 'setup'; render(); };
+      root.querySelector('[data-x=csv]').onclick = () => { close(); downloadCSV(); };
+      root.querySelector('[data-x=reset]').onclick = () => { close(); resetEvent(); };
+      root.querySelector('[data-x=close]').onclick = close;
+    });
+}
+
+/* ================= CSV ================= */
+function downloadCSV() {
+  const E = enriched();
+  const q = v => { v = String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const rows = [['press', 'athlete', 'block', 'block_number', 'block_total', 'timestamp', 'elapsed', 'elapsed_seconds', 'split', 'split_seconds', 'raw_split', 'raw_split_seconds', 'logged_together']];
+  E.forEach(r => {
+    const blk = BLOCK[r.b];
+    rows.push([r.n, names[r.m], blk.name, r.typeNo, blk.total, new Date(r.t).toISOString(),
+      fmt(r.elapsed, true), (Math.floor(r.elapsed / 100) / 10).toFixed(1), fmt(r.split, true), (Math.floor(r.split / 100) / 10).toFixed(1),
+      fmt(r.rawSplit, true), (Math.floor(r.rawSplit / 100) / 10).toFixed(1), r.batch]);
+  });
+  rows.push([]);
+  rows.push(['event_start', new Date(ev.start).toISOString()]);
+  rows.push(['event_end', ev.end ? new Date(ev.end).toISOString() : 'not finished']);
+  rows.push(['team_time', ev.end ? fmt(ev.end - ev.start, true) : '', ev.end ? (Math.floor((ev.end - ev.start) / 100) / 10).toFixed(1) : '']);
+  const csv = rows.map(r => r.map(q).join(',')).join('\n');
+  const d = new Date(ev.start || Date.now());
+  const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hyrox-scramble-${stamp}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ================= Render: setup ================= */
+function renderSetup() {
+  $app.innerHTML = `<div class="page"><div class="setup">
+    <h1>Athletes</h1>
+    <p>Enter the four team members. Their names appear on the buttons in every row. Names are saved on this device.</p>
+    ${names.map((n, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
+      <input maxlength="14" value="${esc(n)}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}
+    <div class="btns"><button class="btn" data-act="saveNames">Save names</button>
+    ${load(KEY_NAMES) ? '<button class="btn ghost" data-act="cancelNames">Cancel</button>' : ''}</div>
+  </div></div>`;
+}
+
+/* ================= Render: event ================= */
+function lastLine() {
+  if (!ev.log.length) return 'Tap your name when you finish a block';
+  const E = enriched(), r = E[E.length - 1];
+  const tail = r.batch > 1 ? `${r.batch} blocks logged together · <b>${fmt(r.split)}</b> each` : `split <b>${fmt(r.split)}</b>`;
+  return `Last: <b>${esc(names[r.m])}</b> · ${BLOCK[r.b].name} ${r.typeNo}/${BLOCK[r.b].total} · ${tail}`;
+}
+function renderEvent() {
+  const done = ev.log.length;
+  const clockText = ev.start ? fmt((ev.end || Date.now()) - ev.start) : '0:00';
+  $app.innerHTML = `<div class="event">
+    <header class="top">
+      <div class="brand"><div class="title">Hyrox Scramble</div>
+        <div class="sub"><b class="tnum">${done}</b> / ${TOTAL} blocks</div></div>
+      <div class="center">${ev.start
+        ? `<div id="clock" class="clock ${ev.end ? 'final' : ''}">${clockText}</div><div id="last" class="last">${lastLine()}</div>`
+        : `<button class="start" data-act="start">Start</button>`}</div>
+      <div class="actions">
+        <button class="btn ghost" data-act="undo" ${done ? '' : 'disabled'}>Undo</button>
+        <button class="btn ghost" data-act="redo" ${ev.redo && ev.redo.length ? '' : 'disabled'}>Redo${ev.redo && ev.redo.length > 1 ? ` (${ev.redo.length})` : ''}</button>
+        <button class="btn ghost" data-act="results" ${done ? '' : 'disabled'}>Results</button>
+        <button class="btn ghost" data-act="menu" aria-label="Menu">•••</button>
+      </div>
+    </header>
+    <main class="rows">${BLOCKS.map(b => {
+      const c = countFor(b.key), full = c >= b.total;
+      const dis = !ev.start || !!ev.end || full;
+      return `<div class="row ${full ? 'done' : ''}">
+        <div class="label"><div class="bname">${b.name}</div><div class="unit">${b.unit} per block</div></div>
+        <div class="prog"><div class="count">${c}<span>/${b.total}</span></div><div class="bar"><i style="width:${(c / b.total) * 100}%"></i></div></div>
+        ${names.map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}>${esc(n)}</button>`).join('')}
+      </div>`;
+    }).join('')}</main>
+  </div>`;
+}
+setInterval(() => {
+  if (view !== 'event' || !ev.start || ev.end) return;
+  const c = document.getElementById('clock');
+  if (c) c.textContent = fmt(Date.now() - ev.start);
+}, 250);
+
+/* ================= Render: results ================= */
+function stats(list) {
+  if (!list.length) return { n: 0, sum: 0, avg: null, min: null, max: null };
+  let sum = 0, min = list[0], max = list[0];
+  list.forEach(r => { sum += r.split; if (r.split < min.split) min = r; if (r.split > max.split) max = r; });
+  return { n: list.length, sum, avg: sum / list.length, min, max };
+}
+
+function renderResults() {
+  const E = enriched();
+  if (!ev.start || !E.length) { view = 'event'; return renderEvent(); }
+  const finished = !!ev.end;
+  const teamTime = (ev.end || E[E.length - 1].t) - ev.start;
+  const all = stats(E);
+  const byM = [0, 1, 2, 3].map(i => E.filter(r => r.m === i));
+  const byB = BLOCKS.map(b => E.filter(r => r.b === b.key));
+  const startDate = new Date(ev.start);
+  const batched = E.filter(r => r.batch > 1).length;
+  const batchNote = batched ? `<p class="hint" style="margin:-12px 0 22px">${batched} blocks were logged together (same athlete, taps under ${BATCH_MS / 1000} s apart). Their combined time is split evenly across those blocks in every stat below.</p>` : '';
+
+  const memberRows = byM.map((list, i) => {
+    const s = stats(list);
+    const last = list.length ? list[list.length - 1].elapsed : null;
+    return `<tr><td>${who(i)}</td>
+      <td class="num">${s.n}</td>
+      <td class="num">${E.length ? Math.round((s.n / E.length) * 100) : 0}%</td>
+      <td class="num">${fmt(s.sum)}</td>
+      <td class="num">${fmt(s.avg)}</td>
+      <td class="num">${s.min ? `${fmt(s.min.split)} <span class="sub2">${BLOCK[s.min.b].abbr}</span>` : '–'}</td>
+      <td class="num">${s.max ? `${fmt(s.max.split)} <span class="sub2">${BLOCK[s.max.b].abbr}</span>` : '–'}</td>
+      <td class="num">${last == null ? '–' : fmt(teamTime - last)}</td></tr>`;
+  }).join('');
+
+  const blockRows = BLOCKS.map((b, bi) => {
+    const s = stats(byB[bi]);
+    return `<tr><td>${b.name} <span class="sub2">${b.unit}</span></td>
+      <td class="num">${s.n}/${b.total}</td>
+      <td class="num">${fmt(s.avg)}</td>
+      <td class="num">${s.min ? `${fmt(s.min.split)} <span class="sub2">${esc(names[s.min.m])}</span>` : '–'}</td>
+      <td class="num">${s.max ? `${fmt(s.max.split)} <span class="sub2">${esc(names[s.max.m])}</span>` : '–'}</td>
+      <td class="num">${s.n ? fmt(s.sum) : '–'}</td></tr>`;
+  }).join('');
+
+  const matrixRows = BLOCKS.map((b, bi) => `<tr><td>${b.name}</td>${[0, 1, 2, 3].map(i => {
+      const s = stats(byB[bi].filter(r => r.m === i));
+      return s.n ? `<td class="num">${s.n} <span class="sub2">×</span> ${fmt(s.avg)}</td>` : `<td class="num muted">–</td>`;
+    }).join('')}</tr>`).join('');
+
+  const logRows = E.map(r => `<tr><td class="num">${r.n}</td><td class="num">${fmt(r.elapsed)}</td><td>${who(r.m)}</td>
+      <td>${BLOCK[r.b].name}</td><td class="num">${r.typeNo}/${BLOCK[r.b].total}</td><td class="num">${fmt(r.split)}${r.batch > 1 ? ` <span class="sub2">÷${r.batch}</span>` : ''}</td><td class="num">${fmt(r.rawSplit)}</td></tr>`).join('');
+
+  $app.innerHTML = `<div class="page results">
+    <div class="rhead">
+      <div><h1>${finished ? 'Results' : 'Results so far'}</h1>
+        <div class="meta">${startDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · started ${startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${finished ? '' : ` · in progress, ${E.length}/${TOTAL} blocks`}</div></div>
+      <div class="btns">
+        <button class="btn ghost" data-act="back">Back to event</button>
+        <button class="btn" data-act="csv">Download CSV</button>
+        <button class="btn ghost" data-act="menu">•••</button>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile hero"><div class="k">${finished ? 'Team time' : 'Time to last block'}</div><div class="v">${fmt(teamTime)}</div><div class="s">${E.length}/${TOTAL} blocks</div></div>
+      <div class="tile"><div class="k">Team pace</div><div class="v">${fmt(teamTime / E.length)}</div><div class="s">clock time per block completed</div></div>
+      <div class="tile"><div class="k">Average split</div><div class="v">${fmt(all.avg)}</div><div class="s">per athlete per block</div></div>
+      <div class="tile"><div class="k">Fastest split</div><div class="v">${fmt(all.min.split)}</div><div class="s">${esc(names[all.min.m])} · ${BLOCK[all.min.b].name}</div></div>
+    </div>
+
+    ${batchNote}
+    <section class="card"><h2>Timeline</h2>
+      <p class="hint">Each bar is one block, from the athlete's previous press to this one. Tap or hover a bar for details.</p>
+      <div class="chart" id="timeline"></div></section>
+
+    <section class="card"><h2>Team progress</h2>
+      <p class="hint">Blocks completed over time. A steeper line means a faster stretch.</p>
+      <div class="chart" id="progress"></div></section>
+
+    <section class="card"><h2>Athletes</h2>
+      <p class="hint">Working time is the sum of an athlete's splits. “Done before finish” is how long before the team's final press their last block ended.</p>
+      <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Blocks</th><th class="num">Share</th><th class="num">Working time</th><th class="num">Avg split</th><th class="num">Fastest</th><th class="num">Slowest</th><th class="num">Done before finish</th></tr></thead>
+      <tbody>${memberRows}</tbody></table></div></section>
+
+    <section class="card"><h2>Block types</h2>
+      <p class="hint">Splits include moving to the station and any rest, so they show the real time each block cost.</p>
+      <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Done</th><th class="num">Avg split</th><th class="num">Fastest</th><th class="num">Slowest</th><th class="num">Total time</th></tr></thead>
+      <tbody>${blockRows}</tbody></table></div></section>
+
+    <section class="card"><h2>Who did what</h2>
+      <p class="hint">Blocks × average split for each athlete and block type.</p>
+      <div class="tablewrap"><table><thead><tr><th>Block</th>${[0, 1, 2, 3].map(i => `<th class="num">${who(i)}</th>`).join('')}</tr></thead>
+      <tbody>${matrixRows}</tbody></table></div></section>
+
+    <section class="card"><h2>Full log</h2>
+      <p class="hint">Every tap in order. This is what the CSV contains. Raw split is the time since that athlete's previous tap; ÷N marks blocks logged together, whose time is split evenly.</p>
+      <div class="tablewrap"><table><thead><tr><th class="num">#</th><th class="num">Clock</th><th>Athlete</th><th>Block</th><th class="num">Block #</th><th class="num">Split</th><th class="num">Raw split</th></tr></thead>
+      <tbody>${logRows}</tbody></table></div></section>
+  </div>`;
+
+  drawTimeline(document.getElementById('timeline'), E, teamTime);
+  drawProgress(document.getElementById('progress'), E, teamTime);
+}
+
+/* ================= Charts ================= */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function niceStep(totalMs, maxTicks) {
+  const steps = [30e3, 60e3, 120e3, 300e3, 600e3, 900e3, 1200e3, 1800e3, 3600e3];
+  return steps.find(s => totalMs / s <= maxTicks) || 3600e3;
+}
+function tipAt(container, html, x, y) {
+  let tip = container.querySelector('.tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; container.appendChild(tip); }
+  tip.innerHTML = html;
+  tip.style.opacity = 1;
+  const w = tip.offsetWidth, cw = container.clientWidth;
+  tip.style.left = Math.max(0, Math.min(cw - w, x - w / 2)) + 'px';
+  tip.style.top = (y - tip.offsetHeight - 10) + 'px';
+}
+function hideTip(container) { const t = container.querySelector('.tip'); if (t) t.style.opacity = 0; }
+function xAxis(W, H, x, span, gridTop) {
+  const step = niceStep(span, Math.max(3, Math.floor((W - 120) / 90)));
+  let s = '';
+  for (let t = 0; t <= span + 1; t += step) {
+    const px = x(t);
+    s += `<line x1="${px}" x2="${px}" y1="${gridTop}" y2="${H - 22}" stroke="#3d3d3a" stroke-width="1"/>
+          <text x="${px}" y="${H - 6}" fill="#a6a39a" font-size="12" text-anchor="middle">${fmt(t)}</text>`;
+  }
+  return s;
+}
+
+function drawTimeline(el, E, span) {
+  const W = el.clientWidth, labelW = 96, padR = 14, laneH = 40, laneGap = 10, top = 4;
+  const H = top + 4 * laneH + 3 * laneGap + 34;
+  const x = t => labelW + (t / span) * (W - labelW - padR);
+  let s = xAxis(W, H, x, span, top);
+  for (let i = 0; i < 4; i++) {
+    const y = top + i * (laneH + laneGap);
+    s += `<text x="0" y="${y + laneH / 2 + 5}" fill="#faf9f5" font-size="14" font-weight="600">${esc(names[i].slice(0, 11))}</text>`;
+  }
+  E.forEach((r, idx) => {
+    const y = top + r.m * (laneH + laneGap);
+    const x0 = x(r.from) + 1, x1 = x(r.to) - 1, w = Math.max(1.5, x1 - x0);
+    s += `<rect data-i="${idx}" x="${x0}" y="${y}" width="${w}" height="${laneH}" rx="${Math.min(4, w / 2)}" fill="${MEMBER_COLORS[r.m]}"/>`;
+    const lab = BLOCK[r.b].abbr;
+    if (w > lab.length * 7.5 + 8) s += `<text x="${x0 + w / 2}" y="${y + laneH / 2 + 4}" fill="#191919" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none">${lab}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`;
+  const svg = el.querySelector('svg');
+  const show = ev2 => {
+    const t = ev2.target.closest('rect[data-i]');
+    if (!t) return hideTip(el);
+    const r = E[+t.dataset.i], box = el.getBoundingClientRect(), rb = t.getBoundingClientRect();
+    tipAt(el, `<b>${esc(names[r.m])}</b> · ${BLOCK[r.b].name} #${r.typeNo}<br>Split <b>${fmt(r.split)}</b> · ${fmt(r.from)} → ${fmt(r.to)}${r.batch > 1 ? `<br>${r.batch} blocks logged together, time split evenly` : ''}`,
+      rb.left - box.left + rb.width / 2, rb.top - box.top);
+  };
+  svg.addEventListener('pointermove', show);
+  svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => hideTip(el));
+}
+
+function drawProgress(el, E, span) {
+  const W = el.clientWidth, H = 240, left = 40, padR = 14, top = 10, bottom = 28;
+  const x = t => left + (t / span) * (W - left - padR);
+  const y = n => top + (1 - n / TOTAL) * (H - top - bottom);
+  let s = xAxis(W, H, x, span, top);
+  [0, 20, 40, 60, 80].forEach(n => {
+    s += `<line x1="${left}" x2="${W - padR}" y1="${y(n)}" y2="${y(n)}" stroke="#3d3d3a" stroke-width="1" ${n ? 'stroke-dasharray="2 4"' : ''}/>
+          <text x="${left - 8}" y="${y(n) + 4}" fill="#a6a39a" font-size="12" text-anchor="end">${n}</text>`;
+  });
+  s += `<line x1="${left}" x2="${W - padR}" y1="${y(TOTAL)}" y2="${y(TOTAL)}" stroke="#75736c" stroke-width="1" stroke-dasharray="4 4"/>
+        <text x="${W - padR}" y="${y(TOTAL) - 5}" fill="#a6a39a" font-size="12" text-anchor="end">${TOTAL} blocks</text>`;
+  let d = `M${x(0)},${y(0)}`;
+  E.forEach((r, i) => { d += ` H${x(r.elapsed)} V${y(i + 1)}`; });
+  s += `<path d="${d}" fill="none" stroke="#d97757" stroke-width="2" stroke-linejoin="round"/>
+        <line id="xh" y1="${top}" y2="${H - bottom}" stroke="#a6a39a" stroke-width="1" opacity="0"/>
+        <circle id="xd" r="5" fill="#d97757" stroke="#262624" stroke-width="2" opacity="0"/>
+        <rect x="${left}" y="0" width="${W - left - padR}" height="${H}" fill="transparent" id="hit"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`;
+  const svg = el.querySelector('svg'), xh = svg.querySelector('#xh'), xd = svg.querySelector('#xd');
+  const show = e2 => {
+    const box = svg.getBoundingClientRect();
+    const px = e2.clientX - box.left;
+    const t = ((px - left) / (W - left - padR)) * span;
+    let k = 0;
+    while (k < E.length && E[k].elapsed <= t) k++;
+    if (k === 0) { xh.setAttribute('opacity', 0); xd.setAttribute('opacity', 0); return hideTip(el); }
+    const r = E[k - 1];
+    xh.setAttribute('x1', x(r.elapsed)); xh.setAttribute('x2', x(r.elapsed)); xh.setAttribute('opacity', 0.6);
+    xd.setAttribute('cx', x(r.elapsed)); xd.setAttribute('cy', y(k)); xd.setAttribute('opacity', 1);
+    tipAt(el, `<b>${k}/${TOTAL}</b> at ${fmt(r.elapsed)}<br>${esc(names[r.m])} · ${BLOCK[r.b].name} #${r.typeNo}`, x(r.elapsed), y(k));
+  };
+  svg.addEventListener('pointermove', show);
+  svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { xh.setAttribute('opacity', 0); xd.setAttribute('opacity', 0); hideTip(el); });
+}
+
+/* ================= Router & events ================= */
+function render() {
+  if (view === 'setup') renderSetup();
+  else if (view === 'results') renderResults();
+  else renderEvent();
+}
+
+$app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  switch (b.dataset.act) {
+    case 'start': startEvent(); break;
+    case 'press': press(+b.dataset.m, b.dataset.b, b); break;
+    case 'undo': undoLast(); break;
+    case 'redo': redoLast(); break;
+    case 'results': view = 'results'; render(); window.scrollTo(0, 0); break;
+    case 'back': view = 'event'; render(); break;
+    case 'menu': openMenu(); break;
+    case 'csv': downloadCSV(); break;
+    case 'saveNames': {
+      const vals = [...$app.querySelectorAll('.field input')].map((inp, i) => inp.value.trim() || `Athlete ${i + 1}`);
+      if (new Set(vals.map(v => v.toLowerCase())).size < 4) { toast('Each athlete needs a different name', true); return; }
+      names = vals; save(KEY_NAMES, names);
+      view = ev.end ? 'results' : 'event'; render(); break;
+    }
+    case 'cancelNames': view = ev.end ? 'results' : 'event'; render(); break;
+  }
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (view === 'results') renderResults(); }, 150); });
+window.addEventListener('beforeunload', e => { if (ev.start && !ev.end) { e.preventDefault(); e.returnValue = ''; } });
+
+if (ev.start && !ev.end) keepAwake();
+render();
+</script>
+</body>
+</html>
