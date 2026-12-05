@@ -70,18 +70,19 @@
   .row .bname { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.05; overflow-wrap: break-word; }
   .row .unit { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
   /* Status: large remaining count, readable from across the gym; done/total in small type */
-  .row .status { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
-  .row .remain { font-size: 56px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 1.2ch; text-align: right; }
-  .row .meta { display: flex; flex-direction: column; line-height: 1.15; }
-  .row .meta b { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
-  .row .meta span { font-size: 17px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .row .status { display: flex; align-items: center; justify-content: center; gap: 16px; min-width: 0; }
+  .row .remain { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+  .row .remain .n { font-size: 48px; font-weight: 800; line-height: 0.9; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .row .remain .l { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin-top: 3px; }
+  .row .meta { font-size: 16px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 14px; border-left: 1px solid var(--surface-3); line-height: 1.2; }
   .mbtn { background: var(--c); color: #191919; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
   .mbtn:active { filter: brightness(0.82); }
   .mbtn:disabled { background: var(--surface-2); color: var(--text-muted); }
   .mbtn.flash { animation: flash 0.6s ease-out; }
   @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
   .row.done { background: rgba(10, 172, 35, 0.14); outline: 2px solid rgba(10, 172, 35, 0.55); outline-offset: -2px; }
-  .row.done .remain, .row.done .meta b { color: var(--good); }
+  .row.done .remain .n, .row.done .remain .l { color: var(--good); }
+  .row.done .remain .n { font-size: 36px; line-height: 1; }
   .row.done .bname { color: var(--text-secondary); }
   .row.done .mbtn:disabled { background: transparent; color: var(--text-muted); }
 
@@ -147,10 +148,11 @@
     .brand { grid-area: brand; } .actions { grid-area: actions; } .top .center { grid-area: center; text-align: center; }
     .row { grid-template-columns: minmax(96px, 0.9fr) minmax(104px, 0.95fr) repeat(4, minmax(0, 1fr)); gap: 6px; }
     .row .bname { font-size: 17px; white-space: normal; line-height: 1.1; }
-    .row .status { gap: 6px; }
-    .row .remain { font-size: 42px; }
-    .row .meta b { font-size: 11px; }
-    .row .meta span { font-size: 14px; }
+    .row .status { flex-direction: column; gap: 4px; }
+    .row .remain { flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; }
+    .row .remain .n { font-size: 40px; }
+    .row .remain .l { font-size: 11px; margin-top: 0; }
+    .row .meta { font-size: 13px; padding-left: 0; border-left: 0; }
     .mbtn { font-size: 15px; }
     .clock { font-size: 52px; }
   }
@@ -419,7 +421,7 @@ function renderEvent() {
       const dis = !ev.start || !!ev.end || full;
       return `<div class="row ${full ? 'done' : ''}">
         <div class="label"><div class="bname">${b.name}</div><div class="unit">${b.unit} per block</div></div>
-        <div class="status"><div class="remain">${full ? '✓' : b.total - c}</div><div class="meta"><b>${full ? 'done' : 'left'}</b><span>${c}/${b.total}</span></div></div>
+        <div class="status"><div class="remain"><span class="n">${full ? '✓' : b.total - c}</span><span class="l">${full ? 'done' : 'left'}</span></div><div class="meta">${c}/${b.total}<br>done</div></div>
         ${names.map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}>${esc(n)}</button>`).join('')}
       </div>`;
     }).join('')}</main>
