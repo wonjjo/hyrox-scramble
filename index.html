@@ -320,7 +320,6 @@ function undoLast() {
   if (wasEnded) keepAwake();
   view = 'event';
   render();
-  toast(`Undone: ${names[last.m]} · ${BLOCK[last.b].name}`);
 }
 
 function redoLast() {
@@ -330,7 +329,6 @@ function redoLast() {
   if (ev.log.length >= TOTAL) ev.end = e.t;
   save(KEY_EVENT, ev);
   render();
-  toast(`Redone: ${names[e.m]} · ${BLOCK[e.b].name}`);
   if (ev.end) { releaseAwake(); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
 }
 
