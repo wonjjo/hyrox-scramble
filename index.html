@@ -61,7 +61,9 @@
   @keyframes pulse { 0% { color: var(--accent); } 100% { color: var(--text-secondary); } }
   .start { background: var(--accent); color: #fff; font-size: 30px; font-weight: 700; padding: 16px 64px; border-radius: 16px; box-shadow: 0 0 0 6px var(--accent-soft); }
   .start:active { background: var(--accent-press); }
-  .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+  .actions .menu-btn { margin-left: 26px; position: relative; }
+  .actions .menu-btn::before { content: ""; position: absolute; left: -18px; top: 18%; bottom: 18%; width: 1px; background: var(--surface-3); }
   .actions .btn { padding: 12px 16px; font-size: 16px; }
   .actions .btn.big { padding: 16px 28px; font-size: 21px; font-weight: 700; min-width: 112px; }
 
@@ -364,11 +366,14 @@ function resetEvent() {
 
 function openMenu() {
   modal(`<h2>Menu</h2><p>Hyrox Scramble · ${TOTAL} blocks · 4 athletes</p><div class="stack">
+      ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="names">Edit athlete names</button>
       <button class="btn ghost" data-x="csv" ${ev.log.length ? '' : 'disabled'}>Download CSV log</button>
       <button class="btn ghost" data-x="reset" style="color:var(--danger)">Reset event…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`,
     (root, close) => {
+      const rb = root.querySelector('[data-x=results]');
+      if (rb) rb.onclick = () => { close(); view = 'results'; render(); window.scrollTo(0, 0); };
       root.querySelector('[data-x=names]').onclick = () => { close(); view = 'setup'; render(); };
       root.querySelector('[data-x=csv]').onclick = () => { close(); downloadCSV(); };
       root.querySelector('[data-x=reset]').onclick = () => { close(); resetEvent(); };
@@ -434,8 +439,7 @@ function renderEvent() {
       <div class="actions">
         <button class="btn ghost big" data-act="undo" ${done ? '' : 'disabled'}>Undo</button>
         <button class="btn ghost big" data-act="redo" ${ev.redo && ev.redo.length ? '' : 'disabled'}>Redo${ev.redo && ev.redo.length > 1 ? ` (${ev.redo.length})` : ''}</button>
-        <button class="btn ghost" data-act="results" ${done ? '' : 'disabled'}>Results</button>
-        <button class="btn ghost" data-act="menu" aria-label="Menu">•••</button>
+        <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button>
       </div>
     </header>
     <main class="rows">${BLOCKS.map(b => {
