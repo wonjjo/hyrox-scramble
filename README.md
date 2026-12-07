@@ -35,6 +35,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 - An athlete taps their name in a row when they **finish** a block of that type. Each tap is saved with a timestamp. If someone finishes several blocks before logging, they tap once for each block. See *Blocks logged together* below.
 - A full row locks, so extra taps aren't logged.
 - The clock stops automatically on the 86th block, and the app opens Results.
+- When pressed, a button flashes white and shows a large number: how many blocks that athlete has now tapped in a row, each tap less than 15 seconds after the one before (`1` for a normal single tap). The number fades back to the name as the color fades.
 - The line under the clock confirms the last tap, with the athlete, block and split.
 
 **Safeguards**

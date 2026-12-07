@@ -80,6 +80,14 @@
   .mbtn:disabled { background: var(--surface-2); color: var(--text-muted); }
   .mbtn.flash { animation: flash 0.6s ease-out; }
   @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
+  /* Name and tap-count share one cell; on a tap the count shows, then fades back to the name with the color */
+  .mbtn { display: grid; place-items: center; }
+  .mbtn > span { grid-area: 1 / 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .mbtn .ct { opacity: 0; font-size: 46px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .mbtn.flash .nm { animation: nmIn 0.6s ease-out; }
+  .mbtn.flash .ct { animation: ctOut 0.6s ease-out; }
+  @keyframes nmIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes ctOut { 0% { opacity: 1; } 100% { opacity: 0; } }
   .row.done { background: rgba(10, 172, 35, 0.14); outline: 2px solid rgba(10, 172, 35, 0.55); outline-offset: -2px; }
   .row.done .remain .n, .row.done .remain .l { color: var(--good); }
   .row.done .remain .n { font-size: 36px; line-height: 1; }
@@ -154,6 +162,7 @@
     .row .remain .l { font-size: 11px; margin-top: 0; }
     .row .meta { font-size: 13px; padding-left: 0; border-left: 0; }
     .mbtn { font-size: 15px; }
+    .mbtn .ct { font-size: 36px; }
     .clock { font-size: 52px; }
   }
 </style>
@@ -303,7 +312,17 @@ function press(m, key, btn) {
   save(KEY_EVENT, ev);
   render();
   const b = $app.querySelector(`.mbtn[data-m="${m}"][data-b="${key}"]`);
-  if (b) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+  // Taps by this athlete in a row, each less than BATCH_MS after the one before (same rule as "logged together")
+  let taps = 1, tt = now;
+  for (let i = ev.log.length - 2; i >= 0; i--) {
+    const e = ev.log[i];
+    if (e.m !== m) continue;
+    if (tt - e.t < BATCH_MS) { taps++; tt = e.t; } else break;
+  }
+  if (b) {
+    b.querySelector('.ct').textContent = taps;
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+  }
   const ll = document.getElementById('last'); if (ll) ll.classList.add('pulse');
   if (ev.end) {
     releaseAwake();
@@ -422,7 +441,7 @@ function renderEvent() {
       return `<div class="row ${full ? 'done' : ''}">
         <div class="label"><div class="bname">${b.name}</div><div class="unit">${b.unit} per block</div></div>
         <div class="status"><div class="remain"><span class="n">${full ? '✓' : b.total - c}</span><span class="l">${full ? 'done' : 'left'}</span></div><div class="meta">${c}/${b.total}<br>done</div></div>
-        ${names.map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}>${esc(n)}</button>`).join('')}
+        ${names.map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}><span class="nm">${esc(n)}</span><span class="ct" aria-hidden="true"></span></button>`).join('')}
       </div>`;
     }).join('')}</main>
   </div>`;
