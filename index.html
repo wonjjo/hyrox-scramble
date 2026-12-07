@@ -78,14 +78,14 @@
   .mbtn { background: var(--c); color: #191919; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
   .mbtn:active { filter: brightness(0.82); }
   .mbtn:disabled { background: var(--surface-2); color: var(--text-muted); }
-  .mbtn.flash { animation: flash 0.6s ease-out; }
+  .mbtn.flash { animation: flash 1s ease-out; }
   @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
   /* Name and tap-count share one cell; on a tap the count shows, then fades back to the name with the color */
   .mbtn { display: grid; place-items: center; }
   .mbtn > span { grid-area: 1 / 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .mbtn .ct { opacity: 0; font-size: 46px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-  .mbtn.flash .nm { animation: nmIn 0.6s ease-out; }
-  .mbtn.flash .ct { animation: ctOut 0.6s ease-out; }
+  .mbtn.flash .nm { animation: nmIn 1s ease-out; }
+  .mbtn.flash .ct { animation: ctOut 1s ease-out; }
   @keyframes nmIn { 0% { opacity: 0; } 100% { opacity: 1; } }
   @keyframes ctOut { 0% { opacity: 1; } 100% { opacity: 0; } }
   .row.done { background: rgba(10, 172, 35, 0.14); outline: 2px solid rgba(10, 172, 35, 0.55); outline-offset: -2px; }
