@@ -363,7 +363,6 @@ function press(m, key, btn) {
   if (ev.log.length >= TOTAL) ev.end = now;
   save(KEY_EVENT, ev);
   render();
-  const b = $app.querySelector(`.mbtn[data-m="${m}"][data-b="${key}"]`);
   // Taps by this athlete in a row, each less than BATCH_MS after the one before (same rule as "logged together")
   let taps = 1, tt = now;
   for (let i = ev.log.length - 2; i >= 0; i--) {
@@ -371,16 +370,21 @@ function press(m, key, btn) {
     if (e.m !== m) continue;
     if (tt - e.t < BATCH_MS) { taps++; tt = e.t; } else break;
   }
-  if (b) {
-    b.querySelector('.ct').textContent = taps;
-    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
-  }
+  flashBtn(m, key, taps);
   const ll = document.getElementById('last'); if (ll) ll.classList.add('pulse');
   if (ev.end) {
     releaseAwake();
     toast(`Finished! Team time ${fmt(ev.end - ev.start)}`);
     setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800);
   }
+}
+
+/** Flash a button white and show `text` in place of the name, fading back with the color. */
+function flashBtn(m, key, text) {
+  const b = $app.querySelector(`.mbtn[data-m="${m}"][data-b="${key}"]`);
+  if (!b) return;
+  b.querySelector('.ct').textContent = text;
+  b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
 }
 
 function undoLast() {
@@ -393,6 +397,7 @@ function undoLast() {
   if (wasEnded) keepAwake();
   view = 'event';
   render();
+  flashBtn(last.m, last.b, '−1'); // the tap count is read from the log, so later taps count correctly
 }
 
 function redoLast() {
@@ -402,6 +407,7 @@ function redoLast() {
   if (ev.log.length >= TOTAL) ev.end = e.t;
   save(KEY_EVENT, ev);
   render();
+  flashBtn(e.m, e.b, '+1');
   if (ev.end) { releaseAwake(); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
 }
 

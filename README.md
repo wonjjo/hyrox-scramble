@@ -44,7 +44,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 - A full row locks, so extra taps aren't logged.
 - The clock stops automatically on the final block, and the app opens Results.
 - The header has large **Undo** and **Redo** buttons, set apart from the **•••** menu. The menu has View results, Event setup & names, Download CSV log and Reset event.
-- When pressed, a button flashes white and shows a large number: how many blocks that athlete has now tapped in a row, each tap less than 15 seconds after the one before (`1` for a normal single tap). The number fades back to the name as the color fades, over about 1 second.
+- When pressed, a button flashes white and shows a large number: how many blocks that athlete has now tapped in a row, each tap less than 15 seconds after the one before (`1` for a normal single tap). The number fades back to the name as the color fades, over about 1 second. **Undo** flashes `−1` on the button whose tap it removed, and **Redo** flashes `+1` on the button it restored. The count comes from the log, so after 4 quick taps and 2 undos, the next quick tap shows `3`.
 - The line under the clock confirms the last tap, with the athlete, block and split.
 
 **Safeguards**
