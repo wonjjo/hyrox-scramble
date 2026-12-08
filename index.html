@@ -68,7 +68,7 @@
   .actions .btn.big { padding: 16px 28px; font-size: 21px; font-weight: 700; min-width: 112px; }
 
   .rows { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 8px; min-height: 0; }
-  .row { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(160px, 1fr) repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; background: var(--surface-1); border-radius: var(--radius); padding: 6px; min-height: 0; }
+  .row { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(160px, 1fr) repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px; align-items: stretch; background: var(--surface-1); border-radius: var(--radius); padding: 6px; min-height: 0; }
   .row .label { display: flex; flex-direction: column; justify-content: center; padding: 0 8px; min-width: 0; }
   .row .bname.long { font-size: 22px; }
   .row .bname { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.05; overflow-wrap: break-word; }
@@ -90,6 +90,14 @@
   .mbtn .ct { opacity: 0; font-size: 46px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
   .mbtn.flash .nm { animation: nmIn 1s ease-out; }
   .mbtn.flash .ct { animation: ctOut 1s ease-out; }
+  .n-mid .mbtn { font-size: 16px; }
+  .n-mid .row { grid-template-columns: minmax(200px, 1.25fr) minmax(150px, 0.95fr) repeat(var(--n, 4), minmax(0, 1fr)); }
+  .n-mid .row .bname, .n-dense .row .bname { font-size: 22px; }
+  .n-mid .row .bname.long, .n-dense .row .bname.long { font-size: 18px; }
+  .n-dense .row .remain .n { font-size: 42px; }
+  .n-dense .mbtn { font-size: 14px; padding: 0 3px; }
+  .n-dense .row { grid-template-columns: minmax(170px, 1.1fr) minmax(140px, 0.9fr) repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
+  .n-dense .mbtn .ct { font-size: 38px; }
   @keyframes nmIn { 0% { opacity: 0; } 100% { opacity: 1; } }
   @keyframes ctOut { 0% { opacity: 1; } 100% { opacity: 0; } }
   .row.done { background: rgba(10, 172, 35, 0.14); outline: 2px solid rgba(10, 172, 35, 0.55); outline-offset: -2px; }
@@ -120,6 +128,18 @@
   .field input { flex: 1; background: var(--surface-1); border: 1px solid var(--border); color: var(--text-primary); border-radius: 10px; padding: 14px 16px; font-size: 20px; -webkit-user-select: text; user-select: text; }
   .field input:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .setup .btns { display: flex; gap: 10px; margin-top: 22px; }
+  .setup h2 { font-size: 20px; margin: 26px 0 12px; }
+  .cfg { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .sel { display: flex; flex-direction: column; gap: 6px; }
+  .sel span { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
+  .sel select { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 22px; font-weight: 700; min-width: 120px; font-family: inherit; }
+  .sel select:disabled { color: var(--text-muted); }
+  .cfgsum { margin-left: auto; text-align: right; font-size: 15px; color: var(--text-secondary); line-height: 1.35; }
+  .cfgsum b { font-size: 30px; color: var(--text-primary); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 18px; }
+  .chip { display: flex; justify-content: space-between; align-items: baseline; background: var(--surface-1); border-radius: 9px; padding: 9px 12px; font-size: 14px; color: var(--text-secondary); }
+  .chip b { font-size: 18px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .note { font-size: 14px !important; color: var(--text-secondary); background: var(--surface-1); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px; margin: 14px 0 0 !important; }
 
   /* ---------- Results screen ---------- */
   .results { -webkit-user-select: text; user-select: text; }
@@ -133,6 +153,7 @@
   .tile .v { font-size: 34px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .tile .s { color: var(--text-secondary); font-size: 14px; margin-top: 2px; }
   .tile.hero .v { color: var(--accent); }
+  .results td:nth-child(3).sub2 { white-space: normal; min-width: 260px; }
   section.card { background: var(--surface-1); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
   section.card h2 { margin: 0 0 4px; font-size: 19px; }
   section.card .hint { color: var(--text-secondary); font-size: 14px; margin: 0 0 14px; line-height: 1.4; }
@@ -158,7 +179,10 @@
   @media (max-width: 820px) {
     .top { grid-template-columns: 1fr auto; grid-template-areas: "brand actions" "center center"; }
     .brand { grid-area: brand; } .actions { grid-area: actions; } .top .center { grid-area: center; text-align: center; }
-    .row { grid-template-columns: minmax(96px, 0.9fr) minmax(104px, 0.95fr) repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .row { grid-template-columns: minmax(96px, 0.9fr) minmax(104px, 0.95fr) repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
+    .n-mid .mbtn, .n-dense .mbtn { font-size: 13px; }
+    .n-mid .row .bname, .n-dense .row .bname, .n-mid .row .bname.long, .n-dense .row .bname.long { font-size: 16px; }
+    .n-mid .row, .n-dense .row { grid-template-columns: minmax(86px, 0.85fr) minmax(90px, 0.8fr) repeat(var(--n, 4), minmax(0, 1fr)); }
     .row .bname { font-size: 19px; white-space: normal; line-height: 1.1; }
     .row .bname.long { font-size: 19px; }
     .row .status { flex-direction: column; gap: 4px; }
@@ -180,33 +204,55 @@
 'use strict';
 
 /* ================= Event definition ================= */
-const BLOCKS = [
-  { key: 'run',    name: 'Run',               unit: '1 km',     total: 16, abbr: 'RUN' },
-  { key: 'ski',    name: 'SkiErg',            unit: '250 m',    total: 8,  abbr: 'SKI' },
-  { key: 'push',   name: 'Sled Push',         unit: '1 length', total: 8,  abbr: 'PUSH' },
-  { key: 'pull',   name: 'Sled Pull',         unit: '1 length', total: 8,  abbr: 'PULL' },
-  { key: 'bbj',    name: 'Burpee Broad Jump', unit: '1 length', total: 8,  abbr: 'BBJ' },
-  { key: 'row',    name: 'RowErg',            unit: '250 m',    total: 8,  abbr: 'ROW' },
-  { key: 'farmer', name: 'Farmers Carry',     unit: '1 lap',    total: 10, abbr: 'FARM' },
-  { key: 'lunge',  name: 'Sandbag Lunges',    unit: '1 length', total: 10, abbr: 'LUNGE' },
-  { key: 'wall',   name: 'Wall Balls',        unit: '20 reps',  total: 10, abbr: 'WB' },
+const BLOCKS = [ // perHyrox = blocks in one standard Hyrox (43 in all)
+  { key: 'run',    name: 'Run',               unit: '1 km',     perHyrox: 8, abbr: 'RUN' },
+  { key: 'ski',    name: 'SkiErg',            unit: '250 m',    perHyrox: 4, abbr: 'SKI' },
+  { key: 'push',   name: 'Sled Push',         unit: '1 length', perHyrox: 4, abbr: 'PUSH' },
+  { key: 'pull',   name: 'Sled Pull',         unit: '1 length', perHyrox: 4, abbr: 'PULL' },
+  { key: 'bbj',    name: 'Burpee Broad Jump', unit: '1 length', perHyrox: 4, abbr: 'BBJ' },
+  { key: 'row',    name: 'RowErg',            unit: '250 m',    perHyrox: 4, abbr: 'ROW' },
+  { key: 'farmer', name: 'Farmers Carry',     unit: '1 lap',    perHyrox: 5, abbr: 'FARM' },
+  { key: 'lunge',  name: 'Sandbag Lunges',    unit: '1 length', perHyrox: 5, abbr: 'LUNGE' },
+  { key: 'wall',   name: 'Wall Balls',        unit: '20 reps',  perHyrox: 5, abbr: 'WB' },
 ];
 const BLOCK = Object.fromEntries(BLOCKS.map(b => [b.key, b]));
-const TOTAL = BLOCKS.reduce((s, b) => s + b.total, 0); // 86
-const MEMBER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05']; // validated categorical slots 1–4 (dark)
+const BLOCKS_PER_HYROX = BLOCKS.reduce((s, b) => s + b.perHyrox, 0); // 43
+const MAX_ATHLETES = 8, MIN_ATHLETES = 2;
+const HYROX_OPTIONS = Array.from({ length: 16 }, (_, i) => (i + 1) / 2); // 0.5 … 8
+// Validated categorical slots 1–8 (dark): blue, orange, aqua, yellow, magenta, green, violet, red
+const MEMBER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const BATCH_MS = 15000; // taps by the same athlete less than this apart are treated as blocks done together
+const blocksFor = (b, h) => Math.ceil(b.perHyrox * h - 1e-9); // half-Hyrox odd counts round up to a whole block
+const fmtX = h => (Number.isInteger(h) ? h : h.toFixed(1)) + '×';
 
 /* ================= Storage ================= */
-const KEY_NAMES = 'hyroxScramble.names.v1';
+const KEY_NAMES = 'hyroxScramble.names.v1';       // legacy (names only)
+const KEY_SETTINGS = 'hyroxScramble.settings.v1'; // { athletes, hyrox, names[8] }
 const KEY_EVENT = 'hyroxScramble.event.v1';
 function load(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Could not save — storage unavailable', true); } }
-function freshEvent() { return { start: null, end: null, log: [], redo: [] }; }
+function freshEvent() { return { start: null, end: null, log: [], redo: [], cfg: null }; }
+const padNames = list => Array.from({ length: MAX_ATHLETES }, (_, i) => (list && list[i]) || `Athlete ${i + 1}`);
 
-let names = load(KEY_NAMES);
+let settings = load(KEY_SETTINGS);
+const firstRun = !settings && !load(KEY_NAMES);
+if (!settings) settings = { athletes: 4, hyrox: 2, names: padNames(load(KEY_NAMES)) };
+settings.names = padNames(settings.names);
+let names = settings.names;
 let ev = load(KEY_EVENT) || freshEvent();
-let view = !names ? 'setup' : (ev.end ? 'results' : 'event');
-if (!names) names = ['Athlete 1', 'Athlete 2', 'Athlete 3', 'Athlete 4'];
+
+// Active configuration: the event's own (frozen at Start) once it has started, else the saved settings.
+let N, HYROX, TOTAL;
+function applyConfig() {
+  const c = ev.start ? (ev.cfg || { athletes: 4, hyrox: 2 }) : settings;
+  N = c.athletes; HYROX = c.hyrox;
+  BLOCKS.forEach(b => { b.total = blocksFor(b, HYROX); });
+  TOTAL = BLOCKS.reduce((s, b) => s + b.total, 0);
+}
+applyConfig();
+const ATH = () => Array.from({ length: N }, (_, i) => i);
+let view = firstRun ? 'setup' : (ev.end ? 'results' : 'event');
+let draft = null; // setup screen working copy
 
 /* ================= Helpers ================= */
 const $app = document.getElementById('app');
@@ -232,8 +278,8 @@ const who = i => `<span class="who"><i style="background:${MEMBER_COLORS[i]}"></
  * tap before the batch to the last tap in it, is divided evenly across those blocks.
  */
 function enriched() {
-  const prev = [ev.start, ev.start, ev.start, ev.start], hasPrev = [false, false, false, false];
-  const cur = [null, null, null, null];
+  const prev = Array(N).fill(ev.start), hasPrev = Array(N).fill(false);
+  const cur = Array(N).fill(null);
   const typeCount = {};
   const out = ev.log.map((e, i) => {
     typeCount[e.b] = (typeCount[e.b] || 0) + 1;
@@ -299,14 +345,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= Actions ================= */
 function startEvent() {
-  ev = { start: Date.now(), end: null, log: [], redo: [] };
+  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox } };
+  applyConfig();
   save(KEY_EVENT, ev);
   keepAwake();
   render();
 }
 
 function press(m, key, btn) {
-  if (!ev.start || ev.end) return;
+  if (!ev.start || ev.end || m >= N) return;
   const blk = BLOCK[key];
   const done = countFor(key);
   if (done >= blk.total) return;
@@ -361,24 +408,43 @@ function redoLast() {
 function resetEvent() {
   confirmModal('Reset the event?',
     'This deletes the clock and every logged block on this device. Download the CSV first if you want to keep it. Names are kept.',
-    'Reset event', () => { releaseAwake(); ev = freshEvent(); save(KEY_EVENT, ev); view = 'event'; render(); }, true);
+    'Reset event', () => { releaseAwake(); ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = 'event'; render(); }, true);
 }
 
 function openMenu() {
-  modal(`<h2>Menu</h2><p>Hyrox Scramble · ${TOTAL} blocks · 4 athletes</p><div class="stack">
+  modal(`<h2>Menu</h2><p>Hyrox Scramble · ${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</p><div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
-      <button class="btn ghost" data-x="names">Edit athlete names</button>
+      <button class="btn ghost" data-x="names">Event setup &amp; names</button>
       <button class="btn ghost" data-x="csv" ${ev.log.length ? '' : 'disabled'}>Download CSV log</button>
       <button class="btn ghost" data-x="reset" style="color:var(--danger)">Reset event…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`,
     (root, close) => {
       const rb = root.querySelector('[data-x=results]');
       if (rb) rb.onclick = () => { close(); view = 'results'; render(); window.scrollTo(0, 0); };
-      root.querySelector('[data-x=names]').onclick = () => { close(); view = 'setup'; render(); };
+      root.querySelector('[data-x=names]').onclick = () => { close(); draft = null; view = 'setup'; render(); };
       root.querySelector('[data-x=csv]').onclick = () => { close(); downloadCSV(); };
       root.querySelector('[data-x=reset]').onclick = () => { close(); resetEvent(); };
       root.querySelector('[data-x=close]').onclick = close;
     });
+}
+
+/* ================= Normalized metrics (compare events with different team sizes) ================= */
+function metrics(E) {
+  const teamTime = (ev.end || E[E.length - 1].t) - ev.start;
+  const hyroxDone = HYROX * (E.length / TOTAL);            // Hyrox completed (all of it when finished)
+  const runs = E.filter(r => r.b === 'run'), stations = E.filter(r => r.b !== 'run');
+  const avg = l => l.length ? l.reduce((s, r) => s + r.split, 0) / l.length : null;
+  const lastByM = ATH().map(i => { const l = E.filter(r => r.m === i); return l.length ? l[l.length - 1].elapsed : 0; });
+  return {
+    teamTime, hyroxDone,
+    perHyrox: teamTime / hyroxDone,                      // team clock time per Hyrox
+    soloEq: (teamTime * N) / hyroxDone,                  // athlete-time per Hyrox: comparable to a solo race
+    hyroxPerAthlete: hyroxDone / N,
+    blocksPerAthlete: E.length / N,
+    teamPace: teamTime / E.length,
+    runSplit: avg(runs), stationSplit: avg(stations),
+    utilization: lastByM.reduce((s, t) => s + t, 0) / (N * teamTime),
+  };
 }
 
 /* ================= CSV ================= */
@@ -396,27 +462,65 @@ function downloadCSV() {
   rows.push(['event_start', new Date(ev.start).toISOString()]);
   rows.push(['event_end', ev.end ? new Date(ev.end).toISOString() : 'not finished']);
   rows.push(['team_time', ev.end ? fmt(ev.end - ev.start, true) : '', ev.end ? (Math.floor((ev.end - ev.start) / 100) / 10).toFixed(1) : '']);
+  rows.push(['athletes', N]);
+  rows.push(['hyrox_multiplier', HYROX]);
+  rows.push(['total_blocks', TOTAL]);
+  rows.push(['blocks_per_type', BLOCKS.map(b => `${b.name} ${b.total}`).join('; ')]);
+  rows.push(['athlete_names', ATH().map(i => names[i]).join('; ')]);
+  if (E.length) {
+    const M = metrics(E), sec = ms => ms == null ? '' : (Math.floor(ms / 100) / 10).toFixed(1);
+    rows.push(['hyrox_completed', M.hyroxDone.toFixed(2)]);
+    rows.push(['time_per_hyrox', fmt(M.perHyrox, true), sec(M.perHyrox)]);
+    rows.push(['solo_equivalent_hyrox', fmt(M.soloEq, true), sec(M.soloEq)]);
+    rows.push(['hyrox_per_athlete', M.hyroxPerAthlete.toFixed(2)]);
+    rows.push(['team_pace_per_block', fmt(M.teamPace, true), sec(M.teamPace)]);
+    rows.push(['avg_run_split_per_km', fmt(M.runSplit, true), sec(M.runSplit)]);
+    rows.push(['avg_station_split', fmt(M.stationSplit, true), sec(M.stationSplit)]);
+    rows.push(['utilization_pct', (M.utilization * 100).toFixed(1)]);
+  }
   const csv = rows.map(r => r.map(q).join(',')).join('\n');
   const d = new Date(ev.start || Date.now());
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `hyrox-scramble-${stamp}.csv`;
+  a.download = `hyrox-scramble-${stamp}-${N}ath-${HYROX}x.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 /* ================= Render: setup ================= */
 function renderSetup() {
+  if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, names: [...names] };
+  const locked = !!ev.start; // athlete count and Hyrox are frozen once an event starts
+  const d = locked ? { ...draft, athletes: N, hyrox: HYROX } : draft;
+  const counts = BLOCKS.map(b => ({ b, n: blocksFor(b, d.hyrox), exact: b.perHyrox * d.hyrox }));
+  const total = counts.reduce((s, c) => s + c.n, 0);
+  const rounded = counts.filter(c => c.n !== c.exact);
   $app.innerHTML = `<div class="page"><div class="setup">
-    <h1>Athletes</h1>
-    <p>Enter the four team members. Their names appear on the buttons in every row. Names are saved on this device.</p>
-    ${names.map((n, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
-      <input maxlength="14" value="${esc(n)}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}
-    <div class="btns"><button class="btn" data-act="saveNames">Save names</button>
-    ${load(KEY_NAMES) ? '<button class="btn ghost" data-act="cancelNames">Cancel</button>' : ''}</div>
+    <h1>Event setup</h1>
+    <p>Choose the team size and how many Hyrox the team completes together. Settings and names are saved on this device.</p>
+    <div class="cfg">
+      <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
+        ${Array.from({ length: MAX_ATHLETES - MIN_ATHLETES + 1 }, (_, i) => i + MIN_ATHLETES).map(n => `<option value="${n}" ${n === d.athletes ? 'selected' : ''}>${n}</option>`).join('')}
+      </select></label>
+      <label class="sel"><span>Hyrox</span><select data-cfg="hyrox" ${locked ? 'disabled' : ''}>
+        ${HYROX_OPTIONS.map(h => `<option value="${h}" ${h === d.hyrox ? 'selected' : ''}>${fmtX(h)}</option>`).join('')}
+      </select></label>
+      <div class="cfgsum"><b>${total}</b> blocks<br><span>${(d.hyrox / d.athletes).toFixed(2).replace(/\.?0+$/, '')} Hyrox per athlete</span></div>
+    </div>
+    ${locked ? '<p class="note">An event is in progress, so the athlete count and Hyrox are locked. Reset the event (••• menu) to change them. Names can still be edited.</p>' : ''}
+    <div class="chips">${counts.map(c => `<div class="chip"><span>${c.b.name}</span><b>${c.n}</b></div>`).join('')}</div>
+    ${rounded.length ? `<p class="note">${rounded.map(c => c.b.name).join(', ')} come to ${rounded[0].exact} blocks at ${fmtX(d.hyrox)} and are rounded up to ${rounded[0].n}.</p>` : ''}
+    <h2>Athletes</h2>
+    ${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
+      <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}
+    <div class="btns"><button class="btn" data-act="saveNames">Save</button>
+    ${firstRun && !load(KEY_SETTINGS) ? '' : '<button class="btn ghost" data-act="cancelNames">Cancel</button>'}</div>
   </div></div>`;
+}
+function captureDraftNames() {
+  $app.querySelectorAll('.field input').forEach(inp => { draft.names[+inp.dataset.i] = inp.value; });
 }
 
 /* ================= Render: event ================= */
@@ -442,13 +546,13 @@ function renderEvent() {
         <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button>
       </div>
     </header>
-    <main class="rows">${BLOCKS.map(b => {
+    <main class="rows ${N >= 7 ? 'n-dense' : N >= 5 ? 'n-mid' : ''}" style="--n:${N}">${BLOCKS.map(b => {
       const c = countFor(b.key), full = c >= b.total;
       const dis = !ev.start || !!ev.end || full;
       return `<div class="row ${full ? 'done' : ''}">
         <div class="label"><div class="bname${b.name.length > 15 ? ' long' : ''}">${b.name}</div><div class="unit">${b.unit} per block</div></div>
         <div class="status"><div class="remain"><span class="n">${full ? '✓' : b.total - c}</span><span class="l">${full ? 'done' : 'left'}</span></div><div class="meta">${c}/${b.total}<br>done</div></div>
-        ${names.map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}><span class="nm">${esc(n)}</span><span class="ct" aria-hidden="true"></span></button>`).join('')}
+        ${ATH().map(i => names[i]).map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}><span class="nm">${esc(n)}</span><span class="ct" aria-hidden="true"></span></button>`).join('')}
       </div>`;
     }).join('')}</main>
   </div>`;
@@ -473,7 +577,8 @@ function renderResults() {
   const finished = !!ev.end;
   const teamTime = (ev.end || E[E.length - 1].t) - ev.start;
   const all = stats(E);
-  const byM = [0, 1, 2, 3].map(i => E.filter(r => r.m === i));
+  const byM = ATH().map(i => E.filter(r => r.m === i));
+  const M = metrics(E);
   const byB = BLOCKS.map(b => E.filter(r => r.b === b.key));
   const startDate = new Date(ev.start);
   const batched = E.filter(r => r.batch > 1).length;
@@ -485,6 +590,7 @@ function renderResults() {
     return `<tr><td>${who(i)}</td>
       <td class="num">${s.n}</td>
       <td class="num">${E.length ? Math.round((s.n / E.length) * 100) : 0}%</td>
+      <td class="num">${(s.n / BLOCKS_PER_HYROX).toFixed(2)}</td>
       <td class="num">${fmt(s.sum)}</td>
       <td class="num">${fmt(s.avg)}</td>
       <td class="num">${s.min ? `${fmt(s.min.split)} <span class="sub2">${BLOCK[s.min.b].abbr}</span>` : '–'}</td>
@@ -502,7 +608,7 @@ function renderResults() {
       <td class="num">${s.n ? fmt(s.sum) : '–'}</td></tr>`;
   }).join('');
 
-  const matrixRows = BLOCKS.map((b, bi) => `<tr><td>${b.name}</td>${[0, 1, 2, 3].map(i => {
+  const matrixRows = BLOCKS.map((b, bi) => `<tr><td>${b.name}</td>${ATH().map(i => {
       const s = stats(byB[bi].filter(r => r.m === i));
       return s.n ? `<td class="num">${s.n} <span class="sub2">×</span> ${fmt(s.avg)}</td>` : `<td class="num muted">–</td>`;
     }).join('')}</tr>`).join('');
@@ -513,7 +619,7 @@ function renderResults() {
   $app.innerHTML = `<div class="page results">
     <div class="rhead">
       <div><h1>${finished ? 'Results' : 'Results so far'}</h1>
-        <div class="meta">${startDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · started ${startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${finished ? '' : ` · in progress, ${E.length}/${TOTAL} blocks`}</div></div>
+        <div class="meta">${startDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · started ${startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${TOTAL} blocks`}</div></div>
       <div class="btns">
         <button class="btn ghost" data-act="back">Back to event</button>
         <button class="btn" data-act="csv">Download CSV</button>
@@ -523,10 +629,23 @@ function renderResults() {
 
     <div class="tiles">
       <div class="tile hero"><div class="k">${finished ? 'Team time' : 'Time to last block'}</div><div class="v">${fmt(teamTime)}</div><div class="s">${E.length}/${TOTAL} blocks</div></div>
-      <div class="tile"><div class="k">Team pace</div><div class="v">${fmt(teamTime / E.length)}</div><div class="s">clock time per block completed</div></div>
-      <div class="tile"><div class="k">Average split</div><div class="v">${fmt(all.avg)}</div><div class="s">per athlete per block</div></div>
-      <div class="tile"><div class="k">Fastest split</div><div class="v">${fmt(all.min.split)}</div><div class="s">${esc(names[all.min.m])} · ${BLOCK[all.min.b].name}</div></div>
+      <div class="tile"><div class="k">Time per Hyrox</div><div class="v">${fmt(M.perHyrox)}</div><div class="s">team time ÷ ${M.hyroxDone.toFixed(2).replace(/\.?0+$/, '')} Hyrox</div></div>
+      <div class="tile"><div class="k">Solo-equivalent Hyrox</div><div class="v">${fmt(M.soloEq)}</div><div class="s">athlete-time per Hyrox</div></div>
+      <div class="tile"><div class="k">Utilization</div><div class="v">${Math.round(M.utilization * 100)}%</div><div class="s">of athlete-time used before finishing</div></div>
     </div>
+
+    <section class="card"><h2>Compare with other events</h2>
+      <p class="hint">These numbers are scaled for team size and Hyrox count, so events with different setups can be compared directly. The CSV includes all of them.</p>
+      <div class="tablewrap"><table><tbody>
+        <tr><td>Time per Hyrox</td><td class="num"><b>${fmt(M.perHyrox)}</b></td><td class="sub2">Team clock time for each Hyrox completed.</td></tr>
+        <tr><td>Solo-equivalent Hyrox</td><td class="num"><b>${fmt(M.soloEq)}</b></td><td class="sub2">Team time × athletes ÷ Hyrox: the athlete-time each Hyrox cost. Comparable to a solo race time.</td></tr>
+        <tr><td>Hyrox per athlete</td><td class="num"><b>${M.hyroxPerAthlete.toFixed(2)}</b></td><td class="sub2">Workload per person (${M.blocksPerAthlete.toFixed(1)} blocks each on average).</td></tr>
+        <tr><td>Avg run split</td><td class="num"><b>${fmt(M.runSplit)}</b></td><td class="sub2">Per 1 km run block, including transition.</td></tr>
+        <tr><td>Avg station split</td><td class="num"><b>${fmt(M.stationSplit)}</b></td><td class="sub2">Per non-run block, including transition.</td></tr>
+        <tr><td>Utilization</td><td class="num"><b>${Math.round(M.utilization * 100)}%</b></td><td class="sub2">Share of athletes × team time spent before each athlete's last block was done. 100% means everyone finished together.</td></tr>
+        <tr><td>Team pace</td><td class="num"><b>${fmt(M.teamPace)}</b></td><td class="sub2">Clock time per block. Depends on team size, so compare it only between events with the same number of athletes.</td></tr>
+        <tr><td>Average split</td><td class="num"><b>${fmt(all.avg)}</b></td><td class="sub2">Per athlete per block. Fastest: ${fmt(all.min.split)} (${esc(names[all.min.m])}, ${BLOCK[all.min.b].name}).</td></tr>
+      </tbody></table></div></section>
 
     ${batchNote}
     <section class="card"><h2>Timeline</h2>
@@ -538,8 +657,8 @@ function renderResults() {
       <div class="chart" id="progress"></div></section>
 
     <section class="card"><h2>Athletes</h2>
-      <p class="hint">Working time is the sum of an athlete's splits. “Done before finish” is how long before the team's final press their last block ended.</p>
-      <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Blocks</th><th class="num">Share</th><th class="num">Working time</th><th class="num">Avg split</th><th class="num">Fastest</th><th class="num">Slowest</th><th class="num">Done before finish</th></tr></thead>
+      <p class="hint">Working time is the sum of an athlete's splits. Hyrox equiv. is blocks ÷ ${BLOCKS_PER_HYROX} (the blocks in one Hyrox). “Done before finish” is how long before the team's final press their last block ended. An even share would be ${Math.round(100 / N)}% each.</p>
+      <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Blocks</th><th class="num">Share</th><th class="num">Hyrox equiv.</th><th class="num">Working time</th><th class="num">Avg split</th><th class="num">Fastest</th><th class="num">Slowest</th><th class="num">Done before finish</th></tr></thead>
       <tbody>${memberRows}</tbody></table></div></section>
 
     <section class="card"><h2>Block types</h2>
@@ -549,7 +668,7 @@ function renderResults() {
 
     <section class="card"><h2>Who did what</h2>
       <p class="hint">Blocks × average split for each athlete and block type.</p>
-      <div class="tablewrap"><table><thead><tr><th>Block</th>${[0, 1, 2, 3].map(i => `<th class="num">${who(i)}</th>`).join('')}</tr></thead>
+      <div class="tablewrap"><table><thead><tr><th>Block</th>${ATH().map(i => `<th class="num">${who(i)}</th>`).join('')}</tr></thead>
       <tbody>${matrixRows}</tbody></table></div></section>
 
     <section class="card"><h2>Full log</h2>
@@ -591,10 +710,10 @@ function xAxis(W, H, x, span, gridTop) {
 
 function drawTimeline(el, E, span) {
   const W = el.clientWidth, labelW = 96, padR = 14, laneH = 40, laneGap = 10, top = 4;
-  const H = top + 4 * laneH + 3 * laneGap + 34;
+  const H = top + N * laneH + (N - 1) * laneGap + 34;
   const x = t => labelW + (t / span) * (W - labelW - padR);
   let s = xAxis(W, H, x, span, top);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < N; i++) {
     const y = top + i * (laneH + laneGap);
     s += `<text x="0" y="${y + laneH / 2 + 5}" fill="#faf9f5" font-size="14" font-weight="600">${esc(names[i].slice(0, 11))}</text>`;
   }
@@ -624,7 +743,8 @@ function drawProgress(el, E, span) {
   const x = t => left + (t / span) * (W - left - padR);
   const y = n => top + (1 - n / TOTAL) * (H - top - bottom);
   let s = xAxis(W, H, x, span, top);
-  [0, 20, 40, 60, 80].forEach(n => {
+  const yStep = TOTAL > 200 ? 50 : TOTAL > 100 ? 25 : TOTAL > 40 ? 20 : 10;
+  Array.from({ length: Math.floor((TOTAL - 1) / yStep) + 1 }, (_, i) => i * yStep).forEach(n => {
     s += `<line x1="${left}" x2="${W - padR}" y1="${y(n)}" y2="${y(n)}" stroke="#3d3d3a" stroke-width="1" ${n ? 'stroke-dasharray="2 4"' : ''}/>
           <text x="${left - 8}" y="${y(n) + 4}" fill="#a6a39a" font-size="12" text-anchor="end">${n}</text>`;
   });
@@ -675,13 +795,25 @@ $app.addEventListener('click', e => {
     case 'menu': openMenu(); break;
     case 'csv': downloadCSV(); break;
     case 'saveNames': {
-      const vals = [...$app.querySelectorAll('.field input')].map((inp, i) => inp.value.trim() || `Athlete ${i + 1}`);
-      if (new Set(vals.map(v => v.toLowerCase())).size < 4) { toast('Each athlete needs a different name', true); return; }
-      names = vals; save(KEY_NAMES, names);
+      captureDraftNames();
+      const n = ev.start ? N : draft.athletes;
+      const vals = draft.names.map((v, i) => (v || '').trim() || `Athlete ${i + 1}`);
+      if (new Set(vals.slice(0, n).map(v => v.toLowerCase())).size < n) { toast('Each athlete needs a different name', true); return; }
+      settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, names: vals };
+      names = settings.names; save(KEY_SETTINGS, settings);
+      applyConfig(); draft = null;
       view = ev.end ? 'results' : 'event'; render(); break;
     }
-    case 'cancelNames': view = ev.end ? 'results' : 'event'; render(); break;
+    case 'cancelNames': draft = null; view = ev.end ? 'results' : 'event'; render(); break;
   }
+});
+
+$app.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-cfg]');
+  if (!sel || !draft) return;
+  captureDraftNames();
+  draft[sel.dataset.cfg] = Number(sel.value);
+  renderSetup();
 });
 
 let resizeTimer;
