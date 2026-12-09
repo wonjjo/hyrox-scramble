@@ -26,15 +26,14 @@ One Hyrox is **43 blocks**. Each block type scales with the Hyrox count:
 
 \* At odd half-Hyrox counts (0.5×, 1.5×, 2.5×, …), these three come to half a block, so each is **rounded up** to a whole block. The setup screen says when this happens.
 
-Equipment is set on the setup screen and recorded with each event; see **Standing time** below.
+Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't track equipment.
 
 ## How the app works
 
 **Setup** (••• → Event setup & names)
 - Choose the number of **athletes** (2–8), **Hyrox** (0.5×–8×) and **division** (**Open** or **Pro**, default Open) from the drop-downs. The screen shows the total blocks, the blocks of each type with what one block is (for example, "1 km per block"), and the Hyrox per athlete. The event screen shows only the block names, to keep it clean.
 - Enter a name for each athlete. Settings and names are saved on the device.
-- Set the **equipment**: how many units of each station there are (Unlimited or 1–6). The defaults are SkiErg 2, Sled Push 1, Sled Pull 1, Burpee Broad Jump unlimited, RowErg 2, Farmers Carry 1, Sandbag Lunges 1, Wall Balls 2. Runs are always unlimited.
-- The athlete count, Hyrox, division and equipment are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
+- The athlete count, Hyrox and division are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
 
 **Event screen** (best in landscape)
 - **Start** starts the team clock.
@@ -61,23 +60,12 @@ Equipment is set on the setup screen and recorded with each event; see **Standin
 - Splits include moving to the station and resting, so the splits for each athlete add up to all of their time.
 - **Team time** is the time from Start to the final tap.
 
-### Standing time
-
-Some stations have only one or two units. When every unit is in use, an athlete who's ready waits. That wait is **standing time**, and it isn't counted as working time.
-
-- When an athlete becomes free (their previous tap), the app checks whether a unit of their next station is free. If none is, the block **starts when the next unit frees up**: the moment the athlete ahead of them on that station finishes.
-- **Standing time** = that start − the athlete's previous tap. **Split** = their tap − that start, which is the working time.
-- Example: I tap SkiErg at 10:00, and you finish Lunges at 10:45. I finish Lunges at 12:30. My lunge split is 1:45, and I have 0:45 of standing time.
-- The rule uses the equipment counts recorded with the event. Events from before equipment was recorded use the defaults above.
-- If a group of blocks was logged together, the standing time comes off the front of the group first, and the rest is split evenly.
-- **A known limit:** the app only knows when people tap. If someone taps late, the next athlete on that station gets extra standing time and a split that's too short. Unusually fast splits right after a wait are worth checking.
-
 ### Blocks logged together
 Sometimes an athlete finishes several blocks and logs them one after another. Each tap after the first is then only a second or two after the previous one, so its raw split is meaningless.
 
 - Taps by the **same athlete** that are **less than 15 seconds apart** count as blocks logged together.
 - The time from that athlete's tap before the group to the last tap in it is **divided evenly** across the blocks in the group.
-- Every stat, chart and the CSV `split` column use this adjusted split, which is working time with standing time removed. The CSV also has `raw_split` and `logged_together` (the group size) so you can check it.
+- Every stat, chart and the CSV `split` column use this adjusted split. The CSV also has `raw_split` and `logged_together` (the group size) so you can check it.
 - If the blocks in a group were different types, an even split is only an estimate for each type.
 
 ## Results (event report)
@@ -86,8 +74,8 @@ The current event, and every event in Records, uses the same report:
 
 - **Headline:** team time, time per Hyrox, solo-equivalent Hyrox and utilization. These are marked *Projected* if the event isn't finished.
 - **Highlights**, when Records has other events: the event's rank by solo-equivalent, **all-time station records** it set and **personal bests** (PBs) for each athlete. Records and PBs count only earlier events. PBs are listed biggest improvement first.
-- **Key numbers:** Hyrox per athlete, average run and station split, average and fastest split, team pace and **standing time**, with a "How these are calculated" note.
-- **Timeline** (hatched gaps show standing time) and **team progress** charts.
+- **Key numbers:** Hyrox per athlete, average run and station split, average and fastest split, and team pace, with a "How these are calculated" note.
+- **Timeline** and **team progress** charts.
 - **Athletes:** blocks, share, Hyrox equivalent, working time, average run and station split, fastest split and time done before the finish.
 - **Stations:** for each block type, the average, fastest and slowest split, plus each athlete's average × blocks, with the best average highlighted.
 - **Full log:** every tap, folded away until you tap to show it.
@@ -129,7 +117,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 For an **unfinished event**, these metrics are marked **Projected**. They're estimated from the blocks done so far, as a share of the Hyrox, for example "18 of 86 blocks (0.42 Hyrox)", and the time so far, treating every block as equal work. They become final when the last block is logged. The CSV row `metrics_basis` says whether the numbers are `final` or projected.
 
 ### CSV columns
-`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together, block_start, block_start_seconds, standing, standing_seconds, waited_on`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, `equipment`, division (`Open`, `Pro`, or `not recorded` for events from before divisions existed), total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split, utilization_pct, standing_total and standing_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
+`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, division (`Open`, `Pro`, or `not recorded` for events from before divisions existed), total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
 
 ## Deploying to GitHub Pages
 
