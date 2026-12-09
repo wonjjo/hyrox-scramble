@@ -31,7 +31,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 ## How the app works
 
 **Setup** (••• → Event setup & names)
-- Choose the number of **athletes** (2–8), **Hyrox** (0.5×–8×) and **division** (**Open** or **Pro**, default Open) from the drop-downs. The screen shows the total blocks, the blocks of each type and the Hyrox per athlete.
+- Choose the number of **athletes** (2–8), **Hyrox** (0.5×–8×) and **division** (**Open** or **Pro**, default Open) from the drop-downs. The screen shows the total blocks, the blocks of each type with what one block is (for example, "1 km per block"), and the Hyrox per athlete. The event screen shows only the block names, to keep it clean.
 - Enter a name for each athlete. Settings and names are saved on the device.
 - The athlete count, Hyrox and division are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
 
