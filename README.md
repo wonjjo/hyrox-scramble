@@ -67,18 +67,37 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 - Every stat, chart and the CSV `split` column use this adjusted split. The CSV also has `raw_split` and `logged_together` (the group size) so you can check it.
 - If the blocks in a group were different types, an even split is only an estimate for each type.
 
-## Results
+## Results (event report)
 
-- **Headline:** team time, time per Hyrox, solo-equivalent Hyrox and utilization.
-- **Compare with other events:** numbers scaled for team size and Hyrox count, so events with different setups can be compared (see below).
-- **Timeline:** one lane per athlete, with each block drawn as a bar. Tap a bar for details.
-- **Team progress:** blocks completed over time.
-- **Athletes:** blocks done, share of blocks, Hyrox equivalent (blocks ÷ 43), working time, average, fastest and slowest splits, and how long before the team finished each athlete's last block ended.
-- **Block types:** count, average, fastest and slowest (with who), and total time.
-- **Who did what:** blocks and average split for each athlete and block type.
-- **Full log** of every tap, with a **CSV download**.
+The current event, and every event in Records, uses the same report:
+
+- **Headline:** team time, time per Hyrox, solo-equivalent Hyrox and utilization. These are marked *Projected* if the event isn't finished.
+- **Highlights**, when Records has other events: the event's rank by solo-equivalent, **all-time station records** it set and **personal bests** (PBs) for each athlete. Records and PBs count only earlier events. PBs are listed biggest improvement first.
+- **Key numbers:** Hyrox per athlete, average run and station split, average and fastest split, and team pace, with a "How these are calculated" note.
+- **Timeline** and **team progress** charts.
+- **Athletes:** blocks, share, Hyrox equivalent, working time, average run and station split, fastest split and time done before the finish.
+- **Stations:** for each block type, the average, fastest and slowest split, plus each athlete's average × blocks, with the best average highlighted.
+- **Full log:** every tap, folded away until you tap to show it.
 
 The device keeps only the current event. The CSV is the permanent record, so download it before choosing **Reset event**.
+
+## Records
+
+Records collects finished events and compares them. Open it from **••• → Records**, or from the **Records** button on the results page.
+
+**Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
+
+**Previewing:** **Open CSV files** loads CSVs on the current device only. This is useful for checking a file before uploading it. A finished event on the device that isn't in `records/` yet is included and tagged *Not uploaded*.
+
+Athletes are matched across events **by name**, ignoring capitals and extra spaces, so keep names consistent at setup. Unfinished events appear in the list but are left out of rankings and stats.
+
+| Tab | What's in it |
+|---|---|
+| **Events** | Every event, newest first: setup, athletes, team time, time per Hyrox, solo-equivalent, utilization and rank. Tap one for its report. |
+| **Leaderboards** | Events ranked by solo-equivalent Hyrox; fastest average run (3+ runs); fastest average station (6+ blocks); top 10 single runs; most work. |
+| **Athletes** | Career table: events, blocks, Hyrox, working time, average and best run, average station, **load** (blocks compared with an even share, 1.00× = even) and average time done before the finish. Tap an athlete for their profile: station averages, bests and rank among all athletes, run and station trends, and every event they did. |
+| **Stations** | For each block type: count, average, median and the top 3 fastest splits, plus an athletes × stations table of averages with the best in each column highlighted. |
+| **Trends** | Charts of solo-equivalent, time per Hyrox, utilization, and average run and station split (team and each athlete) by event, plus a table of each station's team average by event. |
 
 ### Comparing events with different setups
 
@@ -95,7 +114,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 For an **unfinished event**, these metrics are marked **Projected**. They're estimated from the blocks done so far, as a share of the Hyrox, for example "18 of 86 blocks (0.42 Hyrox)", and the time so far, treating every block as equal work. They become final when the last block is logged. The CSV row `metrics_basis` says whether the numbers are `final` or projected.
 
 ### CSV columns
-`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the setup, for example `hyrox-scramble-2026-12-08-5ath-2.5x.csv`.
+`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
 
 ## Deploying to GitHub Pages
 
@@ -112,3 +131,4 @@ For an **unfinished event**, these metrics are marked **Projected**. They're est
 ## Possible next steps
 - Offline support (a service worker), so the app opens with no Wi-Fi.
 - A practice mode or a short demo event for testing.
+- Event names or notes (venue, format tweaks) saved into the CSV.
