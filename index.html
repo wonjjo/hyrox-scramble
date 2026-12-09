@@ -153,6 +153,9 @@
   .tile .v { font-size: 34px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .tile .s { color: var(--text-secondary); font-size: 14px; margin-top: 2px; }
   .tile.hero .v { color: var(--accent); }
+  .tile { position: relative; }
+  .tile .proj { position: absolute; top: 14px; right: 14px; margin: 0; }
+  .proj { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #191919; background: var(--text-secondary); border-radius: 4px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
   .results td:nth-child(3).sub2 { white-space: normal; min-width: 260px; }
   section.card { background: var(--surface-1); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
   section.card h2 { margin: 0 0 4px; font-size: 19px; }
@@ -475,6 +478,7 @@ function downloadCSV() {
   rows.push(['athlete_names', ATH().map(i => names[i]).join('; ')]);
   if (E.length) {
     const M = metrics(E), sec = ms => ms == null ? '' : (Math.floor(ms / 100) / 10).toFixed(1);
+    rows.push(['metrics_basis', ev.end ? 'final' : `projected from ${E.length} of ${TOTAL} blocks`]);
     rows.push(['hyrox_completed', M.hyroxDone.toFixed(2)]);
     rows.push(['time_per_hyrox', fmt(M.perHyrox, true), sec(M.perHyrox)]);
     rows.push(['solo_equivalent_hyrox', fmt(M.soloEq, true), sec(M.soloEq)]);
@@ -585,6 +589,9 @@ function renderResults() {
   const all = stats(E);
   const byM = ATH().map(i => E.filter(r => r.m === i));
   const M = metrics(E);
+  const hx = M.hyroxDone.toFixed(2).replace(/\.?0+$/, '');
+  const proj = finished ? '' : `<span class="proj">Projected</span>`;
+  const basis = `${E.length} of ${TOTAL} blocks (${hx} Hyrox)`;
   const byB = BLOCKS.map(b => E.filter(r => r.b === b.key));
   const startDate = new Date(ev.start);
   const batched = E.filter(r => r.batch > 1).length;
@@ -635,13 +642,14 @@ function renderResults() {
 
     <div class="tiles">
       <div class="tile hero"><div class="k">${finished ? 'Team time' : 'Time to last block'}</div><div class="v">${fmt(teamTime)}</div><div class="s">${E.length}/${TOTAL} blocks</div></div>
-      <div class="tile"><div class="k">Time per Hyrox</div><div class="v">${fmt(M.perHyrox)}</div><div class="s">team time ÷ ${M.hyroxDone.toFixed(2).replace(/\.?0+$/, '')} Hyrox</div></div>
-      <div class="tile"><div class="k">Solo-equivalent Hyrox</div><div class="v">${fmt(M.soloEq)}</div><div class="s">athlete-time per Hyrox</div></div>
-      <div class="tile"><div class="k">Utilization</div><div class="v">${Math.round(M.utilization * 100)}%</div><div class="s">of athlete-time used before finishing</div></div>
+      <div class="tile"><div class="k">Time per Hyrox ${proj}</div><div class="v">${fmt(M.perHyrox)}</div><div class="s">${finished ? `team time ÷ ${hx} Hyrox` : `based on ${basis}`}</div></div>
+      <div class="tile"><div class="k">Solo-equivalent Hyrox ${proj}</div><div class="v">${fmt(M.soloEq)}</div><div class="s">${finished ? 'athlete-time per Hyrox' : `based on ${basis}`}</div></div>
+      <div class="tile"><div class="k">Utilization ${proj}</div><div class="v">${Math.round(M.utilization * 100)}%</div><div class="s">${finished ? 'of athlete-time used before finishing' : `so far, based on ${basis}`}</div></div>
     </div>
 
     <section class="card"><h2>Compare with other events</h2>
       <p class="hint">These numbers are scaled for team size and Hyrox count, so events with different setups can be compared directly. The CSV includes all of them.</p>
+      ${finished ? '' : `<p class="note" style="margin:0 0 12px !important">${proj} The event isn't finished. These are projected from ${basis} and the time so far, treating every block as equal work. They become final when the last block is logged.</p>`}
       <div class="tablewrap"><table><tbody>
         <tr><td>Time per Hyrox</td><td class="num"><b>${fmt(M.perHyrox)}</b></td><td class="sub2">Team clock time for each Hyrox completed.</td></tr>
         <tr><td>Solo-equivalent Hyrox</td><td class="num"><b>${fmt(M.soloEq)}</b></td><td class="sub2">Team time × athletes ÷ Hyrox: the athlete-time each Hyrox cost. Comparable to a solo race time.</td></tr>

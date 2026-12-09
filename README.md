@@ -92,7 +92,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 | Utilization | Σ (each athlete's last finish) ÷ (athletes × team time) | How evenly the work was shared. 100% means everyone finished together |
 | Team pace | team time ÷ blocks | Depends on team size, so compare it only between events with the same number of athletes |
 
-An unfinished event uses the share of Hyrox actually completed, so its numbers stay comparable.
+For an **unfinished event**, these metrics are marked **Projected**. They're estimated from the blocks done so far, as a share of the Hyrox, for example "18 of 86 blocks (0.42 Hyrox)", and the time so far, treating every block as equal work. They become final when the last block is logged. The CSV row `metrics_basis` says whether the numbers are `final` or projected.
 
 ### CSV columns
 `press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the setup, for example `hyrox-scramble-2026-12-08-5ath-2.5x.csv`.
