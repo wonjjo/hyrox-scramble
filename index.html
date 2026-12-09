@@ -69,7 +69,12 @@
 
   .rows { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 8px; min-height: 0; }
   .row { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(160px, 1fr) repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px; align-items: stretch; background: var(--surface-1); border-radius: var(--radius); padding: 6px; min-height: 0; }
-  .row .label { display: flex; flex-direction: column; justify-content: center; padding: 0 8px; min-width: 0; }
+  .row .label { display: flex; flex-direction: column; justify-content: center; padding: 0 12px; min-width: 0; border-radius: 8px;
+    /* Progress fill up to --p on a faint track. Its hue (--h) moves from orange toward green as the row fills,
+       with a soft left-to-right gradient so the leading edge stands out. */
+    background: linear-gradient(90deg, transparent var(--p, 0%), var(--surface-2) var(--p, 0%)),
+                linear-gradient(90deg, hsl(var(--h, 15) 70% 48% / 0.12), hsl(var(--h, 15) 70% 48% / 0.62)) 0 0 / var(--p, 0%) 100% no-repeat; }
+  .row.done .label { background: linear-gradient(90deg, rgba(10, 172, 35, 0.22), rgba(10, 172, 35, 0.22)); }
   .row .bname.long { font-size: 27px; }
   .row .bname { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.02; overflow-wrap: break-word; }
   .row .unit { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
@@ -222,8 +227,9 @@
     .n-mid .mbtn, .n-dense .mbtn { font-size: 13px; }
     .n-mid .row .bname, .n-dense .row .bname, .n-mid .row .bname.long, .n-dense .row .bname.long { font-size: 18px; }
     .n-mid .row, .n-dense .row { grid-template-columns: minmax(86px, 0.85fr) minmax(90px, 0.8fr) repeat(var(--n, 4), minmax(0, 1fr)); }
-    .row .bname { font-size: 22px; white-space: normal; line-height: 1.05; }
-    .row .bname.long { font-size: 22px; }
+    .row .bname { font-size: 21px; white-space: normal; line-height: 1.05; overflow-wrap: normal; }
+    .row .label { padding: 0 8px; }
+    .row .bname.long { font-size: 21px; }
     .row .status { flex-direction: column; gap: 4px; }
     .row .remain { flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; }
     .row .remain .n { font-size: 40px; }
@@ -694,7 +700,7 @@ function renderEvent() {
       const c = countFor(b.key), full = c >= b.total;
       const dis = !ev.start || !!ev.end || full;
       return `<div class="row ${full ? 'done' : ''}">
-        <div class="label"><div class="bname${b.name.length > 15 ? ' long' : ''}">${b.name}</div></div>
+        <div class="label" style="--p:${(c / b.total) * 100}%;--h:${Math.round(15 + (c / b.total) * 113)}"><div class="bname${b.name.length > 15 ? ' long' : ''}">${b.name}</div></div>
         <div class="status"><div class="remain"><span class="n">${full ? '✓' : b.total - c}</span><span class="l">${full ? 'done' : 'left'}</span></div><div class="meta">${c}/${b.total}<br>done</div></div>
         ${ATH().map(i => names[i]).map((n, i) => `<button class="mbtn" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''}><span class="nm">${esc(n)}</span><span class="ct" aria-hidden="true"></span></button>`).join('')}
       </div>`;
