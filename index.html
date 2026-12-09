@@ -146,6 +146,10 @@
   .chip span { display: flex; flex-direction: column; gap: 2px; color: var(--text-primary); }
   .chip small { font-size: 12px; color: var(--text-muted); }
   .chip { align-items: center !important; }
+  .chips.eqs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .chip.eq span { white-space: nowrap; }
+  .chip.eq select { flex: none; width: 112px; background: var(--surface-2); color: var(--text-primary); border: 0; border-radius: 7px; padding: 6px 8px; font-size: 15px; font-weight: 700; font-family: inherit; }
+  .chip.eq select:disabled { color: var(--text-muted); }
   .chip b { font-size: 18px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
   .note { font-size: 14px !important; color: var(--text-secondary); background: var(--surface-1); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px; margin: 14px 0 0 !important; }
 
@@ -264,6 +268,10 @@ const BLOCK = Object.fromEntries(BLOCKS.map(b => [b.key, b]));
 const BLOCKS_PER_HYROX = BLOCKS.reduce((s, b) => s + b.perHyrox, 0); // 43
 const MAX_ATHLETES = 8, MIN_ATHLETES = 2;
 const DIVISIONS = ['Open', 'Pro'];
+// Units of each station (0 = unlimited). Runs are always unlimited.
+const DEFAULT_EQUIP = { ski: 2, push: 1, pull: 1, bbj: 0, row: 2, farmer: 1, lunge: 1, wall: 2 };
+const EQUIP_OPTIONS = [0, 1, 2, 3, 4, 5, 6];
+const fmtCap = n => n ? String(n) : 'Unlimited';
 const HYROX_OPTIONS = Array.from({ length: 16 }, (_, i) => (i + 1) / 2); // 0.5 … 8
 // Validated categorical slots 1–8 (dark): blue, orange, aqua, yellow, magenta, green, violet, red
 const MEMBER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
@@ -284,16 +292,18 @@ let settings = load(KEY_SETTINGS);
 const firstRun = !settings && !load(KEY_NAMES);
 if (!settings) settings = { athletes: 4, hyrox: 2, division: 'Open', names: padNames(load(KEY_NAMES)) };
 if (!DIVISIONS.includes(settings.division)) settings.division = 'Open';
+settings.equip = { ...DEFAULT_EQUIP, ...(settings.equip || {}) };
 settings.names = padNames(settings.names);
 let names = settings.names;
 let ev = load(KEY_EVENT) || freshEvent();
 
 // Active configuration: the event's own (frozen at Start) once it has started, else the saved settings.
-let N, HYROX, TOTAL, DIVISION;
+let N, HYROX, TOTAL, DIVISION, EQUIP;
 function applyConfig() {
   const c = ev.start ? (ev.cfg || { athletes: 4, hyrox: 2 }) : settings;
   N = c.athletes; HYROX = c.hyrox;
   DIVISION = c.division || null; // null = an event started before divisions were recorded
+  EQUIP = { ...DEFAULT_EQUIP, ...(c.equip || {}) }; // events from before equipment counts use the defaults
   BLOCKS.forEach(b => { b.total = blocksFor(b, HYROX); });
   TOTAL = BLOCKS.reduce((s, b) => s + b.total, 0);
 }
@@ -356,7 +366,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= Actions ================= */
 function startEvent() {
-  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division } };
+  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, equip: { ...settings.equip } } };
   applyConfig();
   save(KEY_EVENT, ev);
   keepAwake();
@@ -453,20 +463,25 @@ function openMenu() {
  *   { id, source, file?, start, end, log: [{t, m, b}], N, H, TOTAL, totals: {key: n}, names: [..N] }
  */
 function currentData() {
-  return { id: 'current', source: 'current', start: ev.start, end: ev.end, log: ev.log, N, H: HYROX, TOTAL, division: DIVISION,
+  return { id: 'current', source: 'current', start: ev.start, end: ev.end, log: ev.log, N, H: HYROX, TOTAL, division: DIVISION, equip: EQUIP,
     totals: Object.fromEntries(BLOCKS.map(b => [b.key, b.total])), names: ATH().map(i => names[i]) };
 }
 
+const capOf = (D, b) => b === 'run' ? 0 : (D.equip && D.equip[b] != null ? D.equip[b] : DEFAULT_EQUIP[b]);
 /**
- * Each log entry enriched with its split.
- * Raw split = time since that athlete's previous tap (any row), or since Start.
- * Batched taps: when an athlete finishes several blocks and logs them back to back
- * (each tap less than BATCH_MS after their previous one), the whole stretch, from the
- * tap before the batch to the last tap in it, is divided evenly across those blocks.
+ * Each log entry enriched with its timing.
+ *  - Raw split: time since that athlete's previous tap (any row), or since Start.
+ *  - Logged together: taps by one athlete less than BATCH_MS apart form a group; the group's
+ *    stretch, from the tap before it to its last tap, is shared evenly by its blocks.
+ *  - Standing time: on a station with limited units, a block can't start until a unit is free.
+ *    If every unit was in use when the athlete became free (their previous tap), the block starts
+ *    when the next unit frees up (another athlete's finish), and the wait is standing time.
+ *    Standing time comes off the front of a group; the rest is split evenly.
+ *  - split = working time (excludes standing). Every stat uses split.
  */
 function enrichedFor(D) {
   const prev = Array(D.N).fill(D.start), hasPrev = Array(D.N).fill(false);
-  const cur = Array(D.N).fill(null);
+  const cur = Array(D.N).fill(null), groups = [];
   const typeCount = {};
   const out = D.log.map((e, i) => {
     typeCount[e.b] = (typeCount[e.b] || 0) + 1;
@@ -474,23 +489,36 @@ function enrichedFor(D) {
     const r = { n: i + 1, t: e.t, m: e.m, b: e.b, typeNo: typeCount[e.b],
       elapsed: e.t - D.start,   // tap time, ms since Start
       rawSplit: raw, prevT: prev[e.m] };
-    if (hasPrev[e.m] && raw < BATCH_MS) cur[e.m].push(r); else cur[e.m] = [r];
-    r.group = cur[e.m];
+    if (hasPrev[e.m] && raw < BATCH_MS) cur[e.m].push(r); else { cur[e.m] = [r]; groups.push(cur[e.m]); }
     prev[e.m] = e.t; hasPrev[e.m] = true;
     return r;
   });
-  const done = new Set();
-  out.forEach(r => {
-    const g = r.group; if (done.has(g)) return; done.add(g);
-    const g0 = g[0].prevT - D.start, span = g[g.length - 1].t - g[0].prevT;
+  const busy = {}; // station -> occupied intervals [{ from, to, m }] (absolute ms), in the order assigned
+  groups.forEach(g => { // groups are in order of their first tap
+    const first = g[0], S0 = first.prevT, last = g[g.length - 1].t;
+    let start = S0, waitedOn = null;
+    const cap = capOf(D, first.b);
+    if (cap > 0) {
+      const iv = busy[first.b] || [];
+      // Earliest moment at or after S0 when fewer than `cap` units are occupied (only finishes before this tap count).
+      const cands = [S0, ...iv.map(x => x.to).filter(t => t > S0 && t <= first.t)].sort((a, b) => a - b);
+      for (const T of cands) {
+        if (iv.filter(x => x.from <= T && x.to > T).length < cap) { start = T; break; }
+      }
+      if (start > S0) { const by = iv.find(x => x.to === start); waitedOn = by ? by.m : null; }
+    }
+    const w = (last - start) / g.length;
     g.forEach((x, k) => {
       x.batch = g.length;
-      x.split = span / g.length;                       // adjusted split used in all stats
-      x.from = g0 + (span * k) / g.length;             // adjusted block start (timeline)
-      x.to = g0 + (span * (k + 1)) / g.length;         // adjusted block end (timeline)
+      x.standing = k === 0 ? start - S0 : 0;
+      x.waitedOn = k === 0 ? waitedOn : null;
+      x.split = w;                                         // working time used in all stats
+      const a = start + k * w;
+      x.from = a - D.start; x.to = a + w - D.start;        // block start/end (timeline)
+      (busy[x.b] = busy[x.b] || []).push({ from: a, to: a + w, m: x.m });
     });
   });
-  out.forEach(r => { delete r.group; delete r.prevT; });
+  out.forEach(r => { delete r.prevT; });
   return out;
 }
 function enriched() { return enrichedFor(currentData()); }
@@ -511,6 +539,9 @@ function metricsFor(D, E) {
     teamPace: teamTime / E.length,
     runSplit: avg(runs), stationSplit: avg(stations),
     utilization: lastByM.reduce((s, t) => s + t, 0) / (D.N * teamTime),
+    standing: E.reduce((s, r) => s + r.standing, 0),                                   // total standing time
+    standingPct: E.reduce((s, r) => s + r.standing, 0) / (lastByM.reduce((s, t) => s + t, 0) || 1), // share of athletes' active time
+    waits: E.filter(r => r.standing > 0).length,
   };
 }
 const analysisCache = new WeakMap();
@@ -538,15 +569,17 @@ const whoD = (D, i) => `<span class="who"><i style="background:${MEMBER_COLORS[i
 const nameKey = s => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
 
 /* ================= CSV: write ================= */
-function downloadCSV() {
-  const D = currentData(), E = enrichedFor(D);
+const equipText = D => BLOCKS.filter(b => b.key !== 'run').map(b => `${b.name} ${fmtCap(capOf(D, b.key)).toLowerCase()}`).join('; ');
+function csvFor(D) {
+  const E = enrichedFor(D);
   const q = v => { v = String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
   const sec = ms => ms == null ? '' : (Math.floor(ms / 100) / 10).toFixed(1);
-  const rows = [['press', 'athlete', 'block', 'block_number', 'block_total', 'timestamp', 'elapsed', 'elapsed_seconds', 'split', 'split_seconds', 'raw_split', 'raw_split_seconds', 'logged_together']];
+  const rows = [['press', 'athlete', 'block', 'block_number', 'block_total', 'timestamp', 'elapsed', 'elapsed_seconds', 'split', 'split_seconds', 'raw_split', 'raw_split_seconds', 'logged_together', 'block_start', 'block_start_seconds', 'standing', 'standing_seconds', 'waited_on']];
   E.forEach(r => {
     const blk = BLOCK[r.b];
     rows.push([r.n, D.names[r.m], blk.name, r.typeNo, D.totals[r.b], new Date(r.t).toISOString(),
-      fmt(r.elapsed, true), sec(r.elapsed), fmt(r.split, true), sec(r.split), fmt(r.rawSplit, true), sec(r.rawSplit), r.batch]);
+      fmt(r.elapsed, true), sec(r.elapsed), fmt(r.split, true), sec(r.split), fmt(r.rawSplit, true), sec(r.rawSplit), r.batch,
+      fmt(r.from, true), sec(r.from), fmt(r.standing, true), sec(r.standing), r.waitedOn != null ? D.names[r.waitedOn] : '']);
   });
   rows.push([]);
   rows.push(['event_start', new Date(D.start).toISOString()]);
@@ -558,6 +591,7 @@ function downloadCSV() {
   rows.push(['total_blocks', D.TOTAL]);
   rows.push(['blocks_per_type', BLOCKS.map(b => `${b.name} ${D.totals[b.key]}`).join('; ')]);
   rows.push(['athlete_names', D.names.join('; ')]);
+  rows.push(['equipment', equipText(D)]);
   if (E.length) {
     const M = metricsFor(D, E);
     rows.push(['metrics_basis', D.end ? 'final' : `projected from ${E.length} of ${D.TOTAL} blocks`]);
@@ -569,8 +603,14 @@ function downloadCSV() {
     rows.push(['avg_run_split_per_km', fmt(M.runSplit, true), sec(M.runSplit)]);
     rows.push(['avg_station_split', fmt(M.stationSplit, true), sec(M.stationSplit)]);
     rows.push(['utilization_pct', (M.utilization * 100).toFixed(1)]);
+    rows.push(['standing_total', fmt(M.standing, true), sec(M.standing)]);
+    rows.push(['standing_pct', (M.standingPct * 100).toFixed(1)]);
   }
-  const csv = rows.map(r => r.map(q).join(',')).join('\n');
+  return rows.map(r => r.map(q).join(',')).join('\n');
+}
+function downloadCSV() {
+  const D = currentData();
+  const csv = csvFor(D);
   const d = new Date(D.start || Date.now());
   const p2 = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
@@ -632,14 +672,19 @@ function parseRecord(text, file) {
   const bad = log.findIndex(e => isNaN(e.t) || e.m < 0 || !e.b);
   if (bad >= 0) throw new Error(`unreadable row ${bad + 2}`);
   log.sort((a, b) => a.t - b.t);
-  return { id: 'r' + start, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division };
+  const equip = { ...DEFAULT_EQUIP };
+  if (kv.equipment) kv.equipment[0].split(';').forEach(p => {
+    const m = p.trim().match(/^(.*\S)\s+(\d+|unlimited)$/i); const k = m && BLOCK_BY_NAME[m[1].toLowerCase()];
+    if (k && k !== 'run') equip[k] = /unlimited/i.test(m[2]) ? 0 : +m[2];
+  });
+  return { id: 'r' + start, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division, equip, equipRecorded: !!kv.equipment };
 }
 
 /* ================= Render: setup ================= */
 function renderSetup() {
-  if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, names: [...names] };
+  if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, equip: { ...settings.equip }, names: [...names] };
   const locked = !!ev.start; // athlete count and Hyrox are frozen once an event starts
-  const d = locked ? { ...draft, athletes: N, hyrox: HYROX, division: DIVISION } : draft;
+  const d = locked ? { ...draft, athletes: N, hyrox: HYROX, division: DIVISION, equip: EQUIP } : draft;
   const counts = BLOCKS.map(b => ({ b, n: blocksFor(b, d.hyrox), exact: b.perHyrox * d.hyrox }));
   const total = counts.reduce((s, c) => s + c.n, 0);
   const rounded = counts.filter(c => c.n !== c.exact);
@@ -659,9 +704,13 @@ function renderSetup() {
       </select></label>
       <div class="cfgsum"><b>${total}</b> blocks<br><span>${(d.hyrox / d.athletes).toFixed(2).replace(/\.?0+$/, '')} Hyrox per athlete</span></div>
     </div>
-    ${locked ? '<p class="note">An event is in progress, so the athlete count, Hyrox and division are locked. Reset the event (••• menu) to change them. Names can still be edited.</p>' : ''}
+    ${locked ? '<p class="note">An event is in progress, so the athlete count, Hyrox, division and equipment are locked. Reset the event (••• menu) to change them. Names can still be edited.</p>' : ''}
     <div class="chips">${counts.map(c => `<div class="chip"><span>${c.b.name}<small>${c.b.unit} per block</small></span><b>${c.n}</b></div>`).join('')}</div>
     ${rounded.length ? `<p class="note">${rounded.map(c => c.b.name).join(', ')} come to ${rounded[0].exact} blocks at ${fmtX(d.hyrox)} and are rounded up to ${rounded[0].n}.</p>` : ''}
+    <h2>Equipment</h2>
+    <p class="sub2" style="margin:-6px 0 12px;line-height:1.4">Units of each station. When every unit of a station is in use, an athlete who's ready waits for one to free up. The app counts that as <b>standing time</b>, separate from working time. Runs are always unlimited.</p>
+    <div class="chips eqs">${BLOCKS.filter(b => b.key !== 'run').map(b => `<label class="chip eq"><span>${b.name}</span>
+      <select data-eq="${b.key}" ${locked ? 'disabled' : ''}>${EQUIP_OPTIONS.map(n => `<option value="${n}" ${n === d.equip[b.key] ? 'selected' : ''}>${fmtCap(n)}</option>`).join('')}</select></label>`).join('')}</div>
     <h2>Athletes</h2>
     ${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
       <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}
@@ -749,12 +798,14 @@ function renderReport(D, opts = {}) {
 
   const memberRows = byM.map((list, i) => {
     const s = stats(list), runs = stats(list.filter(r => r.b === 'run')), st = stats(list.filter(r => r.b !== 'run'));
+    const stand = list.reduce((t, r) => t + r.standing, 0), waits = list.filter(r => r.standing > 0).length;
     const last = list.length ? list[list.length - 1].elapsed : null;
     return `<tr><td>${whoD(D, i)}</td>
       <td class="num">${s.n}</td>
       <td class="num">${E.length ? Math.round((s.n / E.length) * 100) : 0}%</td>
       <td class="num">${fmtNum(s.n / BLOCKS_PER_HYROX)}</td>
       <td class="num">${fmt(s.sum)}</td>
+      <td class="num">${stand ? `${fmt(stand)} <span class="sub2">×${waits}</span>` : '–'}</td>
       <td class="num">${fmt(runs.avg)}</td>
       <td class="num">${fmt(st.avg)}</td>
       <td class="num">${s.min ? `${fmt(s.min.split)} <span class="sub2">${BLOCK[s.min.b].abbr}</span>` : '–'}</td>
@@ -766,16 +817,18 @@ function renderReport(D, opts = {}) {
     const s = stats(byB[bi]);
     const per = Array.from({ length: D.N }, (_, i) => stats(byB[bi].filter(r => r.m === i)));
     const bestAvg = Math.min(...per.filter(p => p.n).map(p => p.avg));
-    return `<tr><td>${b.name} <span class="sub2">${b.unit}</span></td>
+    const cap = capOf(D, b.key), stand = byB[bi].reduce((t, r) => t + r.standing, 0), waits = byB[bi].filter(r => r.standing > 0).length;
+    return `<tr><td>${b.name} <span class="sub2">${b.key === 'run' ? b.unit : `${cap ? cap : '∞'} unit${cap === 1 ? '' : 's'}`}</span></td>
       <td class="num">${s.n}/${D.totals[b.key]}</td>
       <td class="num"><b>${fmt(s.avg)}</b></td>
       <td class="num">${s.min ? `${fmt(s.min.split)} <span class="sub2">${esc(D.names[s.min.m])}</span>` : '–'}</td>
       <td class="num">${s.max ? `${fmt(s.max.split)} <span class="sub2">${esc(D.names[s.max.m])}</span>` : '–'}</td>
+      <td class="num">${stand ? `${fmt(stand)} <span class="sub2">×${waits}</span>` : '–'}</td>
       ${per.map(p => p.n ? `<td class="num${p.avg === bestAvg && per.filter(q => q.n).length > 1 ? ' best' : ''}">${fmt(p.avg)} <span class="sub2">×${p.n}</span></td>` : `<td class="num muted">–</td>`).join('')}</tr>`;
   }).join('');
 
   const logRows = E.map(r => `<tr><td class="num">${r.n}</td><td class="num">${fmt(r.elapsed)}</td><td>${whoD(D, r.m)}</td>
-      <td>${BLOCK[r.b].name}</td><td class="num">${r.typeNo}/${D.totals[r.b]}</td><td class="num">${fmt(r.split)}${r.batch > 1 ? ` <span class="sub2">÷${r.batch}</span>` : ''}</td><td class="num">${fmt(r.rawSplit)}</td></tr>`).join('');
+      <td>${BLOCK[r.b].name}</td><td class="num">${r.typeNo}/${D.totals[r.b]}</td><td class="num">${fmt(r.split)}${r.batch > 1 ? ` <span class="sub2">÷${r.batch}</span>` : ''}</td><td class="num">${fmt(r.rawSplit)}</td><td class="num">${r.standing ? `${fmt(r.standing)} <span class="sub2">${esc(D.names[r.waitedOn] || '')}</span>` : ''}</td></tr>`).join('');
 
   const isCurrent = D.source === 'current';
   const title = isCurrent ? (finished ? 'Results' : 'Results so far') : 'Event report';
@@ -813,10 +866,12 @@ function renderReport(D, opts = {}) {
         ${kn('Average split', fmt(all.avg), 'per athlete per block')}
         ${kn('Fastest split', fmt(all.min.split), `${esc(D.names[all.min.m])} · ${BLOCK[all.min.b].name}`)}
         ${kn('Team pace', fmt(M.teamPace), `clock time per block (${D.N}-athlete teams only)`)}
+        ${kn('Standing time', fmt(M.standing), `${pct(M.standingPct)} of athletes' time · ${M.waits} wait${M.waits === 1 ? '' : 's'}`)}
       </div>
       <details class="defs"><summary>How these are calculated</summary>
         <ul>
           <li><b>Split</b>: time from an athlete's previous tap (any row) to this one, so it includes moving and resting.${batched ? ` ${batched} blocks here were logged together (taps under ${BATCH_MS / 1000} s apart), so their combined time is split evenly.` : ''}</li>
+          <li><b>Standing time</b>: waiting for a station when every unit was in use (${BLOCKS.filter(b => capOf(D, b.key) > 0).map(b => `${b.name} ${capOf(D, b.key)}`).join(', ')}${D.source !== 'current' && !D.equipRecorded ? '; this event didn\'t record equipment, so these are the defaults' : ''}). The block starts when the previous athlete on that station finishes; the wait is taken out of the split.</li>
           <li><b>Time per Hyrox</b>: team time ÷ Hyrox completed.</li>
           <li><b>Solo-equivalent Hyrox</b>: team time × athletes ÷ Hyrox. The athlete-time each Hyrox cost, comparable to a solo race time. The best single number for comparing events with different setups.</li>
           <li><b>Utilization</b>: the total of each athlete's last-finish time ÷ (athletes × team time). 100% means everyone finished together.</li>
@@ -826,7 +881,7 @@ function renderReport(D, opts = {}) {
     </section>
 
     <section class="card"><h2>Timeline</h2>
-      <p class="hint">Each bar is one block, from the athlete's previous tap to this one. Tap or hover a bar for details.</p>
+      <p class="hint">Each bar is one block. Hatched gaps are standing time, spent waiting for a busy station. Tap or hover a bar for details.</p>
       <div class="chart" id="timeline"></div></section>
 
     <section class="card"><h2>Team progress</h2>
@@ -834,18 +889,18 @@ function renderReport(D, opts = {}) {
       <div class="chart" id="progress"></div></section>
 
     <section class="card"><h2>Athletes</h2>
-      <p class="hint">Working time is the total of an athlete's splits. An even share would be ${Math.round(100 / D.N)}% each. “Done before finish” is how long before the team's final tap their last block ended.</p>
-      <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Blocks</th><th class="num">Share</th><th class="num">Hyrox equiv.</th><th class="num">Working time</th><th class="num">Avg run</th><th class="num">Avg station</th><th class="num">Fastest</th><th class="num">Done before finish</th></tr></thead>
+      <p class="hint">Working time is the total of an athlete's splits. Standing is time spent waiting for a busy station (×number of waits). An even share would be ${Math.round(100 / D.N)}% each. “Done before finish” is how long before the team's final tap their last block ended.</p>
+      <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Blocks</th><th class="num">Share</th><th class="num">Hyrox equiv.</th><th class="num">Working time</th><th class="num">Standing</th><th class="num">Avg run</th><th class="num">Avg station</th><th class="num">Fastest</th><th class="num">Done before finish</th></tr></thead>
       <tbody>${memberRows}</tbody></table></div></section>
 
     <section class="card"><h2>Stations</h2>
-      <p class="hint">Average, fastest and slowest split for each block type, then each athlete's average split × number of blocks. The fastest athlete average in each row is highlighted.</p>
-      <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Fastest</th><th class="num">Slowest</th>${Array.from({ length: D.N }, (_, i) => `<th class="num">${whoD(D, i)}</th>`).join('')}</tr></thead>
+      <p class="hint">Average, fastest and slowest split for each block type, standing time spent waiting for it (×waits), then each athlete's average split × number of blocks. The fastest athlete average in each row is highlighted.</p>
+      <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Fastest</th><th class="num">Slowest</th><th class="num">Standing</th>${Array.from({ length: D.N }, (_, i) => `<th class="num">${whoD(D, i)}</th>`).join('')}</tr></thead>
       <tbody>${stationRows}</tbody></table></div></section>
 
     <details class="card logcard"><summary><h2>Full log</h2><span class="sub2">${E.length} taps · tap to show</span></summary>
-      <p class="hint">Every tap in order. Raw split is the time since that athlete's previous tap; ÷N marks blocks logged together, whose time is split evenly.</p>
-      <div class="tablewrap"><table><thead><tr><th class="num">#</th><th class="num">Clock</th><th>Athlete</th><th>Block</th><th class="num">Block #</th><th class="num">Split</th><th class="num">Raw split</th></tr></thead>
+      <p class="hint">Every tap in order. Raw split is the time since that athlete's previous tap. Split is working time: standing time removed, and shared evenly when blocks were logged together (÷N).</p>
+      <div class="tablewrap"><table><thead><tr><th class="num">#</th><th class="num">Clock</th><th>Athlete</th><th>Block</th><th class="num">Block #</th><th class="num">Split</th><th class="num">Raw split</th><th class="num">Standing <span class="sub2">waited on</span></th></tr></thead>
       <tbody>${logRows}</tbody></table></div></details>
   </div>`;
 
@@ -889,19 +944,29 @@ function drawTimeline(el, E, span, D) {
     s += `<text x="0" y="${y + laneH / 2 + 5}" fill="#faf9f5" font-size="14" font-weight="600">${esc(D.names[i].slice(0, 11))}</text>`;
   }
   E.forEach((r, idx) => {
+    if (!r.standing) return;
+    const y = top + r.m * (laneH + laneGap), sx0 = x(r.from - r.standing) + 1, sw = Math.max(1.5, x(r.from) - sx0 - 1);
+    s += `<rect data-s="${idx}" x="${sx0}" y="${y + laneH * 0.3}" width="${sw}" height="${laneH * 0.4}" rx="2" fill="url(#hatch)" stroke="#75736c" stroke-width="1"/>`;
+  });
+  E.forEach((r, idx) => {
     const y = top + r.m * (laneH + laneGap);
     const x0 = x(r.from) + 1, x1 = x(r.to) - 1, w = Math.max(1.5, x1 - x0);
     s += `<rect data-i="${idx}" x="${x0}" y="${y}" width="${w}" height="${laneH}" rx="${Math.min(4, w / 2)}" fill="${MEMBER_COLORS[r.m]}"/>`;
     const lab = BLOCK[r.b].abbr;
     if (w > lab.length * 7.5 + 8) s += `<text x="${x0 + w / 2}" y="${y + laneH / 2 + 4}" fill="#191919" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none">${lab}</text>`;
   });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#30302e"/><line x1="0" y1="0" x2="0" y2="6" stroke="#75736c" stroke-width="2"/></pattern></defs>${s}</svg>`;
   const svg = el.querySelector('svg');
   const show = ev2 => {
+    const st = ev2.target.closest('rect[data-s]');
+    if (st) {
+      const r = E[+st.dataset.s], box = el.getBoundingClientRect(), rb = st.getBoundingClientRect();
+      return tipAt(el, `<b>${esc(D.names[r.m])}</b> standing <b>${fmt(r.standing)}</b><br>waiting for ${BLOCK[r.b].name}${r.waitedOn != null ? ` (${esc(D.names[r.waitedOn])} finishing)` : ''}`, rb.left - box.left + rb.width / 2, rb.top - box.top);
+    }
     const t = ev2.target.closest('rect[data-i]');
     if (!t) return hideTip(el);
     const r = E[+t.dataset.i], box = el.getBoundingClientRect(), rb = t.getBoundingClientRect();
-    tipAt(el, `<b>${esc(D.names[r.m])}</b> · ${BLOCK[r.b].name} #${r.typeNo}<br>Split <b>${fmt(r.split)}</b> · ${fmt(r.from)} → ${fmt(r.to)}${r.batch > 1 ? `<br>${r.batch} blocks logged together, time split evenly` : ''}`,
+    tipAt(el, `<b>${esc(D.names[r.m])}</b> · ${BLOCK[r.b].name} #${r.typeNo}<br>Split <b>${fmt(r.split)}</b> · ${fmt(r.from)} → ${fmt(r.to)}${r.standing ? `<br>Stood ${fmt(r.standing)} first` : ''}${r.batch > 1 ? `<br>${r.batch} blocks logged together, time split evenly` : ''}`,
       rb.left - box.left + rb.width / 2, rb.top - box.top);
   };
   svg.addEventListener('pointermove', show);
@@ -1081,7 +1146,8 @@ function globalStats() {
     P.name = nm.trim();
     const mine = a.E.filter(r => r.m === i);
     const last = mine.length ? mine[mine.length - 1].elapsed : null;
-    P.events.push({ a, i, list: mine, share: mine.length / (a.E.length / a.D.N), doneBefore: last == null ? null : a.M.teamTime - last });
+    P.events.push({ a, i, list: mine, share: mine.length / (a.E.length / a.D.N), doneBefore: last == null ? null : a.M.teamTime - last,
+      standing: mine.reduce((t, r) => t + r.standing, 0), active: last || 0 });
     mine.forEach(r => { const x = { ...r, a, key: k }; P.all.push(x); (r.b === 'run' ? P.runs : P.stations).push(x); });
   }));
   const athletes = [...ath.values()];
@@ -1190,11 +1256,12 @@ function recEvents(G) {
       <td class="num">${a.finished ? fmt(a.M.perHyrox) : '–'}</td>
       <td class="num"><b>${a.finished ? fmt(a.M.soloEq) : '–'}</b></td>
       <td class="num">${a.finished ? pct(a.M.utilization) : '–'}</td>
+      <td class="num">${a.M ? fmt(a.M.standing) : '–'}</td>
       <td class="num">${rank ? `#${rank}` : ''}</td>
       <td>${!a.finished ? '<span class="badge">Unfinished</span>' : ''}${D.unsaved ? '<span class="badge" title="Finished on this device; its CSV is not in records/ yet">Not uploaded</span>' : ''}${D.source === 'local' ? '<span class="badge">Opened file</span>' : ''}</td></tr>`;
   }).join('');
   return `<section class="card"><h2>All events</h2><p class="hint">Newest first. Tap an event for its full report. Rank is by solo-equivalent Hyrox among finished events.</p>
-    <div class="tablewrap"><table><thead><tr><th>Date</th><th>Setup</th><th>Athletes</th><th class="num">Team time</th><th class="num">Per Hyrox</th><th class="num">Solo-eq.</th><th class="num">Util.</th><th class="num">Rank</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <div class="tablewrap"><table><thead><tr><th>Date</th><th>Setup</th><th>Athletes</th><th class="num">Team time</th><th class="num">Per Hyrox</th><th class="num">Solo-eq.</th><th class="num">Util.</th><th class="num">Standing</th><th class="num">Rank</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 function recLeaders(G) {
@@ -1224,12 +1291,13 @@ function recAthletes(G) {
     const r = stats(P.runs), s = stats(P.stations), a = stats(P.all);
     const share = P.events.reduce((t, e) => t + e.share, 0) / P.events.length;
     const db = P.events.filter(e => e.doneBefore != null);
+    const stand = P.events.reduce((t, e) => t + e.standing, 0), act = P.events.reduce((t, e) => t + e.active, 0);
     return `<tr class="click" data-act="openAthlete" data-k="${esc(P.key)}"><td>${whoP(P)}</td><td class="num">${P.events.length}</td><td class="num">${a.n}</td><td class="num">${fmtNum(a.n / BLOCKS_PER_HYROX)}</td>
-      <td class="num">${fmt(a.sum)}</td><td class="num"><b>${fmt(r.avg)}</b></td><td class="num">${r.min ? fmt(r.min.split) : '–'}</td><td class="num"><b>${fmt(s.avg)}</b></td>
+      <td class="num">${fmt(a.sum)}</td><td class="num">${stand ? `${fmt(stand)} <span class="sub2">${pct(stand / (act || 1))}</span>` : '–'}</td><td class="num"><b>${fmt(r.avg)}</b></td><td class="num">${r.min ? fmt(r.min.split) : '–'}</td><td class="num"><b>${fmt(s.avg)}</b></td>
       <td class="num">${share.toFixed(2)}×</td><td class="num">${db.length ? fmt(db.reduce((t, e) => t + e.doneBefore, 0) / db.length) : '–'}</td></tr>`;
   }).join('');
   return `<section class="card"><h2>Athlete careers</h2><p class="hint">Finished events only. Athletes are matched across events by name. <b>Load</b> is their blocks compared with an even share of their team's blocks (1.00× = even). Tap an athlete for their profile.</p>
-    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Events</th><th class="num">Blocks</th><th class="num">Hyrox</th><th class="num">Working time</th><th class="num">Avg run</th><th class="num">Best run</th><th class="num">Avg station</th><th class="num">Load</th><th class="num">Avg done before finish</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Events</th><th class="num">Blocks</th><th class="num">Hyrox</th><th class="num">Working time</th><th class="num">Standing</th><th class="num">Avg run</th><th class="num">Best run</th><th class="num">Avg station</th><th class="num">Load</th><th class="num">Avg done before finish</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 function recStations(G) {
@@ -1238,7 +1306,9 @@ function recStations(G) {
   const rows = BLOCKS.map(b => {
     const l = allE.filter(r => r.b === b.key), s = stats(l);
     const top = l.slice().sort((x, y) => x.split - y.split).slice(0, 3);
+    const stand = l.reduce((t, r) => t + r.standing, 0), waits = l.filter(r => r.standing > 0).length;
     return `<tr><td>${b.name} <span class="sub2">${b.unit}</span></td><td class="num">${s.n}</td><td class="num"><b>${fmt(s.avg)}</b></td><td class="num">${fmt(s.med)}</td>
+      <td class="num">${stand ? `${fmt(stand)} <span class="sub2">×${waits}</span>` : '–'}</td>
       ${[0, 1, 2].map(i => top[i] ? `<td class="num">${fmt(top[i].split)} <span class="sub2">${esc(top[i].a.D.names[top[i].m])}, ${evLabel(top[i].a.D, G.fin.map(x => x.D))}</span></td>` : '<td class="num muted">–</td>').join('')}</tr>`;
   }).join('');
   const ath = G.athletes.slice().sort((x, y) => y.all.length - x.all.length);
@@ -1247,8 +1317,8 @@ function recStations(G) {
     const s = stats(P.all.filter(r => r.b === b.key));
     return s.n ? `<td class="num${s.avg === colBest[bi] && ath.length > 1 ? ' best' : ''}">${fmt(s.avg)} <span class="sub2">×${s.n}</span></td>` : '<td class="num muted">–</td>';
   }).join('')}</tr>`).join('');
-  return `<section class="card"><h2>Station records</h2><p class="hint">All finished events. Splits include transition. The top three fastest splits for each block type.</p>
-    <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Median</th><th class="num">🥇 Fastest</th><th class="num">🥈 2nd</th><th class="num">🥉 3rd</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  return `<section class="card"><h2>Station records</h2><p class="hint">All finished events. Splits are working time (transition included, standing time excluded). Standing shows total time spent waiting for each station (×waits), which points to bottlenecks. Then the top three fastest splits for each block type.</p>
+    <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Median</th><th class="num">Standing</th><th class="num">🥇 Fastest</th><th class="num">🥈 2nd</th><th class="num">🥉 3rd</th></tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="card"><h2>Athletes × stations</h2><p class="hint">Each athlete's average split × number of blocks. The fastest average for each block type is highlighted.</p>
     <div class="tablewrap"><table><thead><tr><th>Athlete</th>${BLOCKS.map(b => `<th class="num">${b.abbr}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div></section>`;
 }
@@ -1268,6 +1338,8 @@ function recTrends(G) {
       <section class="card"><h2>Utilization</h2><p class="hint">How close together everyone finished.</p>
         ${chartBox('tr3', { labels, sub, height: 200, floor: 0, kind: 'pct', yFmt: v => pct(v), series: [{ name: 'Utilization', color: '#d97757', values: G.fin.map(a => a.M.utilization) }] })}</section>
     </div>
+    <section class="card"><h2>Standing time</h2><p class="hint">Share of athletes' time spent waiting for a busy station.</p>
+      ${chartBox('tr6', { labels, sub, height: 200, floor: 0, kind: 'pct', yFmt: v => pct(v), series: [{ name: 'Standing', color: '#d97757', values: G.fin.map(a => a.M.standingPct) }] })}</section>
     <section class="card"><h2>Average run split</h2><p class="hint">Per 1 km block, for the team and each athlete. Gaps mean the athlete wasn't in that event.</p>
       ${chartBox('tr4', { labels, sub, yFmt: v => fmt(v), series: [{ name: 'Team', color: W, values: team(r => r.b === 'run') }, ...top.map(P => ({ name: P.name, color: P.color, values: perAth(P, r => r.b === 'run') }))] })}</section>
     <section class="card"><h2>Average station split</h2><p class="hint">Per non-run block, for the team and each athlete.</p>
@@ -1361,7 +1433,7 @@ $app.addEventListener('click', e => {
       const n = ev.start ? N : draft.athletes;
       const vals = draft.names.map((v, i) => (v || '').trim() || `Athlete ${i + 1}`);
       if (new Set(vals.slice(0, n).map(v => v.toLowerCase())).size < n) { toast('Each athlete needs a different name', true); return; }
-      settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, names: vals };
+      settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, equip: { ...draft.equip }, names: vals };
       names = settings.names; save(KEY_SETTINGS, settings);
       applyConfig(); draft = null;
       view = ev.end ? 'results' : 'event'; render(); break;
@@ -1372,6 +1444,8 @@ $app.addEventListener('click', e => {
 
 $app.addEventListener('change', e => {
   if (e.target.matches('input[data-files]')) { openLocalFiles([...e.target.files]); return; }
+  const eq = e.target.closest('select[data-eq]');
+  if (eq && draft) { draft.equip[eq.dataset.eq] = Number(eq.value); return; }
   const sel = e.target.closest('select[data-cfg]');
   if (!sel || !draft) return;
   captureDraftNames();
