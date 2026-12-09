@@ -205,6 +205,8 @@
   ul.hl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 16px; }
   .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 4px; padding: 2px 7px; margin-right: 6px; background: var(--surface-3); color: var(--text-primary); vertical-align: 1px; }
   .badge.gold { background: #d28e05; color: #191919; }
+  .badge.dq { background: #eb6263; color: #191919; }
+  .badge.adj { background: #338ced; color: #191919; }
   .tabs { display: flex; gap: 6px; margin: 0 0 18px; flex-wrap: wrap; border-bottom: 1px solid var(--surface-2); padding-bottom: 10px; }
   .tab { background: transparent; color: var(--text-secondary); padding: 10px 16px; border-radius: 9px; font-size: 16px; font-weight: 600; }
   .tab.on { background: var(--surface-2); color: var(--text-primary); }
@@ -518,7 +520,7 @@ const analysisCache = new WeakMap();
 function analyze(D) {
   if (analysisCache.has(D) && D.source !== 'current') return analysisCache.get(D);
   const E = enrichedFor(D);
-  const A = { D, E, M: E.length ? metricsFor(D, E) : null, finished: !!D.end && E.length >= D.TOTAL };
+  const A = { D, E, M: E.length ? metricsFor(D, E) : null, finished: !!D.end && E.length >= D.TOTAL && statusOf(D) !== 'dq' };
   analysisCache.set(D, A);
   return A;
 }
@@ -535,11 +537,16 @@ const evDate = D => new Date(D.start).toLocaleDateString(undefined, { month: 'sh
 const evTime = D => new Date(D.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const evSetup = D => `${D.N} athletes · ${fmtX(D.H)}`;
 const whoD = (D, i) => `<span class="who"><i style="background:${MEMBER_COLORS[i] || '#75736c'}"></i>${esc(D.names[i])}</span>`;
+// Record status: 'official' (default), 'dq' (disqualified / partial: listed, but left out of rankings and stats)
+// or 'adjusted' (an estimated correction of an event: counts like an official event, tagged as adjusted).
+const STATUS_LABEL = { dq: 'DQ', adjusted: 'Adjusted' };
+const statusOf = D => D.status || 'official';
+const statusBadge = D => statusOf(D) === 'dq' ? '<span class="badge dq">DQ</span>' : statusOf(D) === 'adjusted' ? '<span class="badge adj">Adjusted</span>' : '';
 const nameKey = s => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
 
 /* ================= CSV: write ================= */
-function downloadCSV() {
-  const D = currentData(), E = enrichedFor(D);
+function csvFor(D) {
+  const E = enrichedFor(D);
   const q = v => { v = String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
   const sec = ms => ms == null ? '' : (Math.floor(ms / 100) / 10).toFixed(1);
   const rows = [['press', 'athlete', 'block', 'block_number', 'block_total', 'timestamp', 'elapsed', 'elapsed_seconds', 'split', 'split_seconds', 'raw_split', 'raw_split_seconds', 'logged_together']];
@@ -558,6 +565,7 @@ function downloadCSV() {
   rows.push(['total_blocks', D.TOTAL]);
   rows.push(['blocks_per_type', BLOCKS.map(b => `${b.name} ${D.totals[b.key]}`).join('; ')]);
   rows.push(['athlete_names', D.names.join('; ')]);
+  if (statusOf(D) !== 'official') { rows.push(['status', statusOf(D)]); if (D.note) rows.push(['status_note', D.note]); }
   if (E.length) {
     const M = metricsFor(D, E);
     rows.push(['metrics_basis', D.end ? 'final' : `projected from ${E.length} of ${D.TOTAL} blocks`]);
@@ -570,7 +578,11 @@ function downloadCSV() {
     rows.push(['avg_station_split', fmt(M.stationSplit, true), sec(M.stationSplit)]);
     rows.push(['utilization_pct', (M.utilization * 100).toFixed(1)]);
   }
-  const csv = rows.map(r => r.map(q).join(',')).join('\n');
+  return rows.map(r => r.map(q).join(',')).join('\n');
+}
+function downloadCSV() {
+  const D = currentData();
+  const csv = csvFor(D);
   const d = new Date(D.start || Date.now());
   const p2 = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
@@ -632,7 +644,10 @@ function parseRecord(text, file) {
   const bad = log.findIndex(e => isNaN(e.t) || e.m < 0 || !e.b);
   if (bad >= 0) throw new Error(`unreadable row ${bad + 2}`);
   log.sort((a, b) => a.t - b.t);
-  return { id: 'r' + start, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division };
+  const st = ((kv.status || [])[0] || '').trim().toLowerCase();
+  const status = st === 'dq' || st === 'partial' ? 'dq' : st === 'adjusted' || st === 'projected' ? 'adjusted' : 'official';
+  const note = ((kv.status_note || [])[0] || '').trim();
+  return { id: `r${start}${status === 'official' ? '' : '-' + status}`, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division, status, note };
 }
 
 /* ================= Render: setup ================= */
@@ -785,7 +800,7 @@ function renderReport(D, opts = {}) {
 
   $app.innerHTML = `<div class="page results">
     <div class="rhead">
-      <div><h1>${title}</h1>
+      <div><h1>${title} ${statusBadge(D)}</h1>
         <div class="meta">${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox${D.division ? ` · ${D.division}` : ''} · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
       <div class="btns">
         ${back}
@@ -795,6 +810,9 @@ function renderReport(D, opts = {}) {
       </div>
     </div>
 
+    ${statusOf(D) !== 'official' ? `<p class="note" style="margin:-8px 0 20px !important">${statusOf(D) === 'dq'
+      ? '<b>DQ / partial.</b> This log is kept as recorded but is not official. It is left out of rankings, records, PBs and athlete stats.'
+      : '<b>Adjusted.</b> This is an estimated correction of the recorded log. It counts in rankings and stats like an official event.'}${D.note ? ` ${esc(D.note)}` : ''}</p>` : ''}
     <div class="tiles">
       ${tile(finished ? 'Team time' : 'Time to last block', fmt(M.teamTime), `${E.length}/${D.TOTAL} blocks`, 'hero')}
       ${tile(`Time per Hyrox ${proj}`, fmt(M.perHyrox), finished ? `team time ÷ ${hx} Hyrox` : `based on ${basis}`)}
@@ -1059,8 +1077,9 @@ async function openLocalFiles(fileList) {
 /** All known events, oldest first: records/ files, files opened on this device, and the finished current event if not already recorded. */
 function allEvents() {
   const map = new Map();
-  [...recs.list, ...recs.local].forEach(D => { if (!map.has(D.start)) map.set(D.start, D); });
-  if (ev.start && ev.end && !map.has(ev.start)) map.set(ev.start, Object.assign(currentData(), { unsaved: true }));
+  // The same event can be recorded more than once with different statuses (e.g. a DQ log and an adjusted copy).
+  [...recs.list, ...recs.local].forEach(D => { const k = `${D.start}|${statusOf(D)}`; if (!map.has(k)) map.set(k, D); });
+  if (ev.start && ev.end && ![...map.values()].some(D => D.start === ev.start)) map.set(`${ev.start}|current`, Object.assign(currentData(), { unsaved: true }));
   return [...map.values()].sort((a, b) => a.start - b.start);
 }
 
@@ -1096,7 +1115,7 @@ const whoP = P => `<span class="who"><i style="background:${P.color}"></i>${esc(
 function recordContext(D) {
   if (recs.status !== 'ready') return null;
   const G = globalStats();
-  const me = G.fin.find(a => a.D.start === D.start);
+  const me = G.fin.find(a => a.D.start === D.start && statusOf(a.D) === statusOf(D));
   if (!me || G.fin.length < 1) return null;
   const earlier = G.fin.filter(a => a.D.start < D.start);
   const rank = G.ranked.indexOf(me) + 1;
@@ -1158,7 +1177,8 @@ function renderRecords() {
   $app.innerHTML = `<div class="page results records">
     <div class="rhead">
       <div><h1>Records</h1>
-        <div class="meta">${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${G.evs.length > G.fin.length ? ` (+${G.evs.length - G.fin.length} unfinished)` : ''} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}</div></div>
+        <div class="meta">${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
+          return [un ? `+${un} unfinished` : '', dq ? `+${dq} DQ` : ''].filter(Boolean).map(t => ` (${t})`).join(''); })()} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}</div></div>
       <div class="btns">
         <button class="btn ghost" data-act="back">Back to event</button>
         <button class="btn ghost" data-act="refreshRecords">Refresh</button>
@@ -1169,7 +1189,7 @@ function renderRecords() {
     ${G.fin.length ? `<div class="tiles">
       <div class="tile hero"><div class="k">Best solo-equivalent</div><div class="v">${fmt(best.M.soloEq)}</div><div class="s">${evDate(best.D)} · ${evSetup(best.D)}</div></div>
       <div class="tile"><div class="k">Best time per Hyrox</div><div class="v">${fmt(bestPH.M.perHyrox)}</div><div class="s">${evDate(bestPH.D)} · ${evSetup(bestPH.D)}</div></div>
-      <div class="tile"><div class="k">Hyrox completed</div><div class="v">${fmtNum(totHyrox, 1)}</div><div class="s">${totBlocks} blocks across ${G.fin.length} events</div></div>
+      <div class="tile"><div class="k">Hyrox completed</div><div class="v">${fmtNum(totHyrox, 1)}</div><div class="s">${totBlocks} blocks across ${G.fin.length} event${G.fin.length === 1 ? '' : 's'}</div></div>
       <div class="tile"><div class="k">Distance run</div><div class="v">${totRuns} km</div><div class="s">${G.athletes.length} athletes</div></div>
     </div>` : ''}
     <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
@@ -1191,9 +1211,9 @@ function recEvents(G) {
       <td class="num"><b>${a.finished ? fmt(a.M.soloEq) : '–'}</b></td>
       <td class="num">${a.finished ? pct(a.M.utilization) : '–'}</td>
       <td class="num">${rank ? `#${rank}` : ''}</td>
-      <td>${!a.finished ? '<span class="badge">Unfinished</span>' : ''}${D.unsaved ? '<span class="badge" title="Finished on this device; its CSV is not in records/ yet">Not uploaded</span>' : ''}${D.source === 'local' ? '<span class="badge">Opened file</span>' : ''}</td></tr>`;
+      <td>${statusBadge(D)}${!a.finished && statusOf(D) !== 'dq' ? '<span class="badge">Unfinished</span>' : ''}${D.unsaved ? '<span class="badge" title="Finished on this device; its CSV is not in records/ yet">Not uploaded</span>' : ''}${D.source === 'local' ? '<span class="badge">Opened file</span>' : ''}</td></tr>`;
   }).join('');
-  return `<section class="card"><h2>All events</h2><p class="hint">Newest first. Tap an event for its full report. Rank is by solo-equivalent Hyrox among finished events.</p>
+  return `<section class="card"><h2>All events</h2><p class="hint">Newest first. Tap an event for its full report. Rank is by solo-equivalent Hyrox among finished events. <b>DQ</b> events are kept as recorded but left out of rankings and stats; <b>Adjusted</b> events are estimated corrections that count like official ones.</p>
     <div class="tablewrap"><table><thead><tr><th>Date</th><th>Setup</th><th>Athletes</th><th class="num">Team time</th><th class="num">Per Hyrox</th><th class="num">Solo-eq.</th><th class="num">Util.</th><th class="num">Rank</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 

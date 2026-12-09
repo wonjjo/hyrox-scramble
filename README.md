@@ -92,6 +92,13 @@ Records collects finished events and compares them. Open it from **••• →
 
 The division is recorded with every event and shown in the report header and the Events list. Results and Records don't yet separate or compare by division; that will be decided later.
 
+**DQ and adjusted events.** A CSV can carry a `status` row (and an optional `status_note` explaining it):
+- `status,dq`: the log is kept **as recorded** but isn't official, for example a mis-tap that left the event partial. It's listed in Records with a red **DQ** tag and opens as a full report with the note. It's left out of rankings, records, PBs and athlete stats.
+- `status,adjusted`: an **estimated correction** of an event, for example a missing block filled in. It has a blue **Adjusted** tag and the note, and counts in rankings and stats like an official event.
+- No `status` row means an official event.
+
+The same event can be in `records/` twice, once as a DQ log and once as an adjusted copy. The app keeps them as separate events.
+
 Athletes are matched across events **by name**, ignoring capitals and extra spaces, so keep names consistent at setup. Unfinished events appear in the list but are left out of rankings and stats.
 
 | Tab | What's in it |
