@@ -31,9 +31,9 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 ## How the app works
 
 **Setup** (••• → Event setup & names)
-- Choose the number of **athletes** (2–8) and **Hyrox** (0.5×–8×) from the drop-downs. The screen shows the total blocks, the blocks of each type and the Hyrox per athlete.
+- Choose the number of **athletes** (2–8), **Hyrox** (0.5×–8×) and **division** (**Open** or **Pro**, default Open) from the drop-downs. The screen shows the total blocks, the blocks of each type and the Hyrox per athlete.
 - Enter a name for each athlete. Settings and names are saved on the device.
-- The athlete count and Hyrox are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
+- The athlete count, Hyrox and division are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
 
 **Event screen** (best in landscape)
 - **Start** starts the team clock.
@@ -89,6 +89,8 @@ Records collects finished events and compares them. Open it from **••• →
 
 **Previewing:** **Open CSV files** loads CSVs on the current device only. This is useful for checking a file before uploading it. A finished event on the device that isn't in `records/` yet is included and tagged *Not uploaded*.
 
+The division is recorded with every event and shown in the report header and the Events list. Results and Records don't yet separate or compare by division; that will be decided later.
+
 Athletes are matched across events **by name**, ignoring capitals and extra spaces, so keep names consistent at setup. Unfinished events appear in the list but are left out of rankings and stats.
 
 | Tab | What's in it |
@@ -114,7 +116,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 For an **unfinished event**, these metrics are marked **Projected**. They're estimated from the blocks done so far, as a share of the Hyrox, for example "18 of 86 blocks (0.42 Hyrox)", and the time so far, treating every block as equal work. They become final when the last block is logged. The CSV row `metrics_basis` says whether the numbers are `final` or projected.
 
 ### CSV columns
-`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
+`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, division (`Open`, `Pro`, or `not recorded` for events from before divisions existed), total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
 
 ## Deploying to GitHub Pages
 

@@ -254,6 +254,7 @@ const BLOCKS = [ // perHyrox = blocks in one standard Hyrox (43 in all)
 const BLOCK = Object.fromEntries(BLOCKS.map(b => [b.key, b]));
 const BLOCKS_PER_HYROX = BLOCKS.reduce((s, b) => s + b.perHyrox, 0); // 43
 const MAX_ATHLETES = 8, MIN_ATHLETES = 2;
+const DIVISIONS = ['Open', 'Pro'];
 const HYROX_OPTIONS = Array.from({ length: 16 }, (_, i) => (i + 1) / 2); // 0.5 … 8
 // Validated categorical slots 1–8 (dark): blue, orange, aqua, yellow, magenta, green, violet, red
 const MEMBER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
@@ -272,16 +273,18 @@ const padNames = list => Array.from({ length: MAX_ATHLETES }, (_, i) => (list &&
 
 let settings = load(KEY_SETTINGS);
 const firstRun = !settings && !load(KEY_NAMES);
-if (!settings) settings = { athletes: 4, hyrox: 2, names: padNames(load(KEY_NAMES)) };
+if (!settings) settings = { athletes: 4, hyrox: 2, division: 'Open', names: padNames(load(KEY_NAMES)) };
+if (!DIVISIONS.includes(settings.division)) settings.division = 'Open';
 settings.names = padNames(settings.names);
 let names = settings.names;
 let ev = load(KEY_EVENT) || freshEvent();
 
 // Active configuration: the event's own (frozen at Start) once it has started, else the saved settings.
-let N, HYROX, TOTAL;
+let N, HYROX, TOTAL, DIVISION;
 function applyConfig() {
   const c = ev.start ? (ev.cfg || { athletes: 4, hyrox: 2 }) : settings;
   N = c.athletes; HYROX = c.hyrox;
+  DIVISION = c.division || null; // null = an event started before divisions were recorded
   BLOCKS.forEach(b => { b.total = blocksFor(b, HYROX); });
   TOTAL = BLOCKS.reduce((s, b) => s + b.total, 0);
 }
@@ -344,7 +347,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= Actions ================= */
 function startEvent() {
-  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox } };
+  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division } };
   applyConfig();
   save(KEY_EVENT, ev);
   keepAwake();
@@ -417,7 +420,7 @@ function resetEvent() {
 }
 
 function openMenu() {
-  modal(`<h2>Menu</h2><p>Hyrox Scramble · ${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</p><div class="stack">
+  modal(`<h2>Menu</h2><p>Hyrox Scramble · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="records">Records</button>
       <button class="btn ghost" data-x="names">Event setup &amp; names</button>
@@ -441,7 +444,7 @@ function openMenu() {
  *   { id, source, file?, start, end, log: [{t, m, b}], N, H, TOTAL, totals: {key: n}, names: [..N] }
  */
 function currentData() {
-  return { id: 'current', source: 'current', start: ev.start, end: ev.end, log: ev.log, N, H: HYROX, TOTAL,
+  return { id: 'current', source: 'current', start: ev.start, end: ev.end, log: ev.log, N, H: HYROX, TOTAL, division: DIVISION,
     totals: Object.fromEntries(BLOCKS.map(b => [b.key, b.total])), names: ATH().map(i => names[i]) };
 }
 
@@ -542,6 +545,7 @@ function downloadCSV() {
   rows.push(['team_time', D.end ? fmt(D.end - D.start, true) : '', D.end ? sec(D.end - D.start) : '']);
   rows.push(['athletes', D.N]);
   rows.push(['hyrox_multiplier', D.H]);
+  rows.push(['division', D.division || 'not recorded']);
   rows.push(['total_blocks', D.TOTAL]);
   rows.push(['blocks_per_type', BLOCKS.map(b => `${b.name} ${D.totals[b.key]}`).join('; ')]);
   rows.push(['athlete_names', D.names.join('; ')]);
@@ -601,6 +605,8 @@ function parseRecord(text, file) {
   const nm = kv.athlete_names ? kv.athlete_names[0].split(';').map(s => s.trim()).filter(Boolean) : [];
   logRows.forEach(r => { const a = (r[iA] || '').trim(); if (a && !nm.some(x => nameKey(x) === nameKey(a))) nm.push(a); });
   const H = Number((kv.hyrox_multiplier || [])[0]) || 2;
+  const divRaw = ((kv.division || [])[0] || '').trim().toLowerCase();
+  const division = DIVISIONS.find(d => d.toLowerCase() === divRaw) || null;
   const N = Math.max(Number((kv.athletes || [])[0]) || 0, nm.length);
   while (nm.length < N) nm.push(`Athlete ${nm.length + 1}`);
   const totals = Object.fromEntries(BLOCKS.map(b => [b.key, blocksFor(b, H)]));
@@ -617,20 +623,20 @@ function parseRecord(text, file) {
   const bad = log.findIndex(e => isNaN(e.t) || e.m < 0 || !e.b);
   if (bad >= 0) throw new Error(`unreadable row ${bad + 2}`);
   log.sort((a, b) => a.t - b.t);
-  return { id: 'r' + start, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm };
+  return { id: 'r' + start, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division };
 }
 
 /* ================= Render: setup ================= */
 function renderSetup() {
-  if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, names: [...names] };
+  if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, names: [...names] };
   const locked = !!ev.start; // athlete count and Hyrox are frozen once an event starts
-  const d = locked ? { ...draft, athletes: N, hyrox: HYROX } : draft;
+  const d = locked ? { ...draft, athletes: N, hyrox: HYROX, division: DIVISION } : draft;
   const counts = BLOCKS.map(b => ({ b, n: blocksFor(b, d.hyrox), exact: b.perHyrox * d.hyrox }));
   const total = counts.reduce((s, c) => s + c.n, 0);
   const rounded = counts.filter(c => c.n !== c.exact);
   $app.innerHTML = `<div class="page"><div class="setup">
     <h1>Event setup</h1>
-    <p>Choose the team size and how many Hyrox the team completes together. Settings and names are saved on this device.</p>
+    <p>Choose the team size, how many Hyrox the team completes together, and the division. Settings and names are saved on this device.</p>
     <div class="cfg">
       <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
         ${Array.from({ length: MAX_ATHLETES - MIN_ATHLETES + 1 }, (_, i) => i + MIN_ATHLETES).map(n => `<option value="${n}" ${n === d.athletes ? 'selected' : ''}>${n}</option>`).join('')}
@@ -638,9 +644,13 @@ function renderSetup() {
       <label class="sel"><span>Hyrox</span><select data-cfg="hyrox" ${locked ? 'disabled' : ''}>
         ${HYROX_OPTIONS.map(h => `<option value="${h}" ${h === d.hyrox ? 'selected' : ''}>${fmtX(h)}</option>`).join('')}
       </select></label>
+      <label class="sel"><span>Division</span><select data-cfg="division" ${locked ? 'disabled' : ''}>
+        ${locked && !d.division ? '<option selected>Not recorded</option>' : ''}
+        ${DIVISIONS.map(v => `<option value="${v}" ${v === d.division ? 'selected' : ''}>${v}</option>`).join('')}
+      </select></label>
       <div class="cfgsum"><b>${total}</b> blocks<br><span>${(d.hyrox / d.athletes).toFixed(2).replace(/\.?0+$/, '')} Hyrox per athlete</span></div>
     </div>
-    ${locked ? '<p class="note">An event is in progress, so the athlete count and Hyrox are locked. Reset the event (••• menu) to change them. Names can still be edited.</p>' : ''}
+    ${locked ? '<p class="note">An event is in progress, so the athlete count, Hyrox and division are locked. Reset the event (••• menu) to change them. Names can still be edited.</p>' : ''}
     <div class="chips">${counts.map(c => `<div class="chip"><span>${c.b.name}</span><b>${c.n}</b></div>`).join('')}</div>
     ${rounded.length ? `<p class="note">${rounded.map(c => c.b.name).join(', ')} come to ${rounded[0].exact} blocks at ${fmtX(d.hyrox)} and are rounded up to ${rounded[0].n}.</p>` : ''}
     <h2>Athletes</h2>
@@ -767,7 +777,7 @@ function renderReport(D, opts = {}) {
   $app.innerHTML = `<div class="page results">
     <div class="rhead">
       <div><h1>${title}</h1>
-        <div class="meta">${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
+        <div class="meta">${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox${D.division ? ` · ${D.division}` : ''} · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
       <div class="btns">
         ${back}
         ${isCurrent ? '<button class="btn" data-act="csv">Download CSV</button>' : ''}
@@ -1165,7 +1175,7 @@ function recEvents(G) {
     const D = a.D, rank = a.finished ? G.ranked.indexOf(a) + 1 : null;
     return `<tr class="click" data-act="openEvent" data-id="${D.id}">
       <td>${evDate(D)} <span class="sub2">${evTime(D)}</span></td>
-      <td>${evSetup(D)}</td>
+      <td>${evSetup(D)}${D.division ? ` · ${D.division}` : ''}</td>
       <td class="names">${D.names.slice(0, D.N).map(esc).join(', ')}</td>
       <td class="num">${a.M ? fmt(a.M.teamTime) : '–'}</td>
       <td class="num">${a.finished ? fmt(a.M.perHyrox) : '–'}</td>
@@ -1342,7 +1352,7 @@ $app.addEventListener('click', e => {
       const n = ev.start ? N : draft.athletes;
       const vals = draft.names.map((v, i) => (v || '').trim() || `Athlete ${i + 1}`);
       if (new Set(vals.slice(0, n).map(v => v.toLowerCase())).size < n) { toast('Each athlete needs a different name', true); return; }
-      settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, names: vals };
+      settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, names: vals };
       names = settings.names; save(KEY_SETTINGS, settings);
       applyConfig(); draft = null;
       view = ev.end ? 'results' : 'event'; render(); break;
@@ -1356,7 +1366,7 @@ $app.addEventListener('change', e => {
   const sel = e.target.closest('select[data-cfg]');
   if (!sel || !draft) return;
   captureDraftNames();
-  draft[sel.dataset.cfg] = Number(sel.value);
+  draft[sel.dataset.cfg] = sel.dataset.cfg === 'division' ? sel.value : Number(sel.value);
   renderSetup();
 });
 
