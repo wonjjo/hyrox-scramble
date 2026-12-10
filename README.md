@@ -75,7 +75,10 @@ The current event, and every event in Records, uses the same report:
 - **Headline:** team time, time per Hyrox, solo-equivalent Hyrox and utilization. These are marked *Projected* if the event isn't finished.
 - **Highlights**, when Records has other events: the event's rank by solo-equivalent, **all-time station records** it set and **personal bests** (PBs) for each athlete. Records and PBs count only earlier events. PBs are listed biggest improvement first.
 - **Key numbers:** Hyrox per athlete, average run and station split, average and fastest split, and team pace, with a "How these are calculated" note.
-- **Timeline** and **team progress** charts.
+- **Timeline** and **team progress** charts. Tap an athlete's name on the timeline to open **their timeline full screen**:
+  - blocks colored by type, each labeled with its working time and block number (÷N marks blocks logged together)
+  - the view scrolls sideways, with an overview strip of the whole event to tap or drag on
+  - ✕ Close returns to the report
 - **Athletes:** blocks, share, Hyrox equivalent, working time, average run and station split, fastest split and time done before the finish.
 - **Stations:** for each block type, the average, fastest and slowest split, plus each athlete's average × blocks, with the best average highlighted.
 - **Full log:** every tap, folded away until you tap to show it.
