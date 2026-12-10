@@ -186,6 +186,17 @@
   .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   @media (max-width: 900px) { .twocol { grid-template-columns: 1fr; } }
 
+  /* ---------- Home ---------- */
+  .home { max-width: 860px; }
+  .home-card .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .home-card .btn { font-size: 18px; padding: 14px 24px; }
+  .setupline { font-size: 20px; color: var(--text-secondary); margin: 8px 0 12px; }
+  .setupline b { color: var(--text-primary); }
+  .namechips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .namechips span { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 999px; padding: 7px 14px; font-size: 16px; font-weight: 600; }
+  .namechips span.unnamed { color: var(--text-muted); font-weight: 500; }
+  .namechips i { width: 10px; height: 10px; border-radius: 50%; }
+
   /* ---------- Report & records ---------- */
   .kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
   .kn { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
@@ -313,7 +324,7 @@ function applyConfig() {
 }
 applyConfig();
 const ATH = () => Array.from({ length: N }, (_, i) => i);
-let view = firstRun ? 'setup' : (ev.end ? 'results' : 'event');
+let view = ev.start && !ev.end ? 'event' : 'home'; // a running event always reopens on the event screen
 let draft = null; // setup screen working copy
 
 /* ================= Helpers ================= */
@@ -439,12 +450,13 @@ function redoLast() {
 function resetEvent() {
   confirmModal('Reset the event?',
     'This deletes the clock and every logged block on this device. Download the CSV first if you want to keep it. Names are kept.',
-    'Reset event', () => { releaseAwake(); ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = 'event'; render(); }, true);
+    'Reset event', () => { releaseAwake(); ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = view === 'home' ? 'home' : 'event'; render(); }, true);
 }
 
 function openMenu() {
   modal(`<h2>Menu</h2><p>Hyrox Scramble · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
+      <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Records</button>
       <button class="btn ghost" data-x="names">Event setup &amp; names</button>
       <button class="btn ghost" data-x="csv" ${ev.log.length ? '' : 'disabled'}>Download CSV log</button>
@@ -453,6 +465,7 @@ function openMenu() {
     (root, close) => {
       const rb = root.querySelector('[data-x=results]');
       if (rb) rb.onclick = () => { close(); view = 'results'; render(); window.scrollTo(0, 0); };
+      root.querySelector('[data-x=home]').onclick = () => { close(); view = 'home'; render(); window.scrollTo(0, 0); };
       root.querySelector('[data-x=records]').onclick = () => { close(); view = 'records'; render(); window.scrollTo(0, 0); };
       root.querySelector('[data-x=names]').onclick = () => { close(); draft = null; view = 'setup'; render(); };
       root.querySelector('[data-x=csv]').onclick = () => { close(); downloadCSV(); };
@@ -672,7 +685,7 @@ function renderSetup() {
   const rounded = counts.filter(c => c.n !== c.exact);
   $app.innerHTML = `<div class="page"><div class="setup">
     <h1>Event setup</h1>
-    <p>Choose the team size, how many Hyrox the team completes together, and the division. Settings and names are saved on this device.</p>
+    <p>Choose the team size, how many Hyrox the team completes together, and the division. Names are optional: blank ones stay “Athlete 1”, “Athlete 2”… and can be filled in any time, even mid-event. Everything is saved on this device.</p>
     <div class="cfg">
       <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
         ${Array.from({ length: MAX_ATHLETES - MIN_ATHLETES + 1 }, (_, i) => i + MIN_ATHLETES).map(n => `<option value="${n}" ${n === d.athletes ? 'selected' : ''}>${n}</option>`).join('')}
@@ -693,11 +706,59 @@ function renderSetup() {
     ${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
       <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}
     <div class="btns"><button class="btn" data-act="saveNames">Save</button>
-    ${firstRun && !load(KEY_SETTINGS) ? '' : '<button class="btn ghost" data-act="cancelNames">Cancel</button>'}</div>
+    <button class="btn ghost" data-act="cancelNames">Cancel</button></div>
   </div></div>`;
 }
 function captureDraftNames() {
   $app.querySelectorAll('.field input').forEach(inp => { draft.names[+inp.dataset.i] = inp.value; });
+}
+
+/* ================= Render: home ================= */
+const setupReturn = () => (ev.start && !ev.end ? 'event' : 'home');
+function renderHome() {
+  if (recs.status === 'idle') loadRecords();
+  const running = ev.start && !ev.end, finished = ev.start && ev.end;
+  // Setup shown: the running event's own, otherwise the saved settings for the next event.
+  const c = running ? { athletes: N, hyrox: HYROX, division: DIVISION } : settings;
+  const blocks = BLOCKS.reduce((t, b) => t + blocksFor(b, c.hyrox), 0);
+  const nm = Array.from({ length: c.athletes }, (_, i) => names[i]);
+  const named = nm.filter((n, i) => n !== `Athlete ${i + 1}`).length;
+  let recCard = `<p class="hint">Loading records…</p>`;
+  if (recs.status === 'ready') {
+    const G = globalStats(), best = G.ranked[0];
+    recCard = G.fin.length
+      ? `<div class="kgrid">
+          <div class="kn"><span>Finished events</span><b>${G.fin.length}</b><i>${G.athletes.length} athletes</i></div>
+          <div class="kn"><span>Best solo-equivalent</span><b>${fmt(best.M.soloEq)}</b><i>${evDate(best.D)} · ${evSetup(best.D)}</i></div>
+          <div class="kn"><span>Latest event</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>
+        </div>`
+      : `<p class="hint">No finished events in Records yet.</p>`;
+  }
+  let eventCard;
+  if (running) {
+    eventCard = `<section class="card home-card"><h2>Event in progress</h2>
+      <p class="hint">Started ${evTime({ start: ev.start })} · ${ev.log.length}/${TOTAL} blocks logged · the clock is still running.</p>
+      <div class="btns"><button class="btn" data-act="goEvent">Back to the event</button><button class="btn ghost" data-act="goSetup">Edit names</button></div></section>`;
+  } else {
+    eventCard = `<section class="card home-card"><h2>Next event</h2>
+      <div class="setupline"><b>${c.athletes}</b> athletes · <b>${fmtX(c.hyrox)}</b> Hyrox · <b>${c.division}</b> · ${blocks} blocks</div>
+      <div class="namechips">${nm.map((n, i) => `<span class="${n === `Athlete ${i + 1}` ? 'unnamed' : ''}"><i style="background:${MEMBER_COLORS[i]}"></i>${esc(n)}</span>`).join('')}</div>
+      ${named < c.athletes ? `<p class="hint">${named ? `${c.athletes - named} athlete${c.athletes - named === 1 ? '' : 's'} not named yet.` : 'No names yet.'} Names are optional and can be added any time, even mid-event.</p>` : ''}
+      <div class="btns">
+        ${finished ? `<button class="btn" data-act="newEvent">Start a new event…</button>` : `<button class="btn" data-act="goEvent">Go to the event screen</button>`}
+        <button class="btn ghost" data-act="goSetup">Event setup &amp; names</button>
+      </div></section>`;
+  }
+  const lastCard = finished ? `<section class="card home-card"><h2>Last event on this device</h2>
+      <p class="hint">${evDate({ start: ev.start })} · ${evTime({ start: ev.start })} · team time <b style="color:var(--text-primary)">${fmt(ev.end - ev.start)}</b> · ${N} athletes · ${fmtX(HYROX)} Hyrox</p>
+      <div class="btns"><button class="btn ghost" data-act="results">View results</button><button class="btn ghost" data-act="csv">Download CSV</button></div></section>` : '';
+  $app.innerHTML = `<div class="page home">
+    <div class="rhead"><div><h1>Hyrox Scramble</h1><div class="meta">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
+    ${eventCard}
+    ${lastCard}
+    <section class="card home-card"><h2>Records</h2>${recCard}
+      <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="records">Open records</button></div></section>
+  </div>`;
 }
 
 /* ================= Render: event ================= */
@@ -808,7 +869,7 @@ function renderReport(D, opts = {}) {
   const title = isCurrent ? (finished ? 'Results' : 'Results so far') : 'Event report';
   const back = opts.back === 'records' || !isCurrent
     ? `<button class="btn ghost" data-act="backRecords">← Records</button>`
-    : `<button class="btn ghost" data-act="back">Back to event</button>`;
+    : finished ? `<button class="btn ghost" data-act="home">← Home</button>` : `<button class="btn ghost" data-act="back">Back to event</button>`;
 
   $app.innerHTML = `<div class="page results">
     <div class="rhead">
@@ -981,7 +1042,7 @@ function drawProgress(el, E, span, D) {
 
 /* Expanded single-athlete timeline (full-screen panel). Blocks are colored by type. */
 const BLOCK_SHORT = { run: 'Run', ski: 'Ski', push: 'Push', pull: 'Pull', bbj: 'BBJ', row: 'Row', farmer: 'Farmers', lunge: 'Lunges', wall: 'Wall balls' };
-const BLOCK_COLORS = { run: '#a6a39a', ski: '#338ced', push: '#e76624', pull: '#00a888', bbj: '#d28e05', row: '#e24d8b', farmer: '#0aac23', lunge: '#9887ef', wall: '#eb6263' };
+const BLOCK_COLORS = { run: '#f3dfb4', ski: '#338ced', push: '#e76624', pull: '#00a888', bbj: '#d28e05', row: '#e24d8b', farmer: '#0aac23', lunge: '#9887ef', wall: '#eb6263' };
 /** Expanded single-athlete timeline in a full-screen panel over the report. */
 function openLane(D, E, span, m, scrollFrac = 0) {
   const mine = E.filter(r => r.m === m);
@@ -1155,7 +1216,7 @@ async function loadRecords(force) {
     } catch (e) { recs.errors.push(`${f}: ${e.message}`); }
   }));
   recs.list = out; recs.status = 'ready';
-  if (['records', 'report', 'athlete', 'results'].includes(view)) render();
+  if (['records', 'report', 'athlete', 'results', 'home'].includes(view)) render();
 }
 async function openLocalFiles(fileList) {
   let ok = 0;
@@ -1275,7 +1336,7 @@ function renderRecords() {
         <div class="meta">${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
           return [un ? `+${un} unfinished` : '', dq ? `+${dq} DQ` : ''].filter(Boolean).map(t => ` (${t})`).join(''); })()} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}</div></div>
       <div class="btns">
-        <button class="btn ghost" data-act="back">Back to event</button>
+        ${ev.start && !ev.end ? '<button class="btn ghost" data-act="back">Back to event</button>' : '<button class="btn ghost" data-act="home">← Home</button>'}
         <button class="btn ghost" data-act="refreshRecords">Refresh</button>
         <label class="btn ghost filebtn">Open CSV files<input type="file" accept=".csv,text/csv" multiple data-files hidden></label>
       </div>
@@ -1443,6 +1504,7 @@ function renderAthlete(k) {
 /* ================= Router & events ================= */
 function render() {
   if (view === 'setup') renderSetup();
+  else if (view === 'home') renderHome();
   else if (view === 'results') renderReport(currentData());
   else if (view === 'records') renderRecords();
   else if (view === 'report') {
@@ -1463,6 +1525,12 @@ $app.addEventListener('click', e => {
     case 'redo': redoLast(); break;
     case 'results': view = 'results'; render(); window.scrollTo(0, 0); break;
     case 'back': view = 'event'; render(); break;
+    case 'home': view = 'home'; render(); window.scrollTo(0, 0); break;
+    case 'goEvent': view = 'event'; render(); break;
+    case 'goSetup': draft = null; view = 'setup'; render(); window.scrollTo(0, 0); break;
+    case 'newEvent': confirmModal('Start a new event?',
+        'This clears the finished event from this device. Download its CSV first if it isn\'t in Records yet. Setup and names are kept.',
+        'Clear and continue', () => { ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = 'event'; render(); }, true); break;
     case 'menu': openMenu(); break;
     case 'csv': downloadCSV(); break;
     case 'records': view = 'records'; render(); window.scrollTo(0, 0); break;
@@ -1479,9 +1547,9 @@ $app.addEventListener('click', e => {
       settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, names: vals };
       names = settings.names; save(KEY_SETTINGS, settings);
       applyConfig(); draft = null;
-      view = ev.end ? 'results' : 'event'; render(); break;
+      view = setupReturn(); render(); break;
     }
-    case 'cancelNames': draft = null; view = ev.end ? 'results' : 'event'; render(); break;
+    case 'cancelNames': draft = null; view = setupReturn(); render(); break;
   }
 });
 

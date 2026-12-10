@@ -30,9 +30,16 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 
 ## How the app works
 
-**Setup** (••• → Event setup & names)
+**Home** is the start page. It opens every time, except when an event is running; then the app goes straight back to the event screen.
+- **Next event:** the current setup (athletes, Hyrox, division, blocks) and the names entered so far. From here, go to the event screen or open Event setup & names.
+- **Event in progress:** shown instead if an event is running, with buttons to go back to it or edit names.
+- **Last event on this device:** after a finished event, with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
+- **Records:** a summary of finished events, the best solo-equivalent and the latest result, plus a button to open Records.
+- Home is also in the ••• menu, and it's the back button from Records and from a finished event's results.
+
+**Setup** (Home → Event setup & names, or ••• menu)
 - Choose the number of **athletes** (2–8), **Hyrox** (0.5×–8×) and **division** (**Open** or **Pro**, default Open) from the drop-downs. The screen shows the total blocks, the blocks of each type with what one block is (for example, "1 km per block"), and the Hyrox per athlete. The event screen shows only the block names, to keep it clean.
-- Enter a name for each athlete. Settings and names are saved on the device.
+- Enter a name for each athlete. Names are **optional**: blank ones stay "Athlete 1", "Athlete 2" and so on, and can be filled in any time, even mid-event. Settings and names are saved on the device.
 - The athlete count, Hyrox and division are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
 
 **Event screen** (best in landscape)
@@ -76,7 +83,7 @@ The current event, and every event in Records, uses the same report:
 - **Highlights**, when Records has other events: the event's rank by solo-equivalent, **all-time station records** it set and **personal bests** (PBs) for each athlete. Records and PBs count only earlier events. PBs are listed biggest improvement first.
 - **Key numbers:** Hyrox per athlete, average run and station split, average and fastest split, and team pace, with a "How these are calculated" note.
 - **Timeline** and **team progress** charts. Tap an athlete's name on the timeline to open **their timeline full screen**:
-  - blocks colored by type, each labeled with its working time and block number (÷N marks blocks logged together)
+  - blocks colored by type (runs in cream), each labeled with its working time and block number (÷N marks blocks logged together)
   - the view scrolls sideways, with an overview strip of the whole event to tap or drag on
   - ✕ Close returns to the report
 - **Athletes:** blocks, share, Hyrox equivalent, working time, average run and station split, fastest split and time done before the finish.
