@@ -88,7 +88,7 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 
 **Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot):
 - **Name**, with suggestions from names used before.
-- **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · 4 + 4 (4 × 1 km with SkiErg, Sled Push, Sled Pull, RowErg at 100%) · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
+- **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · 4 + 4 (4 × 1 km with SkiErg, Sled Push, Sled Pull, RowErg at 100%) · **Front 4** (4 × 1 km + SkiErg, Sled Push, Sled Pull, Burpee Broad Jump) · **Back 4** (4 × 1 km + RowErg, Farmers Carry, Sandbag Lunges, Wall Balls) · **Power 4** (4 × 1 km + Sled Push, Sled Pull, Sandbag Lunges, Wall Balls) · **Speed 4** (4 × 1 km + SkiErg, Burpee Broad Jump, RowErg, Farmers Carry), all stations at 100% · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
 - **Runs:** 0–16, at 1 km, 800, 500, 400, 250 or 200 m.
 - **Stations:** each on or off. Tap a station's % to cycle 100 / 75 / 50 / 25%, or use **All 100% / 75% / 50% / 25%**. The actual amount is shown; full volume is SkiErg 1000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jump 80 m, RowErg 1000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, Wall Balls 100 reps.
 - **Order:**

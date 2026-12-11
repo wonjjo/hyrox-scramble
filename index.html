@@ -1662,6 +1662,10 @@ const T_PRESETS = {
   full: { label: 'Full Hyrox', runs: 8, dist: 1000, st: Object.fromEntries(T_STATIONS.map(k => [k, 100])) },
   half: { label: 'Half Hyrox', runs: 8, dist: 500, st: Object.fromEntries(T_STATIONS.map(k => [k, 50])) },
   fourfour: { label: '4 + 4', runs: 4, dist: 1000, st: { ski: 100, push: 100, pull: 100, row: 100 } },
+  front4: { label: 'Front 4', runs: 4, dist: 1000, st: { ski: 100, push: 100, pull: 100, bbj: 100 } },
+  back4: { label: 'Back 4', runs: 4, dist: 1000, st: { row: 100, farmer: 100, lunge: 100, wall: 100 } },
+  power4: { label: 'Power 4', runs: 4, dist: 1000, st: { push: 100, pull: 100, lunge: 100, wall: 100 } },
+  speed4: { label: 'Speed 4', runs: 4, dist: 1000, st: { ski: 100, bbj: 100, row: 100, farmer: 100 } },
   runs: { label: 'Runs only', runs: 8, dist: 1000, st: {} },
   stations: { label: 'Stations only', runs: 0, dist: 1000, st: Object.fromEntries(T_STATIONS.map(k => [k, 100])) },
 };
@@ -2080,7 +2084,7 @@ function tCsv(a) {
 function tDownload(a) {
   const d = new Date(a.start || Date.now()), p2 = x => String(x).padStart(2, '0');
   const slug = s => String(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const label = { full: 'full', half: 'half', fourfour: '4plus4', runs: 'runs', stations: 'stations' }[tPresetKey(a.plan)] || 'custom';
+  const label = { full: 'full', half: 'half', fourfour: '4plus4', front4: 'front4', back4: 'back4', power4: 'power4', speed4: 'speed4', runs: 'runs', stations: 'stations' }[tPresetKey(a.plan)] || 'custom';
   const blob = new Blob([tCsv(a)], { type: 'text/csv' });
   const el = document.createElement('a');
   el.href = URL.createObjectURL(blob);
