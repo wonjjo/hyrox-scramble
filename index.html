@@ -1837,7 +1837,7 @@ function tAddSheet() {
               <button class="tpc" data-pc="${k}" ${on ? '' : 'disabled'}>${on ? p.st[k] + '%' : '—'}</button><span class="tam">${on ? tAmtText(k, p.st[k]) : 'off'}</span></div>`; }).join('')}</div></div>
           <div class="tsum"><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tPlanStations(p).length} station${tPlanStations(p).length === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work
             ${last && last.time ? `<br>Last time with this workout: <b>${fmt(last.time)}</b> (${new Date(last.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}</div>
-          <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn ghost" data-a="add" ${segs ? '' : 'disabled'}>Add</button><button class="btn" data-a="go" ${segs ? '' : 'disabled'}>Add &amp; start now</button></div>
+          <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs ? '' : 'disabled'}>Add</button></div>
         </div>
       </div></div>`;
     const nm = scrim.querySelector('#tName');

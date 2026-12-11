@@ -96,7 +96,7 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
   - **Any order** has no planned order and no NEXT highlight.
 - **Division:** Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
 - A summary shows the segments, distance, stations and **Hyrox volume**, plus the last time for this workout.
-- **Add** puts the athlete on the board without starting; **Add & start now** starts their clock straight away.
+- **Add** puts the athlete on the board; their clock starts when you tap their **Start** button.
 
 **Board:**
 - The 9 exercise rows, with one column per athlete (up to 6). With 1–3 athletes each column is a fixed third, and empty slots show **+ Add athlete**. With 4–6, the columns share the width and the text gets smaller.
