@@ -3,7 +3,7 @@
 A small platform of Hyrox training tools, run on one touchscreen or iPad. It's hosted on GitHub Pages at **`https://wonjjo.github.io/hyrox-training/`** and has no backend.
 
 - **Hyrox Scramble** (this document): a team event where 2–8 athletes share the blocks of one or more Hyrox, with one team clock.
-- **Hyrox Timer**: individual workouts, each with its own clock, for up to 6 athletes at once (see **Hyrox Timer** below). Timer workouts have their own Records category. Doubles teams are the next step; see `hyrox-platform-timer-spec.md` in the project.
+- **Hyrox Timer**: individual workouts and **doubles teams**, each with its own clock, up to 6 on the board at once (see **Hyrox Timer** below). Individual and doubles workouts each have their own Records category; see `hyrox-platform-timer-spec.md` in the project.
 
 All tools share Home and Records.
 
@@ -86,7 +86,7 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 
 Individual workouts on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
 
-**Add athlete** (header button, or a dashed **+ Add athlete** slot):
+**Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot):
 - **Name**, with suggestions from names used before.
 - **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · 4 + 4 (4 × 1 km with SkiErg, Sled Push, Sled Pull, RowErg at 100%) · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
 - **Runs:** 0–16, at 1 km, 800, 500, 400, 250 or 200 m.
@@ -97,6 +97,13 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 - **Division:** Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
 - A summary shows the segments, distance, stations and **Hyrox volume**, plus the last time for this workout.
 - **Add** puts the athlete on the board; their clock starts when you tap their **Start** button.
+
+**Add doubles team** (header **+ Doubles**, or **+ Add doubles team** in an empty slot), for pairs training together, for example for a Hyrox Doubles race:
+- **Partner 1** and **Partner 2**, with name suggestions.
+- The same presets, runs, stations, volume and order as Add athlete. **Our last workout** remembers the pair (in either order).
+- **Division:** Doubles Men's, Women's or Mixed × Open or Pro. Logged in the CSV only.
+- A team is **one column with one clock**, labeled **DOUBLES** with both names. It counts as one of the 6 columns. Taps, NEXT, Undo/Redo, finishing, Reset timer and Rename (both partners) work as for an athlete.
+- **Team time only:** one tap per segment, with no record of which partner did the work, since partners can share the work within a station.
 
 **Board:**
 - The 9 exercise rows, with one column per athlete (up to 6). With 1–3 athletes each column is a fixed third, and empty slots show **+ Add athlete**. With 4–6, the columns share the width and the text gets smaller.
@@ -114,6 +121,8 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 - Under Total time: **PB** (with the old best) or "best before", when the athlete has finished this exact workout before.
 - **Projected full Hyrox (from parts)** adds up today's run pace × 8 km, today's stations scaled to full volume, and, for stations not done today, the athlete's **own average per full volume** from their other finished Timer workouts (dashed orange, "your avg ×n"). With no history for a station it uses a typical time (dashed gray). Scramble data isn't used here.
 - A segment strip and a table: volume, split, per full volume (pace per km for runs), **vs your best** and clock time. *vs your best* compares each segment with the athlete's best per full volume for that station in earlier Timer workouts (runs: pace per km at the same run distance). **PB** means faster by at least a second; within a second shows "= best"; "first" means no earlier one.
+
+**Doubles CSV:** the same columns, with `event_type,hyrox-timer-doubles`, `team`, `partner_1`, `partner_2` and the doubles division (for example `doubles-mixed-open`) in place of `athlete`. File name example: `hyrox-doubles-2026-12-11-0630-JohnO-Alex-4plus4.csv`.
 
 **Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-4plus4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Timer** below). The app reads them back, including the workout and planned order.
 
@@ -136,7 +145,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 
 ## Records
 
-Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Timer · individual** or **Timer · doubles**. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles is empty until it's built. Open it from **••• → Records**, or from the **Records** button on the results page.
+Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Timer · individual** or **Timer · doubles**. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
@@ -179,6 +188,14 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 | **Trends** | Projected full Hyrox and run pace by day, one line per athlete. |
 
 **Timer athlete profile:** best projected, run pace, volume and station time; each station's average and best per full volume and rank; projected and run pace charts; **Same workout** (each exact workout with best, latest and latest vs best); **All events**; and every workout.
+
+### Records → Timer · doubles
+
+The same tabs, tiles and result pages as Timer · individual, for teams instead of athletes:
+- A team is identified by **both names, in either order** ("JohnO & Alex" = "Alex & JohnO").
+- Leaderboards, best times by workout, PBs, *vs your best* and projections use **the team's own history** only. Projections fill skipped stations from the team's own averages.
+- **Doubles never feed individual stats**, PBs, projections or All events. An individual profile (Scramble or Timer) only shows a link such as **Also in doubles with Alex (3 workouts) →**, and a team profile links to each partner's individual Timer profile.
+- Finished doubles workouts are kept on the device (*Not uploaded*) until their CSV is in `records/`, as for individuals.
 
 ### All events (athlete profiles)
 
