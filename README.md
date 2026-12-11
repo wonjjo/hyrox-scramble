@@ -123,13 +123,13 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 - **Projected full Hyrox (from parts)** adds up today's run pace × 8 km, today's stations scaled to full volume, and, for stations not done today, the athlete's **own average per full volume** from their other finished Timer workouts (dashed orange, "your avg ×n"). With no history for a station it uses a typical time (dashed gray). Scramble data isn't used here.
 - A segment strip and a table: volume, split, per full volume (pace per km for runs), **vs your best** and clock time. *vs your best* compares each segment with the athlete's best per full volume for that station in earlier Timer workouts (runs: pace per km at the same run distance). **PB** means faster by at least a second; within a second shows "= best"; "first" means no earlier one.
 
-**Doubles CSV:** the same columns, with `event_type,hyrox-timer-doubles`, `team`, `partner_1`, `partner_2` and the doubles division (for example `doubles-mixed-open`) in place of `athlete`. File name example: `hyrox-doubles-2026-12-11-0630-JohnO-Alex-4plus4.csv`.
+**Doubles CSV:** the same columns, with `event_type,hyrox-timer-doubles`, `team`, `partner_1`, `partner_2` and the doubles division (for example `doubles-mixed-open`) in place of `athlete`. File name example: `hyrox-doubles-2026-12-11-0630-JohnO-Alex-front4.csv`.
 
 The **4 + 4** preset (SkiErg, Sled Push, Sled Pull, RowErg) was retired; older 4 + 4 workouts keep that name in Records.
 
 **Repeated stations** count fully in Hyrox volume (two 100% SkiErgs = 200%). In the CSV a repeat is written as `SkiErg 100% x2` in `stations`. Custom workouts are compared in Records only with the same stations and repeats.
 
-**Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-4plus4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Timer** below). The app reads them back, including the workout and planned order.
+**Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-front4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Timer** below). The app reads them back, including the workout and planned order.
 
 ## Results (event report)
 
