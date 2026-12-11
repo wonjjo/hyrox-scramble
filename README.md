@@ -3,7 +3,7 @@
 A small platform of Hyrox training tools, run on one touchscreen or iPad. It's hosted on GitHub Pages at **`https://wonjjo.github.io/hyrox-training/`** and has no backend.
 
 - **Hyrox Scramble** (this document): a team event where 2–8 athletes share the blocks of one or more Hyrox, with one team clock.
-- **Hyrox Timer** (coming next): individual and doubles workouts, each with its own clock. See `hyrox-platform-timer-spec.md` in the project.
+- **Hyrox Timer**: individual workouts, each with its own clock, for up to 6 athletes at once (see **Hyrox Timer** below). Doubles teams and full Timer records are the next steps; see `hyrox-platform-timer-spec.md` in the project.
 
 All tools share Home and Records.
 
@@ -40,7 +40,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
   - Next event: the setup (athletes, Hyrox, division, blocks) and names entered so far, with **Open event screen** and **Setup & names**.
   - While an event is running: **In progress**, with Back to the event and Edit names.
   - After a finished event: **Last event** with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
-- **Hyrox Timer card:** coming next. The Open Timer button is disabled until the Timer is built.
+- **Hyrox Timer card:** who's running (with live clocks), who's finished and who's waiting to start, plus **Open Timer**.
 - **Records card:** counts for Scramble events, Timer workouts and doubles workouts, plus the best and latest Scramble result, and a button to open Records.
 - Home is also in the ••• menu, and it's the back button from Records and from a finished event's results.
 
@@ -81,6 +81,40 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 - The time from that athlete's tap before the group to the last tap in it is **divided evenly** across the blocks in the group.
 - Every stat, chart and the CSV `split` column use this adjusted split. The CSV also has `raw_split` and `logged_together` (the group size) so you can check it.
 - If the blocks in a group were different types, an even split is only an estimate for each type.
+
+## Hyrox Timer
+
+Individual workouts on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
+
+**Add athlete** (header button, or a dashed **+ Add athlete** slot):
+- **Name**, with suggestions from names used before.
+- **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · 4 + 4 (4 × 1 km with SkiErg, Sled Push, Sled Pull, RowErg at 100%) · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
+- **Runs:** 0–16, at 1 km, 800, 500, 400, 250 or 200 m.
+- **Stations:** each on or off. Tap a station's % to cycle 100 / 75 / 50 / 25%, or use **All 100% / 75% / 50% / 25%**. The actual amount is shown; full volume is SkiErg 1000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jump 80 m, RowErg 1000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, Wall Balls 100 reps.
+- **Order:**
+  - **Planned order** starts as the standard Hyrox order, with extra runs or stations spread evenly (8 runs + 4 stations = R R S R R S…). Drag the chips to reorder, or use their ◀ ▶ arrows. Changing the number of runs or stations resets the order.
+  - **Any order** has no planned order and no NEXT highlight.
+- **Division:** Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
+- A summary shows the segments, distance, stations and **Hyrox volume**, plus the last time for this workout.
+- **Add** puts the athlete on the board without starting; **Add & start now** starts their clock straight away.
+
+**Board:**
+- The 9 exercise rows, with one column per athlete (up to 6). With 1–3 athletes each column is a fixed third, and empty slots show **+ Add athlete**. With 4–6, the columns share the width and the text gets smaller.
+- **Column header:** name, x/y segments, the athlete's own clock (or a big **Start** button), the plan, a progress bar and **Next**. Tap the name for that athlete's menu: View result, Download CSV, Rename, Remove from board.
+- **Cells:** done/planned and the amount per segment. Exercises not in the workout are hatched. Finished exercises are outlined with ✓.
+- **NEXT** highlights the first segment in the athlete's planned order that isn't done. It's only a guide: any segment in the workout can be tapped at any time.
+- **Tapping a cell logs that segment.** It flashes the segment's split time. A split runs from the athlete's previous tap (or Start), so it includes the transition.
+- **Undo / Redo** in the header work board-wide on the most recent tap, flashing −1 / +1 on that athlete's cell.
+- When an athlete's last segment is tapped, their clock stops, the column turns green, and a **View result** button appears. Others keep going.
+- **•••** menu: Home, Records, Download all CSVs, Clear finished athletes.
+- Everything is saved with every tap. A reload, or a trip to Home, never loses a clock. Home shows the live Timer clocks.
+
+**Result** (per athlete):
+- Total time, average run pace per km, station time, **Hyrox volume** (with "at today's rate"), and **Projected full Hyrox**.
+- **Projected full Hyrox (from parts)** adds up today's run pace × 8 km, today's stations scaled to full volume, and typical times for stations not done today (shown dashed). The typical times will be replaced by the athlete's own averages once Timer Records exist.
+- A segment strip and a table: volume, split, per full volume (pace per km for runs) and clock time.
+
+**Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-4plus4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. These files can go in `records/` now; the Timer category in Records counts them, and full Timer leaderboards, PBs and trends are the next build step.
 
 ## Results (event report)
 

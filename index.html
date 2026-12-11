@@ -210,6 +210,88 @@
   .namechips span.unnamed { color: var(--text-muted); font-weight: 500; }
   .namechips i { width: 10px; height: 10px; border-radius: 50%; }
 
+  /* ---------- Hyrox Timer ---------- */
+  .tpage { height: 100dvh; display: grid; grid-template-rows: auto 1fr; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .ttop { display: flex; align-items: center; justify-content: space-between; min-height: 60px; gap: 12px; }
+  .ttop h1 { font-size: 22px; margin: 0; }
+  .ttop .actions .big { padding: 14px 24px; font-size: 19px; font-weight: 700; }
+  .tboard { display: grid; grid-template-rows: 150px repeat(9, minmax(0, 1fr)); gap: 7px; min-height: 0; }
+  .tath { background: var(--surface-1); border-radius: 12px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; border-top: 4px solid var(--c); min-width: 0; }
+  .tath.fin { border-top-color: var(--good); }
+  .tnmrow { background: none; padding: 0; display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 700; text-align: left; gap: 6px; }
+  .tnmrow > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .tclk { font-family: var(--mono); font-size: 38px; font-weight: 700; line-height: 1; }
+  .tath.fin .tclk { color: var(--good); }
+  .tplan { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tnx { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tnx b { color: var(--text-primary); }
+  .tstartbtn { background: var(--accent); color: #fff; border-radius: 10px; font-size: 22px; font-weight: 700; padding: 12px; margin-top: 2px; }
+  .tstartbtn:active { background: var(--accent-press); }
+  .tresbtn { background: rgba(10, 172, 35, 0.18); color: var(--good); border-radius: 8px; font-size: 13px; font-weight: 700; padding: 5px 8px; text-align: left; }
+  .tlab { background: var(--surface-1); border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 21px; font-weight: 700; line-height: 1.05; min-width: 0; }
+  .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: var(--c); color: #191919; position: relative; min-width: 0; text-align: left; }
+  .tcell > span { grid-row: 1; }
+  .tct { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tct small { font-size: 16px; font-weight: 600; opacity: 0.7; }
+  .tvol { font-size: 13px; font-weight: 700; opacity: 0.75; text-align: right; grid-column: 2; }
+  .tfl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .tcell.flash { animation: flash 1s ease-out; }
+  .tcell.flash .tfl { animation: ctOut 1s ease-out; }
+  .tcell.flash .tct, .tcell.flash .tvol { animation: nmIn 1s ease-out; }
+  .tcell:disabled { cursor: default; }
+  .tcell.done { background: transparent; outline: 2px solid color-mix(in srgb, var(--c) 70%, transparent); outline-offset: -2px; color: var(--text-primary); }
+  .tcell.done .tct::before { content: "✓ "; color: var(--good); }
+  .tcell.off { background: repeating-linear-gradient(45deg, #262624 0 8px, #2b2b29 8px 16px); color: var(--text-muted); display: flex; justify-content: center; font-size: 14px; }
+  .tcell.wait { background: color-mix(in srgb, var(--c) 35%, #262624); color: var(--text-primary); }
+  .tcell.next { box-shadow: 0 0 0 3px #fff, 0 0 18px 2px color-mix(in srgb, var(--c) 80%, transparent); }
+  .tcell.next::after { content: "NEXT"; position: absolute; top: 5px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; background: #fff; color: #191919; border-radius: 4px; padding: 1px 6px; }
+  .tph { border: 2px dashed var(--surface-3); border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 20px; font-weight: 600; }
+  .tph:active { background: var(--surface-1); }
+  .d4 .tclk { font-size: 30px; } .d4 .tnmrow { font-size: 17px; } .d4 .tct { font-size: 22px; } .d4 .tvol { font-size: 11px; } .d4 .tlab { font-size: 18px; } .d4 .tplan { font-size: 11.5px; }
+  .d6 .tath { padding: 8px 9px; } .d6 .tclk { font-size: 25px; } .d6 .tnmrow { font-size: 15px; } .d6 .tplan { font-size: 10.5px; } .d6 .tnx { font-size: 11px; }
+  .d6 .tcell { padding: 0 8px; } .d6 .tct { font-size: 20px; } .d6 .tct small { font-size: 13px; } .d6 .tvol { font-size: 10px; } .d6 .tlab { font-size: 16px; padding: 0 9px; }
+  .d6 .tcell.off { font-size: 16px; } .d6 .tstartbtn { font-size: 17px; } .d6 .tcell.next::after { font-size: 8px; top: 3px; } .d6 .tfl { font-size: 20px; }
+  /* Add athlete sheet */
+  .tsheet { background: var(--surface-1); border-radius: 18px; width: min(1000px, 100%); max-height: 100%; overflow: auto; padding: 20px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .tsheet h2 { margin: 0 0 12px; font-size: 24px; }
+  .trow2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; }
+  .tfld { margin-bottom: 12px; }
+  .tfld > span { display: block; font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px; }
+  .tfld input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-primary); border-radius: 9px; padding: 10px 12px; font-size: 19px; font-weight: 600; -webkit-user-select: text; user-select: text; }
+  .tchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tchip { background: var(--surface-2); border-radius: 999px; padding: 8px 13px; font-size: 14px; font-weight: 600; }
+  .tchip.on { background: var(--accent); color: #fff; }
+  .truns { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .tstep { display: flex; align-items: center; gap: 10px; }
+  .tstep b { font-size: 22px; min-width: 30px; text-align: center; }
+  .tstep button { background: var(--surface-2); border-radius: 8px; width: 40px; height: 40px; font-size: 22px; }
+  .tseq { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; touch-action: none; }
+  .tsq { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 3px 2px; color: #191919; cursor: grab; }
+  .tsq button { background: none; color: #191919; opacity: 0.55; font-size: 11px; padding: 2px 3px; }
+  .tsq.drag { opacity: 0.4; } .tsq.over { box-shadow: 0 0 0 3px #fff; }
+  .tstl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tst { background: var(--surface-2); border-radius: 9px; padding: 7px 9px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .tst.off { opacity: 0.5; }
+  .ttg { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 800; flex: none; }
+  .tst.off .ttg { background: var(--surface-3); }
+  .tnm { flex: 1; font-weight: 600; line-height: 1.15; }
+  .tpc { background: var(--surface-3); border-radius: 6px; padding: 4px 8px; font-weight: 700; font-size: 14px; }
+  .tam { color: var(--text-secondary); font-size: 12px; width: 58px; text-align: right; }
+  .tsum { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text-secondary); margin-top: 10px; line-height: 1.45; }
+  .tsum b { color: var(--text-primary); }
+  .tbtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .tparts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tparts span { border-radius: 999px; padding: 7px 13px; font-size: 14px; font-weight: 600; }
+  .tparts span.typ { border: 1px dashed var(--text-secondary); color: var(--text-secondary); }
+  .tstrip { display: flex; height: 36px; gap: 2px; border-radius: 8px; overflow: hidden; }
+  .tstrip span { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #191919; white-space: nowrap; overflow: hidden; min-width: 0; }
+  @media (max-width: 820px) {
+    .trow2 { grid-template-columns: 1fr; }
+    .tboard { grid-template-columns: 96px repeat(var(--slots, 3), minmax(0, 1fr)) !important; }
+    .tlab { font-size: 15px; padding: 0 8px; } .tclk { font-size: 26px; } .tct { font-size: 20px; } .tvol { font-size: 10px; } .tcell { padding: 0 8px; }
+  }
+
   /* ---------- Report & records ---------- */
   .kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
   .kn { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
@@ -393,7 +475,7 @@ async function keepAwake() {
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* not supported or denied */ }
 }
 function releaseAwake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ev.start && !ev.end) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((ev.start && !ev.end) || (typeof tRunning === 'function' && tRunning().length))) keepAwake(); });
 
 /* ================= Actions ================= */
 function startEvent() {
@@ -748,8 +830,8 @@ function renderHome() {
     const G = globalStats('scramble'), best = G.ranked[0];
     recCard = `<div class="kgrid">
         <div class="kn"><span>Scramble events</span><b>${G.fin.length}</b><i>${best ? `best solo-eq ${fmt(best.M.soloEq)}` : 'none finished yet'}</i></div>
-        <div class="kn"><span>Timer workouts</span><b>0</b><i>Hyrox Timer coming next</i></div>
-        <div class="kn"><span>Doubles workouts</span><b>0</b><i>with the Timer</i></div>
+        <div class="kn"><span>Timer workouts</span><b>${allEvents().filter(D => D.eventType === 'timer').length}</b><i>in records/ · full Timer records next</i></div>
+        <div class="kn"><span>Doubles workouts</span><b>0</b><i>coming after Timer records</i></div>
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
       </div>`;
   }
@@ -774,10 +856,12 @@ function renderHome() {
         <p class="desc">2–8 athletes share the blocks of one or more Hyrox and work in parallel. One team clock.</p>
         ${scStatus}
         <div class="btns">${scBtns}</div></section>
-      <section class="card home-card tool soon"><div class="tag">Individual &amp; doubles</div><h2>Hyrox Timer</h2>
-        <p class="desc">Each athlete or doubles team sets up their own workout (runs, stations, volume) and runs their own clock. Several can train at once, starting at different times.</p>
-        <div class="status">Coming next. Planned in the project spec.</div>
-        <div class="btns"><button class="btn" disabled>Open Timer</button></div></section>
+      <section class="card home-card tool"><div class="tag">Individual</div><h2>Hyrox Timer</h2>
+        <p class="desc">Each athlete sets up their own workout (runs, stations, volume) and runs their own clock. Up to 6 can train at once, starting at different times.</p>
+        ${(() => { const run = tRunning(), fin = tb.athletes.filter(a => a.end), wait = tb.athletes.filter(a => !a.start);
+          if (!tb.athletes.length) return '<div class="status">No one on the board. Add an athlete to begin.</div>';
+          return `<div class="status">${run.length ? `<span class="live">● ${run.length} in progress</span> · ${run.map(a => `${esc(a.name)} <span class="tlive" data-id="${a.id}">${fmt(Date.now() - a.start)}</span>`).join(' · ')}` : 'No one running right now.'}${fin.length ? `<br>${fin.length} finished: ${fin.map(a => `${esc(a.name)} ${fmt(a.end - a.start)}`).join(' · ')}` : ''}${wait.length ? `<br>${wait.length} waiting to start: ${wait.map(a => esc(a.name)).join(', ')}` : ''}</div>`; })()}
+        <div class="btns"><button class="btn" data-tact="openTimer">Open Timer</button></div></section>
     </div>
     <section class="card home-card"><div class="tag">All events</div><h2>Records</h2>${recCard}
       <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="records">Open records</button></div></section>
@@ -1375,7 +1459,9 @@ function renderRecords() {
       <div class="tile"><div class="k">Distance run</div><div class="v">${totRuns} km</div><div class="s">${G.athletes.length} athletes</div></div>
     </div>` : ''}
     ${recCat === 'scramble' ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
-    ${body}` : `<section class="card"><h2>${REC_CATS.find(c => c[0] === recCat)[1]}</h2><p class="hint">No workouts yet. The Hyrox Timer is coming next. ${recCat === 'doubles' ? 'Doubles workouts will be kept separate from individual records.' : 'Individual workouts will be kept separate from Scramble and doubles records.'}</p></section>`}
+    ${body}` : `<section class="card"><h2>${REC_CATS.find(c => c[0] === recCat)[1]}</h2><p class="hint">${(() => { const n = allEvents().filter(D => D.eventType === recCat).length;
+      return recCat === 'doubles' ? 'No doubles workouts yet. Doubles come after Timer records, and they will be kept separate from individual records.'
+        : `${n ? `${n} Timer workout${n === 1 ? '' : 's'} found in <code>records/</code>.` : 'No Timer workouts in <code>records/</code> yet.'} Leaderboards, PBs and trends for the Timer are the next build step. Until then, each workout's result is on the Timer board, and its CSV can be added to <code>records/</code> now.`; })()}</p></section>`}
   </div>`;
   pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
 }
@@ -1527,6 +1613,444 @@ function renderAthlete(k) {
   pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
 }
 
+/* =====================================================================
+ * HYROX TIMER (individual athletes, each with their own workout and clock)
+ * ===================================================================== */
+const T_KEY = 'hyroxTimer.board.v1', T_LAST = 'hyroxTimer.lastPlans.v1';
+const T_MAX = 6;
+// Full Hyrox volume of each station (100%) and what a station's amount is measured in
+const T_FULL = { ski: 1000, push: 50, pull: 50, bbj: 80, row: 1000, farmer: 200, lunge: 100, wall: 100 };
+const T_UNIT = { ski: 'm', push: 'm', pull: 'm', bbj: 'm', row: 'm', farmer: 'm', lunge: 'm', wall: 'reps' };
+// Typical full-volume station times, only used to fill in a projection when an athlete has no history yet
+const T_TYPICAL = { ski: 270e3, push: 210e3, pull: 300e3, bbj: 300e3, row: 285e3, farmer: 120e3, lunge: 270e3, wall: 360e3 };
+const T_STATIONS = BLOCKS.filter(b => b.key !== 'run').map(b => b.key);
+const T_DIVISIONS = [['mens-open', "Men's Open"], ['mens-pro', "Men's Pro"], ['womens-open', "Women's Open"], ['womens-pro', "Women's Pro"]];
+const T_RUN_DIST = [1000, 800, 500, 400, 250, 200];
+const T_PCTS = [100, 75, 50, 25];
+const T_PRESETS = {
+  full: { label: 'Full Hyrox', runs: 8, dist: 1000, st: Object.fromEntries(T_STATIONS.map(k => [k, 100])) },
+  half: { label: 'Half Hyrox', runs: 8, dist: 500, st: Object.fromEntries(T_STATIONS.map(k => [k, 50])) },
+  fourfour: { label: '4 + 4', runs: 4, dist: 1000, st: { ski: 100, push: 100, pull: 100, row: 100 } },
+  runs: { label: 'Runs only', runs: 8, dist: 1000, st: {} },
+  stations: { label: 'Stations only', runs: 0, dist: 1000, st: Object.fromEntries(T_STATIONS.map(k => [k, 100])) },
+};
+
+let tb = load(T_KEY) || { athletes: [], taps: [], redo: [] }; // taps: [{ a: athleteId, t, b }] across the whole board
+let tResultId = null;
+const tSave = () => save(T_KEY, tb);
+const tAth = id => tb.athletes.find(a => a.id === id);
+const tTaps = a => tb.taps.filter(x => x.a === a.id);
+const tRunning = () => tb.athletes.filter(a => a.start && !a.end);
+
+/* ---------- workout plans ---------- */
+const tAmount = (b, pct, dist) => b === 'run' ? dist : Math.round(T_FULL[b] * pct / 100);
+const tAmtText = (b, pct, dist) => b === 'run' ? (dist >= 1000 && dist % 1000 === 0 ? `${dist / 1000} km` : `${dist} m`) : `${tAmount(b, pct)} ${T_UNIT[b]}`;
+/** Standard order with extras spread out evenly: 8 runs + 4 stations = R R S R R S … */
+function tSpread(runs, stations) {
+  const seq = [], S = stations.length;
+  if (!runs) return stations.map(b => ({ b }));
+  if (runs >= S) {
+    let si = 0;
+    for (let i = 0; i < runs; i++) {
+      seq.push({ b: 'run' });
+      if (Math.floor(((i + 1) * S) / runs) > Math.floor((i * S) / runs)) seq.push({ b: stations[si++] });
+    }
+  } else {
+    for (let j = 0; j < S; j++) {
+      if (j === 0 || Math.floor((j * runs) / S) > Math.floor(((j - 1) * runs) / S)) seq.push({ b: 'run' });
+      seq.push({ b: stations[j] });
+    }
+  }
+  return seq;
+}
+const tPlanStations = p => T_STATIONS.filter(k => p.st[k]);
+const tPlanTotal = p => p.runs + tPlanStations(p).length;
+function tPlanText(p) {
+  const st = tPlanStations(p), pcts = [...new Set(st.map(k => p.st[k]))];
+  const runs = p.runs ? `${p.runs} × ${tAmtText('run', 0, p.dist)}` : 'no runs';
+  const sts = !st.length ? 'no stations' : `${st.length === 8 ? '8 stations' : st.length + ' station' + (st.length === 1 ? '' : 's')}${pcts.length === 1 ? ` ${pcts[0]}%` : ' mixed %'}`;
+  return `${runs} · ${sts}${p.order === 'any' ? ' · any order' : ''}`;
+}
+/** Share of a full Hyrox: ½ × (km run ÷ 8) + ½ × (Σ station % ÷ 8) */
+const tVolume = p => 0.5 * ((p.runs * p.dist) / 1000 / 8) + 0.5 * (tPlanStations(p).reduce((s, k) => s + p.st[k], 0) / 100 / 8);
+function tPresetKey(p) {
+  return Object.keys(T_PRESETS).find(k => { const q = T_PRESETS[k]; return q.runs === p.runs && q.dist === p.dist && T_STATIONS.every(s => (q.st[s] || 0) === (p.st[s] || 0)); }) || null;
+}
+const tPlanLabel = p => (tPresetKey(p) ? T_PRESETS[tPresetKey(p)].label : 'Custom');
+function tFreshPlan(key) {
+  const q = T_PRESETS[key];
+  const p = { runs: q.runs, dist: q.dist, st: { ...q.st }, order: 'planned' };
+  p.seq = tSpread(p.runs, tPlanStations(p));
+  return p;
+}
+
+/* ---------- per-athlete progress ---------- */
+function tProgress(a) {
+  const taps = tTaps(a), done = {};
+  taps.forEach(x => { done[x.b] = (done[x.b] || 0) + 1; });
+  const planned = { run: a.plan.runs }; tPlanStations(a.plan).forEach(k => { planned[k] = 1; });
+  let next = null;
+  if (a.plan.order !== 'any') {
+    const seen = {};
+    for (const s of a.plan.seq) { seen[s.b] = (seen[s.b] || 0) + 1; if (seen[s.b] > (done[s.b] || 0)) { next = s; break; } }
+  }
+  return { taps, done, planned, total: tPlanTotal(a.plan), count: taps.length, next };
+}
+/** Each tap enriched with its split (time since the athlete's previous tap, or their Start). */
+function tSegments(a) {
+  let prev = a.start; const cnt = {};
+  return tTaps(a).map((x, i) => {
+    cnt[x.b] = (cnt[x.b] || 0) + 1;
+    const pct = x.b === 'run' ? 100 : a.plan.st[x.b];
+    const r = { n: i + 1, b: x.b, k: cnt[x.b], t: x.t, from: prev - a.start, to: x.t - a.start, split: x.t - prev, pct,
+      amount: tAmtText(x.b, pct, a.plan.dist) };
+    r.perFull = x.b === 'run' ? r.split / (a.plan.dist / 1000) : r.split / (pct / 100); // run: pace per km; station: scaled to 100%
+    prev = x.t; return r;
+  });
+}
+
+/* ---------- actions ---------- */
+function tKeepAwake() { if (tRunning().length) keepAwake(); else if (!(ev.start && !ev.end)) releaseAwake(); }
+function tStart(id) { const a = tAth(id); if (!a || a.start) return; a.start = Date.now(); tSave(); tKeepAwake(); render(); }
+function tTap(id, b) {
+  const a = tAth(id); if (!a || !a.start || a.end) return;
+  const P = tProgress(a);
+  if (!P.planned[b] || (P.done[b] || 0) >= P.planned[b]) return;
+  const now = Date.now(), prevT = P.taps.length ? P.taps[P.taps.length - 1].t : a.start;
+  tb.taps.push({ a: id, t: now, b }); tb.redo = [];
+  if (P.count + 1 >= P.total) { a.end = now; toast(`${a.name} finished · ${fmt(now - a.start)}`); }
+  tSave(); tKeepAwake(); render();
+  tFlash(id, b, fmt(now - prevT));
+}
+function tUndo() {
+  const x = tb.taps.pop(); if (!x) return;
+  tb.redo.push(x);
+  const a = tAth(x.a); if (a && a.end) a.end = null;
+  tSave(); tKeepAwake(); render(); tFlash(x.a, x.b, '−1');
+}
+function tRedo() {
+  const x = tb.redo.pop(); if (!x) return;
+  const a = tAth(x.a); if (!a) return tRedo();
+  tb.taps.push(x);
+  if (tProgress(a).count >= tPlanTotal(a.plan)) a.end = x.t;
+  tSave(); tKeepAwake(); render(); tFlash(x.a, x.b, '+1');
+}
+function tFlash(id, b, text) {
+  const c = $app.querySelector(`.tcell[data-id="${id}"][data-b="${b}"]`);
+  if (!c) return;
+  c.querySelector('.tfl').textContent = text;
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+}
+function tRemove(id) {
+  const a = tAth(id);
+  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
+    tb.athletes = tb.athletes.filter(x => x.id !== id); tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
+    tSave(); tKeepAwake(); render();
+  }, true);
+}
+function tAthMenu(id) {
+  const a = tAth(id), P = tProgress(a);
+  modal(`<h2>${esc(a.name)}</h2><p>${tPlanLabel(a.plan)} · ${tPlanText(a.plan)} · ${T_DIVISIONS.find(d => d[0] === a.division)[1]}</p><div class="stack">
+      ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
+      <button class="btn ghost" data-x="ren">Rename</button>
+      <button class="btn ghost" data-x="rm" style="color:var(--danger)">Remove from board…</button>
+      <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
+    const on = (k, f) => { const el = root.querySelector(`[data-x=${k}]`); if (el) el.onclick = () => { close(); f(); }; };
+    on('res', () => { tResultId = id; view = 'tresult'; render(); window.scrollTo(0, 0); });
+    on('csv', () => tDownload(a));
+    on('ren', () => tRename(a));
+    on('rm', () => tRemove(id));
+    on('close', () => {});
+  });
+}
+function tRename(a) {
+  modal(`<h2>Rename</h2><label class="field"><input maxlength="16" value="${esc(a.name)}" id="tRenIn" autocomplete="off" autocapitalize="words"></label>
+    <div class="btns"><button class="btn ghost" data-x="c">Cancel</button><button class="btn" data-x="ok">Save</button></div>`, (root, close) => {
+    root.querySelector('[data-x=c]').onclick = close;
+    root.querySelector('[data-x=ok]').onclick = () => { const v = root.querySelector('#tRenIn').value.trim(); if (v) { a.name = v; tSave(); render(); } close(); };
+  });
+}
+function tBoardMenu() {
+  const fin = tb.athletes.filter(a => a.end);
+  modal(`<h2>Hyrox Timer</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p><div class="stack">
+      <button class="btn ghost" data-x="home">Home</button>
+      <button class="btn ghost" data-x="records">Records</button>
+      <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs</button>
+      <button class="btn ghost" data-x="clr" ${fin.length ? '' : 'disabled'}>Clear finished athletes (${fin.length})…</button>
+      <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
+    const on = (k, f) => { root.querySelector(`[data-x=${k}]`).onclick = () => { close(); f(); }; };
+    on('home', () => { view = 'home'; render(); });
+    on('records', () => { view = 'records'; render(); });
+    on('all', () => tb.athletes.filter(a => tTaps(a).length).forEach((a, i) => setTimeout(() => tDownload(a), i * 400)));
+    on('clr', () => confirmModal('Clear finished athletes?', `Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Download their CSVs first if you want to keep them.`, 'Clear', () => {
+      const ids = new Set(fin.map(a => a.id));
+      tb.athletes = tb.athletes.filter(a => !ids.has(a.id)); tb.taps = tb.taps.filter(x => !ids.has(x.a)); tb.redo = tb.redo.filter(x => !ids.has(x.a));
+      tSave(); render();
+    }, true));
+    on('close', () => {});
+  });
+}
+
+/* ---------- Add athlete sheet ---------- */
+function tAddSheet() {
+  if (tb.athletes.length >= T_MAX) { toast(`The board holds ${T_MAX} athletes. Clear a finished one first.`, true); return; }
+  const lastPlans = load(T_LAST) || {};
+  const known = [...new Set([...names.slice(0, 8).filter((n, i) => n !== `Athlete ${i + 1}`), ...Object.keys(lastPlans).map(k => lastPlans[k].name)])];
+  const used = new Set(tb.athletes.map(a => a.color));
+  const st = { name: '', plan: tFreshPlan('full'), division: 'mens-open', color: MEMBER_COLORS.find(c => !used.has(c)) || MEMBER_COLORS[0], customOrder: false };
+  const scrim = document.createElement('div');
+  scrim.className = 'scrim';
+  document.body.appendChild(scrim);
+  const close = () => scrim.remove();
+  scrim.addEventListener('click', e => { if (e.target === scrim) close(); });
+  const regen = () => { st.plan.seq = tSpread(st.plan.runs, tPlanStations(st.plan)); st.customOrder = false; };
+  let drawing = false, drawnHasLast = false;
+  const draw = () => {
+    if (drawing) return; drawing = true;
+    try { drawInner(); } finally { drawing = false; }
+  };
+  const drawInner = () => {
+    const p = st.plan, pk = tPresetKey(p), last = lastPlans[nameKey(st.name)];
+    drawnHasLast = !!last;
+    const vol = tVolume(p), segs = tPlanTotal(p);
+    const pcts = [...new Set(tPlanStations(p).map(k => p.st[k]))];
+    scrim.innerHTML = `<div class="tsheet">
+      <h2>Add athlete</h2>
+      <div class="trow2">
+        <div>
+          <div class="tfld"><span>Name</span><input id="tName" maxlength="16" value="${esc(st.name)}" placeholder="Name" list="tNames" autocomplete="off" autocapitalize="words">
+            <datalist id="tNames">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+          <div class="tfld"><span>Start from a preset</span><div class="tchips">
+            ${Object.entries(T_PRESETS).map(([k, q]) => `<button class="tchip ${pk === k ? 'on' : ''}" data-p="${k}">${q.label}</button>`).join('')}
+            ${last ? `<button class="tchip" data-p="last">Last workout (${tPlanLabel(last.plan)})</button>` : ''}</div></div>
+          <div class="tfld"><span>Runs</span><div class="truns"><div class="tstep"><button data-r="-1">−</button><b>${p.runs}</b><button data-r="1">+</button></div><span class="muted">×</span>
+            <div class="tchips">${T_RUN_DIST.map(d => `<button class="tchip ${p.dist === d ? 'on' : ''}" data-d="${d}">${tAmtText('run', 0, d)}</button>`).join('')}</div></div></div>
+          <div class="tfld"><span>Order</span><div class="tchips"><button class="tchip ${p.order !== 'any' ? 'on' : ''}" data-o="planned">Planned order${st.customOrder ? ' (custom)' : ''}</button><button class="tchip ${p.order === 'any' ? 'on' : ''}" data-o="any">Any order</button></div>
+            ${p.order !== 'any' ? `<div class="tseq" id="tSeq">${p.seq.map((s, i) => `<span class="tsq" data-i="${i}" style="background:${BLOCK_COLORS[s.b]}"><button data-mv="${i}:-1" aria-label="Move earlier">◀</button>${s.b === 'run' ? 'R' + (p.seq.slice(0, i + 1).filter(x => x.b === 'run').length) : BLOCK_SHORT[s.b]}<button data-mv="${i}:1" aria-label="Move later">▶</button></span>`).join('')}</div>
+            <div class="sub2" style="margin-top:4px">Drag to reorder, or use the arrows. NEXT on the board follows this order, but any segment can be tapped at any time.</div>` : `<div class="sub2" style="margin-top:6px">No planned order and no NEXT highlight. Tap segments in whatever order you do them.</div>`}</div>
+          <div class="tfld"><span>Division</span><div class="tchips">${T_DIVISIONS.map(([k, l]) => `<button class="tchip ${st.division === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</div></div>
+        </div>
+        <div>
+          <div class="tfld"><span>Stations · volume${pcts.length === 1 ? ` (all at ${pcts[0]}%)` : ''} · tap a % to change one</span>
+            <div class="tchips" style="margin-bottom:8px">${T_PCTS.map(v => `<button class="tchip ${pcts.length === 1 && pcts[0] === v ? 'on' : ''}" data-all="${v}">All ${v}%</button>`).join('')}</div>
+            <div class="tstl">${T_STATIONS.map(k => { const on = !!p.st[k]; return `<div class="tst ${on ? '' : 'off'}"><button class="ttg" data-tg="${k}">${on ? '✓' : ''}</button><span class="tnm">${BLOCK[k].name}</span>
+              <button class="tpc" data-pc="${k}" ${on ? '' : 'disabled'}>${on ? p.st[k] + '%' : '—'}</button><span class="tam">${on ? tAmtText(k, p.st[k]) : 'off'}</span></div>`; }).join('')}</div></div>
+          <div class="tsum"><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tPlanStations(p).length} station${tPlanStations(p).length === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work
+            ${last && last.time ? `<br>Last time with this workout: <b>${fmt(last.time)}</b> (${new Date(last.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}</div>
+          <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn ghost" data-a="add" ${segs ? '' : 'disabled'}>Add</button><button class="btn" data-a="go" ${segs ? '' : 'disabled'}>Add &amp; start now</button></div>
+        </div>
+      </div></div>`;
+    const nm = scrim.querySelector('#tName');
+    nm.addEventListener('input', () => { st.name = nm.value; });
+    // Redraw on a finished name only when it changes what's offered (the "Last workout" preset for a known name)
+    nm.addEventListener('change', () => { st.name = nm.value; if (!!lastPlans[nameKey(st.name)] !== drawnHasLast) setTimeout(draw, 0); });
+    tDragSeq(scrim.querySelector('#tSeq'), st, draw);
+  };
+  scrim.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    const p = st.plan, d = t.dataset;
+    if (d.p) { if (d.p === 'last') { const l = lastPlans[nameKey(st.name)]; st.plan = JSON.parse(JSON.stringify(l.plan)); if (l.division) st.division = l.division; st.customOrder = true; } else { st.plan = tFreshPlan(d.p); st.customOrder = false; } }
+    else if (d.r) { p.runs = Math.max(0, Math.min(16, p.runs + +d.r)); regen(); }
+    else if (d.d) { p.dist = +d.d; }
+    else if (d.o) { p.order = d.o; }
+    else if (d.v) { st.division = d.v; }
+    else if (d.all) { T_STATIONS.forEach(k => { if (p.st[k]) p.st[k] = +d.all; }); }
+    else if (d.tg) { if (p.st[d.tg]) delete p.st[d.tg]; else p.st[d.tg] = [...new Set(tPlanStations(p).map(k => p.st[k]))].length === 1 ? p.st[tPlanStations(p)[0]] : 100; regen(); }
+    else if (d.pc) { p.st[d.pc] = T_PCTS[(T_PCTS.indexOf(p.st[d.pc]) + 1) % T_PCTS.length] || 100; }
+    else if (d.mv) { const [i, dir] = d.mv.split(':').map(Number), j = i + dir; if (j >= 0 && j < p.seq.length) { [p.seq[i], p.seq[j]] = [p.seq[j], p.seq[i]]; st.customOrder = true; } }
+    else if (d.a === 'cancel') return close();
+    else if (d.a === 'add' || d.a === 'go') {
+      const name = (st.name || '').trim();
+      if (!name) { toast('Enter a name first', true); return; }
+      if (tb.athletes.some(a => nameKey(a.name) === nameKey(name))) { toast(`${name} is already on the board`, true); return; }
+      const a = { id: 'a' + Date.now().toString(36), name, color: st.color, division: st.division, plan: JSON.parse(JSON.stringify(p)), start: d.a === 'go' ? Date.now() : null, end: null };
+      tb.athletes.push(a); tSave(); close(); tKeepAwake(); render(); return;
+    }
+    else return;
+    draw();
+  });
+  draw();
+}
+/** Drag-and-drop for the order chips (pointer events, so it works with touch). */
+function tDragSeq(el, st, draw) {
+  if (!el) return;
+  let from = null, ghost = null;
+  el.addEventListener('pointerdown', e => {
+    const chip = e.target.closest('.tsq'); if (!chip || e.target.closest('button')) return;
+    from = +chip.dataset.i; chip.classList.add('drag'); el.setPointerCapture(e.pointerId); ghost = chip; e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => {
+    if (from == null) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const chip = over && over.closest && over.closest('.tsq');
+    el.querySelectorAll('.tsq').forEach(c => c.classList.toggle('over', c === chip && +c.dataset.i !== from));
+  });
+  el.addEventListener('pointerup', e => {
+    if (from == null) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const chip = over && over.closest && over.closest('.tsq');
+    const to = chip ? +chip.dataset.i : null;
+    if (to != null && to !== from) { const s = st.plan.seq; const [m] = s.splice(from, 1); s.splice(to, 0, m); st.customOrder = true; }
+    from = null; if (ghost) ghost.classList.remove('drag'); draw();
+  });
+}
+
+/* ---------- board ---------- */
+function renderTimer() {
+  const A = tb.athletes, n = A.length, slots = Math.max(3, n);
+  const dense = n >= 6 ? 'd6' : n >= 4 ? 'd4' : '';
+  let h = `<div class="tboard ${dense}" style="grid-template-columns:${n >= 4 ? 150 : 190}px repeat(${slots}, minmax(0, 1fr));--slots:${slots}"><div></div>`;
+  A.forEach(a => {
+    const P = tProgress(a), nx = P.next;
+    h += `<div class="tath ${a.end ? 'fin' : ''}" style="--c:${a.color}">
+      <button class="tnmrow" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}/${P.total} ⋯</span></button>
+      ${!a.start ? `<button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>`
+        : `<div class="tclk" data-id="${a.id}">${fmt((a.end || Date.now()) - a.start)}</div><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>
+           <div class="bar"><i style="width:${(P.count / P.total) * 100}%;background:${a.color}"></i></div>
+           ${a.end ? `<button class="tresbtn" data-tact="result" data-id="${a.id}">✓ Finished · View result</button>` : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
+    </div>`;
+  });
+  for (let k = n; k < slots; k++) h += `<button class="tph" data-tact="add" style="grid-column:${k + 2};grid-row:1 / span 10">+ Add athlete</button>`;
+  BLOCKS.forEach(b => {
+    h += `<div class="tlab">${b.name}</div>`;
+    A.forEach(a => {
+      const P = tProgress(a), pl = P.planned[b.key] || 0, dn = P.done[b.key] || 0;
+      if (!pl) { h += `<div class="tcell off"><span>${n >= 6 ? '—' : 'not in workout'}</span></div>`; return; }
+      const full = dn >= pl, isNext = a.start && !a.end && P.next && P.next.b === b.key;
+      const cls = full ? 'done' : isNext ? 'next' : !a.start ? 'wait' : '';
+      h += `<button class="tcell ${cls}" style="--c:${a.color}" data-tact="tap" data-id="${a.id}" data-b="${b.key}" ${full || !a.start || a.end ? 'disabled' : ''}>
+        <span class="tct">${dn}<small>/${pl}</small></span><span class="tvol">${tAmtText(b.key, a.plan.st[b.key], a.plan.dist)}</span><span class="tfl"></span></button>`;
+    });
+  });
+  h += '</div>';
+  $app.innerHTML = `<div class="tpage">
+    <div class="ttop"><h1>Hyrox Timer <span class="sub2">· ${n ? `${n} athlete${n === 1 ? '' : 's'}${tRunning().length ? ` · ${tRunning().length} running` : ''}` : 'add an athlete to begin'}</span></h1>
+      <div class="actions"><button class="btn ghost" data-tact="add" ${n >= T_MAX ? 'disabled' : ''}>+ Add athlete</button>
+        <button class="btn ghost big" data-tact="undo" ${tb.taps.length ? '' : 'disabled'}>Undo</button>
+        <button class="btn ghost big" data-tact="redo" ${tb.redo.length ? '' : 'disabled'}>Redo${tb.redo.length > 1 ? ` (${tb.redo.length})` : ''}</button>
+        <button class="btn ghost menu-btn" data-tact="bmenu" aria-label="Menu">•••</button></div></div>
+    ${h}</div>`;
+}
+setInterval(() => {
+  if (view === 'timer') $app.querySelectorAll('.tclk[data-id]').forEach(el => { const a = tAth(el.dataset.id); if (a && a.start && !a.end) el.textContent = fmt(Date.now() - a.start); });
+  if (view === 'home') $app.querySelectorAll('.tlive[data-id]').forEach(el => { const a = tAth(el.dataset.id); if (a && a.start && !a.end) el.textContent = fmt(Date.now() - a.start); });
+}, 250);
+
+/* ---------- result ---------- */
+function renderTResult() {
+  const a = tAth(tResultId);
+  if (!a || !a.start) { view = 'timer'; return renderTimer(); }
+  const S = tSegments(a), p = a.plan, total = (a.end || (S.length ? S[S.length - 1].t : Date.now())) - a.start;
+  const runs = S.filter(r => r.b === 'run'), sts = S.filter(r => r.b !== 'run');
+  const runPace = runs.length ? runs.reduce((s, r) => s + r.perFull, 0) / runs.length : null;
+  const bestRun = runs.length ? runs.reduce((m, r) => (r.perFull < m.perFull ? r : m)) : null;
+  const stTime = sts.reduce((s, r) => s + r.split, 0);
+  const vol = tVolume(p), finished = !!a.end;
+  // Projected full Hyrox, from parts: runs at today's pace × 8 km; stations done today scaled to 100%; the rest filled in.
+  const parts = [];
+  if (runPace != null) parts.push({ b: 'run', ms: runPace * 8, label: `Runs 8 km @ ${fmt(runPace)}`, today: true });
+  T_STATIONS.forEach(k => {
+    const mine = sts.filter(r => r.b === k);
+    if (mine.length) parts.push({ b: k, ms: mine.reduce((s, r) => s + r.perFull, 0) / mine.length, today: true });
+    else parts.push({ b: k, ms: T_TYPICAL[k], today: false });
+  });
+  const projected = runPace != null ? parts.reduce((s, x) => s + x.ms, 0) : null;
+  const filled = parts.filter(x => !x.today).length;
+  const tile = (k, v, s, c = '') => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const segRows = S.map(r => `<tr><td class="num">${r.n}</td><td><span class="who"><i style="background:${BLOCK_COLORS[r.b]}"></i>${r.b === 'run' ? `Run ${r.k}` : BLOCK[r.b].name}</span></td>
+    <td class="num">${r.amount}${r.b !== 'run' && r.pct !== 100 ? ` <span class="sub2">${r.pct}%</span>` : ''}</td><td class="num"><b>${fmt(r.split)}</b></td>
+    <td class="num">${r.b === 'run' ? `${fmt(r.perFull)} /km` : fmt(r.perFull)}</td><td class="num">${fmt(r.to)}</td></tr>`).join('');
+  $app.innerHTML = `<div class="page results">
+    <div class="rhead"><div><h1><span class="who"><i style="background:${a.color};width:16px;height:16px"></i>${esc(a.name)}</span> · ${tPlanLabel(p)}</h1>
+      <div class="meta">${new Date(a.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · started ${evTime({ start: a.start })} · ${tPlanText(p)} · ${T_DIVISIONS.find(d => d[0] === a.division)[1]}${finished ? '' : ` · in progress, ${S.length}/${tPlanTotal(p)} segments`}</div></div>
+      <div class="btns"><button class="btn ghost" data-tact="toBoard">← Board</button><button class="btn" data-tact="csv" data-id="${a.id}">Download CSV</button></div></div>
+    <div class="tiles">
+      ${tile(finished ? 'Total time' : 'Time so far', fmt(total), `${S.length}/${tPlanTotal(p)} segments`, 'hero')}
+      ${tile('Avg run pace', runPace != null ? `${fmt(runPace)} /km` : '–', bestRun ? `best ${fmt(bestRun.perFull)} (Run ${bestRun.k})` : 'no runs')}
+      ${tile('Stations', fmt(stTime), sts.length ? `${sts.length} station${sts.length === 1 ? '' : 's'} · avg ${fmt(stTime / sts.length)}` : 'no stations')}
+      ${tile('Hyrox volume', fmtNum(vol), `at today's rate ≈ ${finished ? fmt(total / vol) : '–'}`)}
+      ${tile('Projected full Hyrox <span class="proj" style="position:static">Est.</span>', projected != null ? fmt(projected) : '–', projected != null ? `${parts.length - filled} part${parts.length - filled === 1 ? '' : 's'} today · ${filled} typical` : 'needs at least one run')}
+    </div>
+    ${projected != null ? `<section class="card"><h2>Projected full Hyrox, from parts</h2>
+      <p class="hint">Today's run pace over 8 km, today's stations scaled to full volume, and typical times for stations not done today (dashed). Typical times will be replaced by your own averages once Timer workouts are in Records.</p>
+      <div class="tparts">${parts.map(x => `<span class="${x.today ? '' : 'typ'}" style="${x.today ? `background:${BLOCK_COLORS[x.b]};color:#191919` : ''}">${x.label || BLOCK_SHORT[x.b]} ${x.b === 'run' ? '= ' : ''}${fmt(x.ms)}${x.today ? '' : ' typical'}</span>`).join('')}</div>
+      <details class="defs"><summary>How this is calculated</summary><ul>
+        <li><b>Hyrox volume</b> = ½ × (km run ÷ 8) + ½ × (station % ÷ 8). This workout: ${fmtNum((p.runs * p.dist) / 1000, 1)} km and ${tPlanStations(p).reduce((s, k) => s + p.st[k], 0)}% of stations, so ${fmtNum(vol)}.</li>
+        <li><b>At today's rate</b> = total time ÷ volume. It's a quick, linear figure.</li>
+        <li><b>Projected full Hyrox</b> adds up the parts above. Both figures assume no fatigue over a full Hyrox, so they're optimistic for short workouts, and short runs (such as 500 m) flatter your per-km pace.</li></ul></details></section>` : ''}
+    ${S.length ? `<section class="card"><h2>Segments</h2><p class="hint">In the order they were done. Each split runs from the previous tap (or Start), so it includes the transition.</p>
+      <div class="tstrip">${S.map(r => `<span style="background:${BLOCK_COLORS[r.b]};flex:${r.split}" title="${r.b === 'run' ? 'Run ' + r.k : BLOCK[r.b].name} ${fmt(r.split)}">${r.b === 'run' ? 'R' + r.k : BLOCK_SHORT[r.b]} ${fmt(r.split)}</span>`).join('')}</div>
+      <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="num">#</th><th>Segment</th><th class="num">Volume</th><th class="num">Split</th><th class="num">Per full volume</th><th class="num">Clock</th></tr></thead><tbody>${segRows}</tbody></table></div></section>` : ''}
+  </div>`;
+}
+
+/* ---------- CSV ---------- */
+function tCsv(a) {
+  const S = tSegments(a), p = a.plan;
+  const q = v => { v = String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const sec = ms => ms == null ? '' : (Math.floor(ms / 100) / 10).toFixed(1);
+  const rows = [['press', 'athlete', 'block', 'segment', 'block_number', 'amount', 'volume_pct', 'timestamp', 'elapsed', 'elapsed_seconds', 'split', 'split_seconds', 'per_full_volume', 'per_full_volume_seconds']];
+  S.forEach(r => rows.push([r.n, a.name, BLOCK[r.b].name, r.b === 'run' ? `Run ${r.k}` : BLOCK[r.b].name, r.k, r.amount, r.pct, new Date(r.t).toISOString(),
+    fmt(r.to, true), sec(r.to), fmt(r.split, true), sec(r.split), fmt(r.perFull, true), sec(r.perFull)]));
+  const total = a.end ? a.end - a.start : null;
+  rows.push([]);
+  rows.push(['event_type', 'hyrox-timer']);
+  rows.push(['athlete', a.name]);
+  rows.push(['division', a.division]);
+  rows.push(['event_start', new Date(a.start).toISOString()]);
+  rows.push(['event_end', a.end ? new Date(a.end).toISOString() : 'not finished']);
+  rows.push(['total_time', total != null ? fmt(total, true) : '', total != null ? sec(total) : '']);
+  rows.push(['workout', tPlanLabel(p)]);
+  rows.push(['runs', p.runs]);
+  rows.push(['run_distance_m', p.dist]);
+  rows.push(['stations', T_STATIONS.filter(k => p.st[k]).map(k => `${BLOCK[k].name} ${p.st[k]}%`).join('; ') || 'none']);
+  rows.push(['order', p.order === 'any' ? 'any' : p.seq.map(s => (s.b === 'run' ? 'Run' : BLOCK[s.b].name)).join('; ')]);
+  rows.push(['segments_total', tPlanTotal(p)]);
+  rows.push(['hyrox_volume', tVolume(p).toFixed(3)]);
+  return rows.map(r => r.map(q).join(',')).join('\n');
+}
+function tDownload(a) {
+  const d = new Date(a.start || Date.now()), p2 = x => String(x).padStart(2, '0');
+  const slug = s => String(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const label = { full: 'full', half: 'half', fourfour: '4plus4', runs: 'runs', stations: 'stations' }[tPresetKey(a.plan)] || 'custom';
+  const blob = new Blob([tCsv(a)], { type: 'text/csv' });
+  const el = document.createElement('a');
+  el.href = URL.createObjectURL(blob);
+  el.download = `hyrox-timer-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${slug(a.name)}-${label}.csv`;
+  document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(() => URL.revokeObjectURL(el.href), 2000);
+  // Remember this athlete's workout for "Last workout" next time
+  const lp = load(T_LAST) || {};
+  lp[nameKey(a.name)] = { name: a.name, plan: a.plan, division: a.division, time: a.end ? a.end - a.start : null, date: a.start };
+  save(T_LAST, lp);
+}
+/** Also remember the plan when an athlete finishes, even without a download. */
+function tRememberFinished() {
+  const lp = load(T_LAST) || {}; let ch = false;
+  tb.athletes.filter(a => a.end).forEach(a => { const k = nameKey(a.name); if (!lp[k] || lp[k].date !== a.start) { lp[k] = { name: a.name, plan: a.plan, division: a.division, time: a.end - a.start, date: a.start }; ch = true; } });
+  if (ch) save(T_LAST, lp);
+}
+
+/* ---------- events ---------- */
+$app.addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]');
+  if (!b || b.disabled) return;
+  const id = b.dataset.id;
+  switch (b.dataset.tact) {
+    case 'add': tAddSheet(); break;
+    case 'start': tStart(id); break;
+    case 'tap': tTap(id, b.dataset.b); tRememberFinished(); break;
+    case 'undo': tUndo(); break;
+    case 'redo': tRedo(); break;
+    case 'menu': tAthMenu(id); break;
+    case 'bmenu': tBoardMenu(); break;
+    case 'result': tResultId = id; view = 'tresult'; render(); window.scrollTo(0, 0); break;
+    case 'toBoard': view = 'timer'; render(); break;
+    case 'csv': tDownload(tAth(id)); break;
+    case 'openTimer': view = 'timer'; render(); window.scrollTo(0, 0); break;
+  }
+});
+
 /* ================= Router & events ================= */
 function render() {
   if (view === 'setup') renderSetup();
@@ -1538,6 +2062,8 @@ function render() {
     if (D) renderReport(D, { back: 'records' }); else { view = 'records'; renderRecords(); }
   }
   else if (view === 'athlete') renderAthlete(athleteKey);
+  else if (view === 'timer') renderTimer();
+  else if (view === 'tresult') renderTResult();
   else renderEvent();
 }
 
@@ -1590,10 +2116,10 @@ $app.addEventListener('change', e => {
 });
 
 let resizeTimer;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete'].includes(view)) render(); }, 150); });
-window.addEventListener('beforeunload', e => { if (ev.start && !ev.end) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult'].includes(view)) render(); }, 150); });
+window.addEventListener('beforeunload', e => { if ((ev.start && !ev.end) || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
 
-if (ev.start && !ev.end) keepAwake();
+if ((ev.start && !ev.end) || tRunning().length) keepAwake();
 render();
 </script>
 </body>
