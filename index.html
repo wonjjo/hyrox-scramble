@@ -1748,17 +1748,26 @@ function tRemove(id) {
     tSave(); tKeepAwake(); render();
   }, true);
 }
+function tReset(id) {
+  const a = tAth(id), n = tTaps(a).length;
+  confirmModal(`Reset ${esc(a.name)}'s timer?`, `Stops the clock and clears ${n ? `their ${n} tap${n === 1 ? '' : 's'}` : 'it'}. ${esc(a.name)} stays on the board with the same workout, ready to Start again.${n ? ' Download their CSV first if you want to keep this attempt.' : ''}`, 'Reset', () => {
+    a.start = null; a.end = null; tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
+    tSave(); tKeepAwake(); render();
+  }, true);
+}
 function tAthMenu(id) {
   const a = tAth(id), P = tProgress(a);
   modal(`<h2>${esc(a.name)}</h2><p>${tPlanLabel(a.plan)} · ${tPlanText(a.plan)} · ${T_DIVISIONS.find(d => d[0] === a.division)[1]}</p><div class="stack">
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
       <button class="btn ghost" data-x="ren">Rename</button>
+      ${a.start ? '<button class="btn ghost" data-x="rst" style="color:var(--danger)">Reset timer…</button>' : ''}
       <button class="btn ghost" data-x="rm" style="color:var(--danger)">Remove from board…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
     const on = (k, f) => { const el = root.querySelector(`[data-x=${k}]`); if (el) el.onclick = () => { close(); f(); }; };
     on('res', () => { tResultId = id; view = 'tresult'; render(); window.scrollTo(0, 0); });
     on('csv', () => tDownload(a));
     on('ren', () => tRename(a));
+    on('rst', () => tReset(id));
     on('rm', () => tRemove(id));
     on('close', () => {});
   });
