@@ -284,6 +284,9 @@
   .tparts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .tparts span { border-radius: 999px; padding: 7px 13px; font-size: 14px; font-weight: 600; }
   .tparts span.typ { border: 1px dashed var(--text-secondary); color: var(--text-secondary); }
+  .tparts span.own { border: 1px dashed var(--accent); color: var(--text-primary); }
+  .pb { color: var(--good); font-weight: 700; }
+  h2.sech { font-size: 20px; margin: 22px 0 4px; }
   .tstrip { display: flex; height: 36px; gap: 2px; border-radius: 8px; overflow: hidden; }
   .tstrip span { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #191919; white-space: nowrap; overflow: hidden; min-width: 0; }
   @media (max-width: 820px) {
@@ -743,6 +746,7 @@ function parseRecord(text, file) {
   let i = 1;
   for (; i < rows.length; i++) { const r = rows[i]; if (r.every(x => x.trim() === '')) { i++; break; } logRows.push(r); }
   for (; i < rows.length; i++) { const r = rows[i]; if (r[0] && r[0].trim()) kv[r[0].trim()] = r.slice(1); }
+  if (((kv.event_type || [])[0] || '').trim().toLowerCase() === 'hyrox-timer') return parseTimerRecord(logRows, head, kv, file);
   const start = Date.parse((kv.event_start || [])[0]);
   if (isNaN(start)) throw new Error('missing event_start');
   const endRaw = (kv.event_end || [])[0];
@@ -830,8 +834,9 @@ function renderHome() {
     const G = globalStats('scramble'), best = G.ranked[0];
     recCard = `<div class="kgrid">
         <div class="kn"><span>Scramble events</span><b>${G.fin.length}</b><i>${best ? `best solo-eq ${fmt(best.M.soloEq)}` : 'none finished yet'}</i></div>
-        <div class="kn"><span>Timer workouts</span><b>${allEvents().filter(D => D.eventType === 'timer').length}</b><i>in records/ · full Timer records next</i></div>
-        <div class="kn"><span>Doubles workouts</span><b>0</b><i>coming after Timer records</i></div>
+        ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
+          return `<div class="kn"><span>Timer workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}${un ? ` · ${un} not uploaded` : ''}</i></div>`; })()}
+        <div class="kn"><span>Doubles workouts</span><b>0</b><i>coming next</i></div>
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
       </div>`;
   }
@@ -1254,7 +1259,7 @@ function lineChart(el, cfg) {
   cfg.labels.forEach((l, i) => { if (i % every === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 8}" fill="#a6a39a" font-size="12" text-anchor="middle">${esc(l)}</text>`; });
   cfg.series.forEach(se => {
     let d = '', pen = false;
-    se.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? ' L' : ' M'}${x(i)},${y(v)}`; pen = true; });
+    se.values.forEach((v, i) => { if (v == null) { if (!cfg.connect) pen = false; return; } d += `${pen ? ' L' : ' M'}${x(i)},${y(v)}`; pen = true; });
     s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${se.color}" stroke="#262624" stroke-width="2"/>`; });
   });
@@ -1324,15 +1329,15 @@ async function loadRecords(force) {
     } catch (e) { recs.errors.push(`${f}: ${e.message}`); }
   }));
   recs.list = out; recs.status = 'ready';
-  if (['records', 'report', 'athlete', 'results', 'home'].includes(view)) render();
+  if (['records', 'report', 'athlete', 'results', 'home', 'tresult', 'trec', 'tathlete'].includes(view)) render();
 }
 async function openLocalFiles(fileList) {
   let ok = 0;
   for (const f of fileList) {
     try {
       const D = parseRecord(await f.text(), null);
-      D.source = 'local'; D.id = 'l' + D.start; D.localName = f.name;
-      recs.local = recs.local.filter(x => x.start !== D.start).concat(D); ok++;
+      D.source = 'local'; D.id = 'l' + (D.eventType === 'timer' ? D.id : D.start); D.localName = f.name;
+      recs.local = recs.local.filter(x => x.id !== D.id).concat(D); ok++;
     } catch (e) { toast(`${f.name}: ${e.message}`, true); }
   }
   if (ok) toast(`Opened ${ok} file${ok > 1 ? 's' : ''} on this device`);
@@ -1416,7 +1421,7 @@ function recordsStatusNote() {
   if (recs.note === 'nolist') out.push(repoFromLocation()
     ? `Couldn't list the <code>records/</code> folder. GitHub's API may be rate-limited; try Refresh in a few minutes, or add <code>records/index.json</code> listing the file names.`
     : `Records load from the <code>records/</code> folder when the app runs on GitHub Pages. Here, use <b>Open CSV files</b> to preview events on this device.`);
-  else if (!recs.list.length) out.push(`No records yet. Add the CSV from each finished event to the <code>records/</code> folder in the GitHub repo.`);
+  else if (!recs.list.length && recCat === 'scramble') out.push(`No records yet. Add the CSV from each finished event to the <code>records/</code> folder in the GitHub repo.`);
   if (recs.errors.length) out.push(`Some files couldn't be read: ${recs.errors.map(esc).join('; ')}`);
   return out.map(t => `<p class="note">${t}</p>`).join('');
 }
@@ -1424,7 +1429,7 @@ function recordsStatusNote() {
 function renderRecords() {
   if (recs.status === 'idle') loadRecords();
   pendingCharts = [];
-  const G = globalStats();
+  const G = globalStats(), T = recCat === 'timer' ? tStatsAll() : null;
   const tabs = [['events', 'Events'], ['leaders', 'Leaderboards'], ['athletes', 'Athletes'], ['stations', 'Stations'], ['trends', 'Trends']];
   const best = G.ranked[0];
   const bestPH = G.fin.slice().sort((x, y) => x.M.perHyrox - y.M.perHyrox)[0];
@@ -1442,7 +1447,7 @@ function renderRecords() {
   $app.innerHTML = `<div class="page results records">
     <div class="rhead">
       <div><h1>Records</h1>
-        <div class="meta">${recCat !== 'scramble' ? 'Kept separate by category' : ''}${recCat !== 'scramble' ? '' : `${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
+        <div class="meta">${recCat === 'timer' ? tRecMeta(T) : recCat === 'doubles' ? 'Kept separate by category' : ''}${recCat !== 'scramble' ? '' : `${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
           return [un ? `+${un} unfinished` : '', dq ? `+${dq} DQ` : ''].filter(Boolean).map(t => ` (${t})`).join(''); })()} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}`}</div></div>
       <div class="btns">
         ${ev.start && !ev.end ? '<button class="btn ghost" data-act="back">Back to event</button>' : '<button class="btn ghost" data-act="home">← Home</button>'}
@@ -1459,9 +1464,7 @@ function renderRecords() {
       <div class="tile"><div class="k">Distance run</div><div class="v">${totRuns} km</div><div class="s">${G.athletes.length} athletes</div></div>
     </div>` : ''}
     ${recCat === 'scramble' ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
-    ${body}` : `<section class="card"><h2>${REC_CATS.find(c => c[0] === recCat)[1]}</h2><p class="hint">${(() => { const n = allEvents().filter(D => D.eventType === recCat).length;
-      return recCat === 'doubles' ? 'No doubles workouts yet. Doubles come after Timer records, and they will be kept separate from individual records.'
-        : `${n ? `${n} Timer workout${n === 1 ? '' : 's'} found in <code>records/</code>.` : 'No Timer workouts in <code>records/</code> yet.'} Leaderboards, PBs and trends for the Timer are the next build step. Until then, each workout's result is on the Timer board, and its CSV can be added to <code>records/</code> now.`; })()}</p></section>`}
+    ${body}` : recCat === 'timer' ? tRecordsBody(T) : `<section class="card"><h2>${REC_CATS.find(c => c[0] === recCat)[1]}</h2><p class="hint">No doubles workouts yet. Doubles are the next build step, and they will be kept separate from individual records.</p></section>`}
   </div>`;
   pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
 }
@@ -1592,7 +1595,7 @@ function renderAthlete(k) {
   const labels = mine.map(x => evLabel(x.D, Ds));
   $app.innerHTML = `<div class="page results records">
     <div class="rhead"><div><h1>${whoP(P)}</h1><div class="meta">${P.events.length} finished event${P.events.length === 1 ? '' : 's'} · first ${evDate(P.events[0].a.D)} · latest ${evDate(P.events[P.events.length - 1].a.D)}</div></div>
-      <div class="btns"><button class="btn ghost" data-act="backRecords">← Records</button></div></div>
+      <div class="btns">${tStatsAll().athletes.some(Q => Q.key === k) ? `<button class="btn ghost" data-tact="openTAth" data-k="${esc(k)}">Timer profile</button>` : ''}<button class="btn ghost" data-act="backRecords">← Records</button></div></div>
     <div class="tiles">
       <div class="tile hero"><div class="k">Avg run split</div><div class="v">${fmt(r.avg)}</div><div class="s">${r.n} runs · best ${r.min ? fmt(r.min.split) : '–'}</div></div>
       <div class="tile"><div class="k">Avg station split</div><div class="v">${fmt(s.avg)}</div><div class="s">${s.n} station blocks</div></div>
@@ -1609,6 +1612,7 @@ function renderAthlete(k) {
     </div>` : ''}
     <section class="card"><h2>Events</h2><p class="hint">Tap an event for its full report.</p>
       <div class="tablewrap"><table><thead><tr><th>Date</th><th>Setup</th><th class="num">Blocks</th><th class="num">Load</th><th class="num">Avg run</th><th class="num">Avg station</th><th class="num">Done before finish</th><th class="num">Team solo-eq.</th></tr></thead><tbody>${evRows}</tbody></table></div></section>
+    ${allEventsSection(k, 'sae')}
   </div>`;
   pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
 }
@@ -1637,7 +1641,7 @@ const T_PRESETS = {
 
 let tb = load(T_KEY) || { athletes: [], taps: [], redo: [] }; // taps: [{ a: athleteId, t, b }] across the whole board
 let tResultId = null;
-const tSave = () => save(T_KEY, tb);
+const tSave = () => { save(T_KEY, tb); tSyncHistory(); };
 const tAth = id => tb.athletes.find(a => a.id === id);
 const tTaps = a => tb.taps.filter(x => x.a === a.id);
 const tRunning = () => tb.athletes.filter(a => a.start && !a.end);
@@ -1699,7 +1703,7 @@ function tProgress(a) {
 /** Each tap enriched with its split (time since the athlete's previous tap, or their Start). */
 function tSegments(a) {
   let prev = a.start; const cnt = {};
-  return tTaps(a).map((x, i) => {
+  return (a.taps || tTaps(a)).map((x, i) => {
     cnt[x.b] = (cnt[x.b] || 0) + 1;
     const pct = x.b === 'run' ? 100 : a.plan.st[x.b];
     const r = { n: i + 1, b: x.b, k: cnt[x.b], t: x.t, from: prev - a.start, to: x.t - a.start, split: x.t - prev, pct,
@@ -1743,7 +1747,7 @@ function tFlash(id, b, text) {
 }
 function tRemove(id) {
   const a = tAth(id);
-  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
+  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${a.end ? ' Their finished workout stays in Records on this device.' : tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
     tb.athletes = tb.athletes.filter(x => x.id !== id); tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
     tSave(); tKeepAwake(); render();
   }, true);
@@ -1789,9 +1793,9 @@ function tBoardMenu() {
       <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
     const on = (k, f) => { root.querySelector(`[data-x=${k}]`).onclick = () => { close(); f(); }; };
     on('home', () => { view = 'home'; render(); });
-    on('records', () => { view = 'records'; render(); });
+    on('records', () => { recCat = 'timer'; view = 'records'; render(); });
     on('all', () => tb.athletes.filter(a => tTaps(a).length).forEach((a, i) => setTimeout(() => tDownload(a), i * 400)));
-    on('clr', () => confirmModal('Clear finished athletes?', `Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Download their CSVs first if you want to keep them.`, 'Clear', () => {
+    on('clr', () => confirmModal('Clear finished athletes?', `Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Their results stay in Records on this device; add their CSVs to <code>records/</code> to keep them for good.`, 'Clear', () => {
       const ids = new Set(fin.map(a => a.id));
       tb.athletes = tb.athletes.filter(a => !ids.has(a.id)); tb.taps = tb.taps.filter(x => !ids.has(x.a)); tb.redo = tb.redo.filter(x => !ids.has(x.a));
       tSave(); render();
@@ -1949,47 +1953,55 @@ setInterval(() => {
 function renderTResult() {
   const a = tAth(tResultId);
   if (!a || !a.start) { view = 'timer'; return renderTimer(); }
-  const S = tSegments(a), p = a.plan, total = (a.end || (S.length ? S[S.length - 1].t : Date.now())) - a.start;
-  const runs = S.filter(r => r.b === 'run'), sts = S.filter(r => r.b !== 'run');
-  const runPace = runs.length ? runs.reduce((s, r) => s + r.perFull, 0) / runs.length : null;
-  const bestRun = runs.length ? runs.reduce((m, r) => (r.perFull < m.perFull ? r : m)) : null;
-  const stTime = sts.reduce((s, r) => s + r.split, 0);
-  const vol = tVolume(p), finished = !!a.end;
-  // Projected full Hyrox, from parts: runs at today's pace × 8 km; stations done today scaled to 100%; the rest filled in.
-  const parts = [];
-  if (runPace != null) parts.push({ b: 'run', ms: runPace * 8, label: `Runs 8 km @ ${fmt(runPace)}`, today: true });
-  T_STATIONS.forEach(k => {
-    const mine = sts.filter(r => r.b === k);
-    if (mine.length) parts.push({ b: k, ms: mine.reduce((s, r) => s + r.perFull, 0) / mine.length, today: true });
-    else parts.push({ b: k, ms: T_TYPICAL[k], today: false });
-  });
-  const projected = runPace != null ? parts.reduce((s, x) => s + x.ms, 0) : null;
-  const filled = parts.filter(x => !x.today).length;
+  tResultPage(a, `<button class="btn ghost" data-tact="toBoard">← Board</button><button class="btn" data-tact="csv" data-id="${a.id}">Download CSV</button>`, tAllWorkouts());
+}
+/** One workout's result: a board athlete (live or finished) or a recorded workout. */
+function tResultPage(W, btns, list) {
+  const M = tM(W), S = M.S, p = W.plan, finished = !!W.end;
+  const total = W.end ? W.end - W.start : !S.length ? Date.now() - W.start : M.total;
+  const proj = tProject(M, tAvgIndex(list)(W.name, W.start)), best = tBestBefore(list, W);
+  const color = W.color || (tStatsAll().who(W) || {}).color || '#75736c';
+  const div = (T_DIVISIONS.find(d => d[0] === W.division) || [])[1];
+  // The same exact workout done before by this athlete
+  const prior = list.filter(X => nameKey(X.name) === M.key && X.start < W.start && tM(X).finished && tM(X).sig === M.sig);
+  const priorBest = prior.length ? Math.min(...prior.map(X => tM(X).total)) : null;
+  const vsPrior = priorBest == null ? '' : finished && total < priorBest ? ` · <span class="pb">PB</span>, was ${fmt(priorBest)}` : ` · best before ${fmt(priorBest)}`;
+  let pbs = 0;
+  const vs = r => {
+    const b = best[tBestKey(r, p)];
+    if (b == null) return '<span class="sub2">first</span>';
+    if (Math.abs(r.perFull - b) < 1000) return '<span class="sub2">= best</span>'; // within a second: a tie, not a PB
+    if (r.perFull < b) { pbs++; return `<span class="pb">PB −${fmt(b - r.perFull)}</span>`; }
+    return `<span class="sub2">+${fmt(r.perFull - b)}</span>`;
+  };
   const tile = (k, v, s, c = '') => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const segRows = S.map(r => `<tr><td class="num">${r.n}</td><td><span class="who"><i style="background:${BLOCK_COLORS[r.b]}"></i>${r.b === 'run' ? `Run ${r.k}` : BLOCK[r.b].name}</span></td>
     <td class="num">${r.amount}${r.b !== 'run' && r.pct !== 100 ? ` <span class="sub2">${r.pct}%</span>` : ''}</td><td class="num"><b>${fmt(r.split)}</b></td>
-    <td class="num">${r.b === 'run' ? `${fmt(r.perFull)} /km` : fmt(r.perFull)}</td><td class="num">${fmt(r.to)}</td></tr>`).join('');
+    <td class="num">${r.b === 'run' ? `${fmt(r.perFull)} /km` : fmt(r.perFull)}</td><td class="num">${vs(r)}</td><td class="num">${fmt(r.to)}</td></tr>`).join('');
+  const srcText = proj ? [proj.today ? `${proj.today} today` : '', proj.avg ? `${proj.avg} your avg` : '', proj.typical ? `${proj.typical} typical` : ''].filter(Boolean).join(' · ') : '';
   $app.innerHTML = `<div class="page results">
-    <div class="rhead"><div><h1><span class="who"><i style="background:${a.color};width:16px;height:16px"></i>${esc(a.name)}</span> · ${tPlanLabel(p)}</h1>
-      <div class="meta">${new Date(a.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · started ${evTime({ start: a.start })} · ${tPlanText(p)} · ${T_DIVISIONS.find(d => d[0] === a.division)[1]}${finished ? '' : ` · in progress, ${S.length}/${tPlanTotal(p)} segments`}</div></div>
-      <div class="btns"><button class="btn ghost" data-tact="toBoard">← Board</button><button class="btn" data-tact="csv" data-id="${a.id}">Download CSV</button></div></div>
+    <div class="rhead"><div><h1><span class="who"><i style="background:${color};width:16px;height:16px"></i>${esc(W.name)}</span> · ${tPlanLabel(p)}</h1>
+      <div class="meta">${new Date(W.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · started ${evTime(W)} · ${tPlanText(p)}${div ? ` · ${div}` : ''}${finished ? '' : ` · ${W.taps ? 'unfinished' : 'in progress'}, ${S.length}/${tPlanTotal(p)} segments`}${W.unsaved ? ' · <span class="badge">Not uploaded</span>' : ''}</div></div>
+      <div class="btns">${btns}</div></div>
     <div class="tiles">
-      ${tile(finished ? 'Total time' : 'Time so far', fmt(total), `${S.length}/${tPlanTotal(p)} segments`, 'hero')}
-      ${tile('Avg run pace', runPace != null ? `${fmt(runPace)} /km` : '–', bestRun ? `best ${fmt(bestRun.perFull)} (Run ${bestRun.k})` : 'no runs')}
-      ${tile('Stations', fmt(stTime), sts.length ? `${sts.length} station${sts.length === 1 ? '' : 's'} · avg ${fmt(stTime / sts.length)}` : 'no stations')}
-      ${tile('Hyrox volume', fmtNum(vol), `at today's rate ≈ ${finished ? fmt(total / vol) : '–'}`)}
-      ${tile('Projected full Hyrox <span class="proj" style="position:static">Est.</span>', projected != null ? fmt(projected) : '–', projected != null ? `${parts.length - filled} part${parts.length - filled === 1 ? '' : 's'} today · ${filled} typical` : 'needs at least one run')}
+      ${tile(finished ? 'Total time' : 'Time so far', fmt(total), `${S.length}/${tPlanTotal(p)} segments${vsPrior}`, 'hero')}
+      ${tile('Avg run pace', M.runPace != null ? `${fmt(M.runPace)} /km` : '–', M.bestRun ? `best ${fmt(M.bestRun.perFull)} (Run ${M.bestRun.k})` : 'no runs')}
+      ${tile('Stations', fmt(M.stTime), M.sts.length ? `${M.sts.length} station${M.sts.length === 1 ? '' : 's'} · avg ${fmt(M.stTime / M.sts.length)}` : 'no stations')}
+      ${tile('Hyrox volume', fmtNum(M.vol), `at today's rate ≈ ${finished ? fmt(total / M.vol) : '–'}`)}
+      ${tile('Projected full Hyrox <span class="proj" style="position:static">Est.</span>', proj ? fmt(proj.total) : '–', proj ? srcText : 'needs at least one run')}
     </div>
-    ${projected != null ? `<section class="card"><h2>Projected full Hyrox, from parts</h2>
-      <p class="hint">Today's run pace over 8 km, today's stations scaled to full volume, and typical times for stations not done today (dashed). Typical times will be replaced by your own averages once Timer workouts are in Records.</p>
-      <div class="tparts">${parts.map(x => `<span class="${x.today ? '' : 'typ'}" style="${x.today ? `background:${BLOCK_COLORS[x.b]};color:#191919` : ''}">${x.label || BLOCK_SHORT[x.b]} ${x.b === 'run' ? '= ' : ''}${fmt(x.ms)}${x.today ? '' : ' typical'}</span>`).join('')}</div>
+    ${proj ? `<section class="card"><h2>Projected full Hyrox, from parts</h2>
+      <p class="hint">Today's run pace over 8 km and today's stations scaled to full volume. Stations not done today come from ${esc(W.name)}'s own average in Timer records (dashed orange), or a typical time when there's no history yet (dashed gray).</p>
+      <div class="tparts">${proj.parts.map(x => x.src === 'today' ? `<span style="background:${BLOCK_COLORS[x.b]};color:#191919">${x.label || BLOCK_SHORT[x.b]} ${x.b === 'run' ? '= ' : ''}${fmt(x.ms)}</span>`
+        : `<span class="${x.src === 'avg' ? 'own' : 'typ'}">${BLOCK_SHORT[x.b]} ${fmt(x.ms)} ${x.src === 'avg' ? `your avg ×${x.n}` : 'typical'}</span>`).join('')}</div>
       <details class="defs"><summary>How this is calculated</summary><ul>
-        <li><b>Hyrox volume</b> = ½ × (km run ÷ 8) + ½ × (station % ÷ 8). This workout: ${fmtNum((p.runs * p.dist) / 1000, 1)} km and ${tPlanStations(p).reduce((s, k) => s + p.st[k], 0)}% of stations, so ${fmtNum(vol)}.</li>
+        <li><b>Hyrox volume</b> = ½ × (km run ÷ 8) + ½ × (station % ÷ 8). This workout: ${fmtNum((p.runs * p.dist) / 1000, 1)} km and ${tPlanStations(p).reduce((s, k) => s + p.st[k], 0)}% of stations, so ${fmtNum(M.vol)}.</li>
         <li><b>At today's rate</b> = total time ÷ volume. It's a quick, linear figure.</li>
-        <li><b>Projected full Hyrox</b> adds up the parts above. Both figures assume no fatigue over a full Hyrox, so they're optimistic for short workouts, and short runs (such as 500 m) flatter your per-km pace.</li></ul></details></section>` : ''}
-    ${S.length ? `<section class="card"><h2>Segments</h2><p class="hint">In the order they were done. Each split runs from the previous tap (or Start), so it includes the transition.</p>
+        <li><b>Projected full Hyrox</b> adds up the parts above. Your averages come from your other finished Timer workouts, scaled to full volume. Both figures assume no fatigue over a full Hyrox, so they're optimistic for short workouts, and short runs (such as 500 m) flatter your per-km pace.</li>
+        <li><b>vs your best</b> compares each segment with your best per full volume for that station in earlier Timer workouts (runs: pace per km at the same run distance). <b>PB</b> means faster than all of them by at least a second.</li></ul></details></section>` : ''}
+    ${S.length ? `<section class="card"><h2>Segments</h2><p class="hint">In the order they were done. Each split runs from the previous tap (or Start), so it includes the transition.${pbs ? ` <b>${pbs} PB${pbs === 1 ? '' : 's'}</b> in this workout.` : ''}</p>
       <div class="tstrip">${S.map(r => `<span style="background:${BLOCK_COLORS[r.b]};flex:${r.split}" title="${r.b === 'run' ? 'Run ' + r.k : BLOCK[r.b].name} ${fmt(r.split)}">${r.b === 'run' ? 'R' + r.k : BLOCK_SHORT[r.b]} ${fmt(r.split)}</span>`).join('')}</div>
-      <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="num">#</th><th>Segment</th><th class="num">Volume</th><th class="num">Split</th><th class="num">Per full volume</th><th class="num">Clock</th></tr></thead><tbody>${segRows}</tbody></table></div></section>` : ''}
+      <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="num">#</th><th>Segment</th><th class="num">Volume</th><th class="num">Split</th><th class="num">Per full volume</th><th class="num">vs your best</th><th class="num">Clock</th></tr></thead><tbody>${segRows}</tbody></table></div></section>` : ''}
   </div>`;
 }
 
@@ -2057,8 +2069,352 @@ $app.addEventListener('click', e => {
     case 'toBoard': view = 'timer'; render(); break;
     case 'csv': tDownload(tAth(id)); break;
     case 'openTimer': view = 'timer'; render(); window.scrollTo(0, 0); break;
+    case 'trtab': tRecTab = b.dataset.tab; render(); break;
+    case 'tfilter': tRecFilter = b.dataset.f; render(); break;
+    case 'openTRec': tRecId = id; tBack = b.dataset.from || 'records'; view = 'trec'; render(); window.scrollTo(0, 0); break;
+    case 'openTAth': tAthKey = b.dataset.k; view = 'tathlete'; render(); window.scrollTo(0, 0); break;
+    case 'trecBack': view = tBack === 'tathlete' ? 'tathlete' : 'records'; render(); window.scrollTo(0, 0); break;
+    case 'trecords': recCat = 'timer'; view = 'records'; render(); window.scrollTo(0, 0); break;
+    case 'tcsvRec': { const W = tAllWorkouts().find(x => x.id === tRecId); if (W) tDownload(W); break; }
+    case 'tforget': tForget(); break;
   }
 });
+
+/* =====================================================================
+ * TIMER RECORDS (individual workouts: records/ files + finished workouts kept on this device)
+ * Kept separate from Scramble records, except the combined "All events" view on athlete profiles.
+ * ===================================================================== */
+const T_HIST = 'hyroxTimer.history.v1';
+let tRecId = null, tAthKey = null, tRecTab = 'workouts', tRecFilter = 'all', tBack = 'records';
+
+/** Keep a device copy of every finished board workout, so clearing the board never loses it from Records. */
+function tSyncHistory() {
+  const h = load(T_HIST) || [];
+  let ch = false;
+  tb.athletes.forEach(a => {
+    const i = h.findIndex(x => x.id === a.id);
+    if (a.end) {
+      const rec = { id: a.id, name: a.name, color: a.color, division: a.division, plan: a.plan, start: a.start, end: a.end, taps: tTaps(a).map(x => ({ t: x.t, b: x.b })) };
+      if (i < 0) { h.push(rec); ch = true; } else if (JSON.stringify(h[i]) !== JSON.stringify(rec)) { h[i] = rec; ch = true; }
+    } else if (i >= 0) { h.splice(i, 1); ch = true; } // undone or reset: no longer a finished workout
+  });
+  if (ch) save(T_HIST, h);
+}
+
+/** A hyrox-timer CSV (see tCsv) → a Timer workout record. */
+function parseTimerRecord(logRows, head, kv, file) {
+  const g = k => ((kv[k] || [])[0] || '').trim();
+  const start = Date.parse(g('event_start'));
+  if (isNaN(start)) throw new Error('missing event_start');
+  const e = Date.parse(g('event_end')), end = isNaN(e) ? null : e;
+  const iA = head.indexOf('athlete'), iB = head.indexOf('block'), iT = head.indexOf('timestamp');
+  const name = g('athlete') || ((logRows[0] || [])[iA] || '').trim() || 'Athlete';
+  const taps = logRows.map(r => ({ t: Date.parse(r[iT]), b: BLOCK_BY_NAME[(r[iB] || '').trim().toLowerCase()] }));
+  const bad = taps.findIndex(x => isNaN(x.t) || !x.b);
+  if (bad >= 0) throw new Error(`unreadable row ${bad + 2}`);
+  taps.sort((a, b) => a.t - b.t);
+  const st = {};
+  g('stations').split(';').forEach(s => { const m = s.trim().match(/^(.*\S)\s+(\d+)\s*%$/); const k = m && BLOCK_BY_NAME[m[1].toLowerCase()]; if (k && k !== 'run') st[k] = +m[2]; });
+  taps.forEach(x => { if (x.b !== 'run' && !st[x.b]) st[x.b] = 100; }); // a hand-edited file: keep every logged segment
+  const plan = { runs: Math.max(Number(g('runs')) || 0, taps.filter(x => x.b === 'run').length), dist: Number(g('run_distance_m')) || 1000, st, order: 'planned' };
+  const ord = g('order').toLowerCase();
+  const seq = ord === 'any' ? [] : ord.split(';').map(s => BLOCK_BY_NAME[s.trim()]).filter(Boolean).map(b => ({ b }));
+  if (ord === 'any') plan.order = 'any';
+  plan.seq = seq.length === tPlanTotal(plan) ? seq : tSpread(plan.runs, tPlanStations(plan));
+  const dv = g('division').toLowerCase();
+  return { id: `t${start}-${nameKey(name)}`, source: 'record', file, eventType: 'timer', name, division: T_DIVISIONS.some(d => d[0] === dv) ? dv : null, plan, start, end, taps };
+}
+
+/** Every Timer workout, oldest first: records/ files, files opened on this device, then device-only finished workouts. */
+function tAllWorkouts() {
+  const map = new Map(), key = (s, n) => `${s}|${nameKey(n)}`;
+  [...recs.list, ...recs.local].filter(D => D.eventType === 'timer').forEach(W => { const k = key(W.start, W.name); if (!map.has(k)) map.set(k, W); });
+  (load(T_HIST) || []).forEach(h => {
+    const k = key(h.start, h.name);
+    if (!map.has(k)) map.set(k, { ...h, id: 'd' + h.id, boardId: h.id, source: 'device', eventType: 'timer', unsaved: true });
+  });
+  return [...map.values()].sort((a, b) => a.start - b.start);
+}
+
+const tmCache = new WeakMap();
+/** Metrics for one workout (a board athlete or a record). */
+function tM(W) {
+  if (W.taps && tmCache.has(W)) return tmCache.get(W);
+  const S = tSegments(W), p = W.plan;
+  const runs = S.filter(r => r.b === 'run'), sts = S.filter(r => r.b !== 'run');
+  const end = W.end || (S.length ? S[S.length - 1].t : W.start);
+  const M = {
+    S, runs, sts, total: end - W.start, finished: !!W.end && S.length >= tPlanTotal(p),
+    runPace: runs.length ? runs.reduce((s, r) => s + r.perFull, 0) / runs.length : null,
+    bestRun: runs.length ? runs.reduce((m, r) => (r.perFull < m.perFull ? r : m)) : null,
+    stTime: sts.reduce((s, r) => s + r.split, 0), vol: tVolume(p), km: (runs.length * p.dist) / 1000,
+    sig: `${tPlanLabel(p)} · ${tPlanText(p)}`, key: nameKey(W.name),
+  };
+  M.rate = M.finished ? M.total / M.vol : null;
+  if (W.taps) tmCache.set(W, M);
+  return M;
+}
+/** Per athlete, the average split per full volume of each station over their finished workouts (optionally leaving one out). */
+function tAvgIndex(list) {
+  const idx = {};
+  list.forEach(W => { const M = tM(W); if (M.finished) M.sts.forEach(r => (idx[M.key] = idx[M.key] || []).push({ s: W.start, b: r.b, v: r.perFull })); });
+  return (name, excl) => {
+    const acc = {};
+    (idx[nameKey(name)] || []).forEach(x => { if (x.s !== excl) (acc[x.b] = acc[x.b] || []).push(x.v); });
+    return Object.fromEntries(Object.entries(acc).map(([b, l]) => [b, { avg: l.reduce((s, v) => s + v, 0) / l.length, n: l.length }]));
+  };
+}
+/** Projected full Hyrox from parts: runs at today's pace × 8 km; stations done today scaled to 100%; the rest from the athlete's own averages, else typical. */
+function tProject(M, avgs) {
+  if (M.runPace == null) return null;
+  const parts = [{ b: 'run', ms: M.runPace * 8, label: `Runs 8 km @ ${fmt(M.runPace)}`, src: 'today' }];
+  T_STATIONS.forEach(k => {
+    const mine = M.sts.filter(r => r.b === k);
+    if (mine.length) parts.push({ b: k, ms: mine.reduce((s, r) => s + r.perFull, 0) / mine.length, src: 'today' });
+    else if (avgs[k]) parts.push({ b: k, ms: avgs[k].avg, src: 'avg', n: avgs[k].n });
+    else parts.push({ b: k, ms: T_TYPICAL[k], src: 'typical' });
+  });
+  const n = src => parts.filter(x => x.src === src).length;
+  return { parts, total: parts.reduce((s, x) => s + x.ms, 0), today: n('today'), avg: n('avg'), typical: n('typical') };
+}
+const tBestKey = (r, p) => (r.b === 'run' ? 'run' + p.dist : r.b);
+/** The athlete's best per-full-volume split for each segment type (runs: per km at the same distance) in finished workouts before W. */
+function tBestBefore(list, W) {
+  const k = nameKey(W.name), best = {};
+  list.forEach(X => {
+    if (nameKey(X.name) !== k || X.start >= W.start) return;
+    const M = tM(X); if (!M.finished) return;
+    M.S.forEach(r => { const key = tBestKey(r, X.plan); if (best[key] == null || r.perFull < best[key]) best[key] = r.perFull; });
+  });
+  return best;
+}
+/** Everything the Timer records views need, computed once per render. */
+function tStatsAll() {
+  const list = tAllWorkouts(), fin = list.filter(W => tM(W).finished), avgFor = tAvgIndex(list);
+  fin.forEach(W => { const M = tM(W); M.proj = tProject(M, avgFor(W.name, W.start)); });
+  const people = new Map();
+  list.forEach(W => {
+    const k = nameKey(W.name);
+    if (!people.has(k)) people.set(k, { key: k, name: W.name.trim(), idx: people.size, all: [], fin: [] });
+    const P = people.get(k); P.name = W.name.trim(); P.all.push(W); if (tM(W).finished) P.fin.push(W);
+  });
+  const athletes = [...people.values()];
+  athletes.forEach(P => { P.color = MEMBER_COLORS[P.idx] || '#75736c'; });
+  return { list, fin, athletes, avgFor, who: W => athletes.find(P => P.key === nameKey(W.name)) };
+}
+const tWho = P => `<span class="who"><i style="background:${P.color}"></i>${esc(P.name)}</span>`;
+const tWDate = W => `${evDate(W)} <span class="sub2">${evTime(W)}</span>`;
+const tBadges = W => `${W.unsaved ? '<span class="badge" title="Finished on this device; its CSV is not in records/ yet">Not uploaded</span>' : ''}${W.source === 'local' ? '<span class="badge">Opened file</span>' : ''}${tM(W).finished ? '' : '<span class="badge">Unfinished</span>'}`;
+const tPace = v => (v == null ? '–' : `${fmt(v)} <span class="sub2">/km</span>`);
+const avgOf = l => (l.length ? l.reduce((s, v) => s + v, 0) / l.length : null);
+
+/* ---------- Records → Timer ---------- */
+function tRecMeta(T) {
+  const un = T.list.filter(W => W.unsaved).length, unf = T.list.length - T.fin.length;
+  return `${T.fin.length} finished workout${T.fin.length === 1 ? '' : 's'}${unf ? ` (+${unf} unfinished)` : ''} · ${T.athletes.length} athlete${T.athletes.length === 1 ? '' : 's'}${un ? ` · ${un} on this device only` : ''}`;
+}
+function tRecordsBody(T) {
+  if (!T.list.length) return `<section class="card"><h2>Timer · individual</h2><p class="hint">No Timer workouts yet. Workouts finished on the Timer board show up here straight away (on this device). Add their CSVs to <code>records/</code> to keep them for good and see them on every device.</p></section>`;
+  const tabs = [['workouts', 'Workouts'], ['leaders', 'Leaderboards'], ['athletes', 'Athletes'], ['stations', 'Stations'], ['trends', 'Trends']];
+  const withProj = T.fin.filter(W => tM(W).proj);
+  const bestProj = withProj.slice().sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0];
+  const bestPace = T.fin.filter(W => tM(W).runPace != null).sort((x, y) => tM(x).runPace - tM(y).runPace)[0];
+  const vol = T.fin.reduce((s, W) => s + tM(W).vol, 0), km = T.fin.reduce((s, W) => s + tM(W).km, 0);
+  const tile = (k, v, s, c = '') => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const body = { workouts: tRecWorkouts, leaders: tRecLeaders, athletes: tRecAthletes, stations: tRecStations, trends: tRecTrends }[tRecTab] || tRecWorkouts;
+  return `${T.fin.length ? `<div class="tiles">
+      ${tile('Best projected full Hyrox <span class="proj" style="position:static">Est.</span>', bestProj ? fmt(tM(bestProj).proj.total) : '–', bestProj ? `${esc(bestProj.name)} · ${evDate(bestProj)} · ${tPlanLabel(bestProj.plan)}` : 'needs a workout with a run', 'hero')}
+      ${tile('Fastest run pace', bestPace ? `${fmt(tM(bestPace).runPace)} /km` : '–', bestPace ? `${esc(bestPace.name)} · ${evDate(bestPace)} · avg over ${tM(bestPace).runs.length} × ${tAmtText('run', 0, bestPace.plan.dist)}` : 'no runs yet')}
+      ${tile('Hyrox volume', fmtNum(vol, 1), `${T.fin.length} finished workout${T.fin.length === 1 ? '' : 's'}`)}
+      ${tile('Distance run', `${fmtNum(km, 1)} km`, `${T.athletes.length} athlete${T.athletes.length === 1 ? '' : 's'}`)}
+    </div>` : ''}
+    <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${tRecTab === k ? 'on' : ''}" data-tact="trtab" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${body(T)}`;
+}
+function tRecWorkouts(T) {
+  const labels = [...new Set(T.list.map(W => tPlanLabel(W.plan)))];
+  if (tRecFilter !== 'all' && !labels.includes(tRecFilter)) tRecFilter = 'all';
+  const shown = T.list.filter(W => tRecFilter === 'all' || tPlanLabel(W.plan) === tRecFilter).reverse();
+  const rows = shown.map(W => {
+    const M = tM(W), P = T.who(W);
+    return `<tr class="click" data-tact="openTRec" data-id="${esc(W.id)}"><td>${tWDate(W)}</td><td>${tWho(P)}</td>
+      <td>${tPlanLabel(W.plan)} <span class="sub2">${tPlanText(W.plan)}</span></td>
+      <td class="num"><b>${M.finished ? fmt(M.total) : '–'}</b></td><td class="num">${tPace(M.runPace)}</td><td class="num">${M.sts.length ? fmt(M.stTime) : '–'}</td>
+      <td class="num">${fmtNum(M.vol)}</td><td class="num">${M.proj ? fmt(M.proj.total) : '–'}</td><td>${tBadges(W)}</td></tr>`;
+  }).join('');
+  return `<section class="card"><h2>Workouts</h2><p class="hint">Newest first. Tap a workout for its full result. <b>Not uploaded</b> workouts were finished on this device; download their CSV (from the result) and add it to <code>records/</code> to keep it for good.</p>
+    ${labels.length > 1 ? `<div class="cats">${['all', ...labels].map(l => `<button class="cat ${tRecFilter === l ? 'on' : ''}" data-tact="tfilter" data-f="${esc(l)}">${l === 'all' ? 'All' : esc(l)}</button>`).join('')}</div>` : ''}
+    <div class="tablewrap"><table><thead><tr><th>Date</th><th>Athlete</th><th>Workout</th><th class="num">Time</th><th class="num">Run pace</th><th class="num">Stations</th><th class="num">Volume</th><th class="num">Projected</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function tRecLeaders(T) {
+  if (!T.fin.length) return `<section class="card"><h2>Leaderboards</h2><p class="hint">Leaderboards appear once a workout is finished.</p></section>`;
+  // Best times for each exact workout (same preset, runs, distance and station volumes)
+  const sigs = new Map();
+  T.fin.forEach(W => { const s = tM(W).sig; if (!sigs.has(s)) sigs.set(s, []); sigs.get(s).push(W); });
+  const sigCards = [...sigs.entries()].sort((a, b) => b[1].length - a[1].length).map(([sig, l]) => {
+    const top = l.slice().sort((x, y) => tM(x).total - tM(y).total).slice(0, 5);
+    return `<section class="card"><h2>${esc(sig.split(' · ')[0])}</h2><p class="hint">${esc(sig.split(' · ').slice(1).join(' · '))} · ${l.length} finished</p>
+      <div class="tablewrap"><table><tbody>${top.map((W, i) => `<tr class="click" data-tact="openTRec" data-id="${esc(W.id)}"><td class="num">${i + 1}</td><td>${tWho(T.who(W))}</td><td class="num"><b>${fmt(tM(W).total)}</b></td><td class="sub2">${evDate(W)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  }).join('');
+  const board = (title, hint, list, cell, extra) => `<section class="card"><h2>${title}</h2><p class="hint">${hint}</p>
+    <div class="tablewrap"><table><tbody>${list.map((x, i) => `<tr class="click" data-tact="openTAth" data-k="${esc(x.P.key)}"><td class="num">${i + 1}</td><td>${tWho(x.P)}</td><td class="num"><b>${cell(x)}</b></td><td class="sub2">${extra(x)}</td></tr>`).join('') || '<tr><td class="muted">Not enough data yet.</td></tr>'}</tbody></table></div></section>`;
+  const projBest = T.athletes.map(P => ({ P, W: P.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0] })).filter(x => x.W).sort((x, y) => tM(x.W).proj.total - tM(y.W).proj.total);
+  const pace = T.athletes.map(P => { const l = P.fin.flatMap(W => tM(W).runs); return { P, n: l.length, avg: avgOf(l.map(r => r.perFull)), best: l.length ? Math.min(...l.map(r => r.perFull)) : null }; }).filter(x => x.n >= 3).sort((x, y) => x.avg - y.avg);
+  const vol = T.athletes.map(P => ({ P, v: P.fin.reduce((s, W) => s + tM(W).vol, 0), n: P.fin.length })).filter(x => x.n).sort((x, y) => y.v - x.v);
+  return `<div class="twocol">
+      ${board('Projected full Hyrox', "Each athlete's best estimate. Stations they skipped that day come from their own averages (or typical times).", projBest, x => fmt(tM(x.W).proj.total), x => `${evDate(x.W)} · ${tPlanLabel(x.W.plan)}`)}
+      ${board('Run pace', 'Average pace per km over all Timer runs, at least 3 runs. Short runs give a faster pace than 1 km runs.', pace, x => `${fmt(x.avg)} /km`, x => `${x.n} runs · best ${fmt(x.best)} /km`)}
+      ${board('Most work', 'Hyrox volume of all finished workouts.', vol, x => fmtNum(x.v, 1), x => `${x.n} workout${x.n === 1 ? '' : 's'}`)}
+    </div>
+    <h2 class="sech">Best times by workout</h2><p class="hint" style="font-size:14px;margin:0 0 12px">Only the exact same workout is compared (same runs, distance, stations and volume).</p>
+    <div class="twocol">${sigCards}</div>`;
+}
+function tRecAthletes(T) {
+  const rows = T.athletes.slice().sort((x, y) => y.fin.length - x.fin.length).map(P => {
+    const runs = P.fin.flatMap(W => tM(W).runs), proj = P.fin.map(W => tM(W).proj).filter(Boolean).map(x => x.total);
+    const last = P.all[P.all.length - 1];
+    return `<tr class="click" data-tact="openTAth" data-k="${esc(P.key)}"><td>${tWho(P)}</td><td class="num">${P.fin.length}</td><td class="num">${fmtNum(P.fin.reduce((s, W) => s + tM(W).vol, 0), 1)}</td>
+      <td class="num">${fmtNum(P.fin.reduce((s, W) => s + tM(W).km, 0), 1)} km</td><td class="num"><b>${tPace(avgOf(runs.map(r => r.perFull)))}</b></td>
+      <td class="num"><b>${proj.length ? fmt(Math.min(...proj)) : '–'}</b></td><td class="sub2">${evDate(last)} · ${tPlanLabel(last.plan)}</td></tr>`;
+  }).join('');
+  return `<section class="card"><h2>Athletes</h2><p class="hint">Finished workouts only. Athletes are matched by name. Tap an athlete for their profile, including the combined <b>All events</b> view with Hyrox Scramble.</p>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Workouts</th><th class="num">Volume</th><th class="num">Run</th><th class="num">Avg run pace</th><th class="num">Best projected</th><th>Latest</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function tRecStations(T) {
+  const all = T.fin.flatMap(W => tM(W).sts.map(r => ({ ...r, W })));
+  const rows = T_STATIONS.map(k => {
+    const l = all.filter(r => r.b === k), top = l.slice().sort((x, y) => x.perFull - y.perFull).slice(0, 3);
+    return `<tr><td>${BLOCK[k].name} <span class="sub2">${T_FULL[k]} ${T_UNIT[k]}</span></td><td class="num">${l.length}</td><td class="num"><b>${l.length ? fmt(avgOf(l.map(r => r.perFull))) : '–'}</b></td><td class="num muted">${fmt(T_TYPICAL[k])}</td>
+      ${[0, 1, 2].map(i => top[i] ? `<td class="num">${fmt(top[i].perFull)} <span class="sub2">${esc(top[i].W.name)}${top[i].pct !== 100 ? ` @${top[i].pct}%` : ''}, ${evDate(top[i].W)}</span></td>` : '<td class="num muted">–</td>').join('')}</tr>`;
+  }).join('');
+  const ath = T.athletes.filter(P => P.fin.length);
+  const avgs = ath.map(P => T_STATIONS.map(k => avgOf(P.fin.flatMap(W => tM(W).sts.filter(r => r.b === k).map(r => r.perFull)))));
+  const colBest = T_STATIONS.map((k, i) => Math.min(...avgs.map(a => a[i]).filter(v => v != null)));
+  const matrix = ath.map((P, pi) => `<tr class="click" data-tact="openTAth" data-k="${esc(P.key)}"><td>${tWho(P)}</td>${avgs[pi].map((v, i) => v == null ? '<td class="num muted">–</td>' : `<td class="num${v === colBest[i] && ath.length > 1 ? ' best' : ''}">${fmt(v)}</td>`).join('')}</tr>`).join('');
+  return `<section class="card"><h2>Stations, per full volume</h2><p class="hint">Every split is scaled to the full Hyrox volume (a 50% SkiErg in 2:15 counts as 4:30) and includes the transition. Typical is the stand-in used in projections until an athlete has their own average.</p>
+    <div class="tablewrap"><table><thead><tr><th>Station</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Typical</th><th class="num">🥇 Fastest</th><th class="num">🥈 2nd</th><th class="num">🥉 3rd</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+    ${ath.length ? `<section class="card"><h2>Athletes × stations</h2><p class="hint">Each athlete's average per full volume. The fastest average for each station is highlighted.</p>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th>${T_STATIONS.map(k => `<th class="num">${BLOCK[k].abbr}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div></section>` : ''}`;
+}
+/** Group workouts by calendar day for trend charts. */
+function tDays(list) {
+  const days = [...new Set(list.map(W => new Date(W.start).toDateString()))];
+  return { days, labels: days.map(d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })), at: W => days.indexOf(new Date(W.start).toDateString()) };
+}
+function tRecTrends(T) {
+  if (T.fin.length < 2) return `<section class="card"><h2>Trends</h2><p class="hint">Trends appear once there are at least two finished workouts.</p></section>`;
+  const D = tDays(T.fin), top = T.athletes.filter(P => P.fin.length).sort((x, y) => y.fin.length - x.fin.length).slice(0, MEMBER_COLORS.length);
+  const perDay = (P, f) => D.days.map((d, i) => avgOf(P.fin.filter(W => D.at(W) === i).map(f).filter(v => v != null)));
+  return `<section class="card"><h2>Projected full Hyrox</h2><p class="hint">Each athlete's estimate by day (averaged if they did more than one workout that day). Lower is better.</p>
+      ${chartBox('ttr1', { labels: D.labels, connect: true, yFmt: v => fmt(v), series: top.map(P => ({ name: P.name, color: P.color, values: perDay(P, W => tM(W).proj && tM(W).proj.total) })) })}</section>
+    <section class="card"><h2>Run pace</h2><p class="hint">Average pace per km by day.</p>
+      ${chartBox('ttr2', { labels: D.labels, connect: true, yFmt: v => fmt(v), series: top.map(P => ({ name: P.name, color: P.color, values: perDay(P, W => tM(W).runPace) })) })}</section>`;
+}
+
+/* ---------- Timer athlete profile ---------- */
+function renderTAthlete(k) {
+  pendingCharts = [];
+  const T = tStatsAll(), P = T.athletes.find(x => x.key === k);
+  if (!P) { view = 'records'; return renderRecords(); }
+  const runs = P.fin.flatMap(W => tM(W).runs), projs = P.fin.filter(W => tM(W).proj);
+  const bestProj = projs.slice().sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0];
+  const tile = (kk, v, s, c = '') => `<div class="tile ${c}"><div class="k">${kk}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const rankOf = key => {
+    const l = T.athletes.map(Q => ({ Q, v: avgOf(Q.fin.flatMap(W => tM(W).sts.filter(r => r.b === key).map(r => r.perFull))) })).filter(x => x.v != null).sort((x, y) => x.v - y.v);
+    const i = l.findIndex(x => x.Q === P); return i < 0 ? '–' : `${i + 1} of ${l.length}`;
+  };
+  const stRows = T_STATIONS.map(kk => {
+    const l = P.fin.flatMap(W => tM(W).sts.filter(r => r.b === kk).map(r => ({ ...r, W })));
+    if (!l.length) return `<tr><td>${BLOCK[kk].name}</td><td class="num muted" colspan="4">– <span class="sub2">projections use typical ${fmt(T_TYPICAL[kk])}</span></td></tr>`;
+    const b = l.reduce((m, r) => (r.perFull < m.perFull ? r : m));
+    return `<tr><td>${BLOCK[kk].name}</td><td class="num">${l.length}</td><td class="num"><b>${fmt(avgOf(l.map(r => r.perFull)))}</b></td><td class="num">${fmt(b.perFull)} <span class="sub2">${evDate(b.W)}</span></td><td class="num">${rankOf(kk)}</td></tr>`;
+  }).join('');
+  // Same workout, done more than once
+  const sigs = new Map();
+  P.fin.forEach(W => { const s = tM(W).sig; if (!sigs.has(s)) sigs.set(s, []); sigs.get(s).push(W); });
+  const sameRows = [...sigs.entries()].sort((a, b) => b[1].length - a[1].length).map(([sig, l]) => {
+    const best = l.reduce((m, W) => (tM(W).total < tM(m).total ? W : m)), last = l[l.length - 1], d = tM(last).total - tM(best).total;
+    return `<tr><td>${esc(sig.split(' · ')[0])} <span class="sub2">${esc(sig.split(' · ').slice(1).join(' · '))}</span></td><td class="num">${l.length}</td>
+      <td class="num"><b>${fmt(tM(best).total)}</b> <span class="sub2">${evDate(best)}</span></td><td class="num">${fmt(tM(last).total)} <span class="sub2">${evDate(last)}</span></td>
+      <td class="num">${l.length < 2 ? '–' : last === best ? '<span class="pb">Best</span>' : `+${fmt(d)}`}</td></tr>`;
+  }).join('');
+  const wRows = P.all.slice().reverse().map(W => {
+    const M = tM(W);
+    return `<tr class="click" data-tact="openTRec" data-id="${esc(W.id)}" data-from="tathlete"><td>${tWDate(W)}</td><td>${tPlanLabel(W.plan)} <span class="sub2">${tPlanText(W.plan)}</span></td>
+      <td class="num"><b>${M.finished ? fmt(M.total) : '–'}</b></td><td class="num">${tPace(M.runPace)}</td><td class="num">${fmtNum(M.vol)}</td><td class="num">${M.proj ? fmt(M.proj.total) : '–'}</td><td>${tBadges(W)}</td></tr>`;
+  }).join('');
+  const labels = P.fin.map(W => evLabel(W, P.fin)), sub = P.fin.map(W => tPlanLabel(W.plan));
+  const inScramble = athByKey(globalStats('scramble'), k);
+  $app.innerHTML = `<div class="page results records">
+    <div class="rhead"><div><h1>${tWho(P)}</h1><div class="meta">Hyrox Timer · ${P.fin.length} finished workout${P.fin.length === 1 ? '' : 's'}${P.all.length ? ` · first ${evDate(P.all[0])} · latest ${evDate(P.all[P.all.length - 1])}` : ''}</div></div>
+      <div class="btns">${inScramble ? `<button class="btn ghost" data-act="openAthlete" data-k="${esc(k)}">Scramble profile</button>` : ''}<button class="btn ghost" data-tact="trecords">← Records</button></div></div>
+    <div class="tiles">
+      ${tile('Best projected full Hyrox <span class="proj" style="position:static">Est.</span>', bestProj ? fmt(tM(bestProj).proj.total) : '–', bestProj ? `${evDate(bestProj)} · ${tPlanLabel(bestProj.plan)}` : 'needs a workout with a run', 'hero')}
+      ${tile('Avg run pace', runs.length ? `${fmt(avgOf(runs.map(r => r.perFull)))} /km` : '–', runs.length ? `${runs.length} runs · best ${fmt(Math.min(...runs.map(r => r.perFull)))} /km` : 'no runs yet')}
+      ${tile('Hyrox volume', fmtNum(P.fin.reduce((s, W) => s + tM(W).vol, 0), 1), `${P.fin.length} workout${P.fin.length === 1 ? '' : 's'} · ${fmtNum(P.fin.reduce((s, W) => s + tM(W).km, 0), 1)} km run`)}
+      ${tile('Station time', fmt(P.fin.reduce((s, W) => s + tM(W).stTime, 0)), `${P.fin.reduce((s, W) => s + tM(W).sts.length, 0)} stations`)}
+    </div>
+    <section class="card"><h2>Stations, per full volume</h2><p class="hint">Splits scaled to full Hyrox volume, including the transition. These averages fill in skipped stations in this athlete's projections. Rank compares averages with every Timer athlete.</p>
+      <div class="tablewrap"><table><thead><tr><th>Station</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Best</th><th class="num">Rank</th></tr></thead><tbody>${stRows}</tbody></table></div></section>
+    ${P.fin.length > 1 ? `<div class="twocol">
+      <section class="card"><h2>Projected full Hyrox</h2><p class="hint">Workout by workout.</p>
+        ${chartBox('ta1', { labels, sub, height: 200, connect: true, yFmt: v => fmt(v), series: [{ name: 'Projected', color: P.color, values: P.fin.map(W => tM(W).proj && tM(W).proj.total) }] })}</section>
+      <section class="card"><h2>Run pace</h2><p class="hint">Average pace per km, workout by workout.</p>
+        ${chartBox('ta2', { labels, sub, height: 200, connect: true, yFmt: v => fmt(v), series: [{ name: 'Run pace', color: P.color, values: P.fin.map(W => tM(W).runPace) }] })}</section>
+    </div>` : ''}
+    ${sameRows ? `<section class="card"><h2>Same workout</h2><p class="hint">Each exact workout this athlete has finished, with their best and latest time.</p>
+      <div class="tablewrap"><table><thead><tr><th>Workout</th><th class="num">Done</th><th class="num">Best</th><th class="num">Latest</th><th class="num">Latest vs best</th></tr></thead><tbody>${sameRows}</tbody></table></div></section>` : ''}
+    ${allEventsSection(k, 'tae')}
+    <section class="card"><h2>Workouts</h2><p class="hint">Tap a workout for its full result.</p>
+      <div class="tablewrap"><table><thead><tr><th>Date</th><th>Workout</th><th class="num">Time</th><th class="num">Run pace</th><th class="num">Volume</th><th class="num">Projected</th><th></th></tr></thead><tbody>${wRows}</tbody></table></div></section>
+  </div>`;
+  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
+}
+
+/* ---------- All events: the measures that mean the same in Scramble and the Timer ---------- */
+const AE_COLORS = { scramble: MEMBER_COLORS[1], timer: MEMBER_COLORS[0] };
+function allEventsSection(k, pre) {
+  const G = globalStats('scramble'), P = athByKey(G, k), T = tStatsAll(), Q = T.athletes.find(x => x.key === k);
+  const name = (Q || P || {}).name || '';
+  const sc = P ? P.events : [], tm = Q ? Q.fin : [];
+  if (!sc.length || !tm.length) {
+    return `<section class="card"><h2>All events</h2><p class="hint">Combines ${esc(name)}'s run pace and station times from Hyrox Scramble and the Timer. It appears once ${esc(name)} has finished ${sc.length ? 'a Timer workout' : 'a Hyrox Scramble event'} too.</p></section>`;
+  }
+  // Scramble: a run block is 1 km; a station block is 1/perHyrox of the full station (e.g. 250 m of SkiErg = ¼)
+  const pts = [
+    ...sc.map(e => ({ t: e.a.D.start, tool: 'scramble', sub: `Scramble · ${evSetup(e.a.D)}`, run: avgOf(e.list.filter(r => r.b === 'run').map(r => r.split)) })),
+    ...tm.map(W => ({ t: W.start, tool: 'timer', sub: `Timer · ${tPlanLabel(W.plan)}`, run: tM(W).runPace })),
+  ].sort((a, b) => a.t - b.t);
+  const labels = pts.map(x => new Date(x.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+  const ser = tool => pts.map(x => (x.tool === tool ? x.run : null));
+  const scSt = kk => sc.flatMap(e => e.list.filter(r => r.b === kk).map(r => r.split * BLOCK[kk].perHyrox));
+  const tmSt = kk => tm.flatMap(W => tM(W).sts.filter(r => r.b === kk).map(r => r.perFull));
+  const scRuns = sc.flatMap(e => e.list.filter(r => r.b === 'run').map(r => r.split)), tmRuns = tm.flatMap(W => tM(W).runs.map(r => r.perFull));
+  const cell = l => (l.length ? `${fmt(avgOf(l))} <span class="sub2">×${l.length}</span>` : '<span class="muted">–</span>');
+  const rows = [['Run', 'per km', scRuns, tmRuns], ...T_STATIONS.map(kk => [BLOCK[kk].name, `${T_FULL[kk]} ${T_UNIT[kk]}`, scSt(kk), tmSt(kk)])].map(([n, u, a, b]) =>
+    `<tr><td>${n} <span class="sub2">${u}</span></td><td class="num">${cell(a)}</td><td class="num">${cell(b)}</td><td class="num"><b>${a.length + b.length ? fmt(avgOf([...a, ...b])) : '–'}</b></td></tr>`).join('');
+  return `<section class="card"><h2>All events</h2><p class="hint">Run pace and stations per full volume from both tools, side by side. In Scramble a station block is part of a station (a 250 m SkiErg block is ¼), so it's scaled up the same way as a Timer station. Splits include transitions in both. Leaderboards and PBs stay separate by tool.</p>
+    ${chartBox(pre + '1', { labels, sub: pts.map(x => x.sub), height: 210, connect: true, yFmt: v => fmt(v), series: [{ name: 'Scramble run (1 km)', color: AE_COLORS.scramble, values: ser('scramble') }, { name: 'Timer run pace /km', color: AE_COLORS.timer, values: ser('timer') }] })}
+    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Per full volume</th><th class="num">Scramble</th><th class="num">Timer</th><th class="num">All events</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+/* ---------- a recorded workout's result ---------- */
+function renderTRec() {
+  const list = tAllWorkouts(), W = list.find(x => x.id === tRecId);
+  if (!W) { view = tBack === 'tathlete' ? 'tathlete' : 'records'; return render(); }
+  const onBoard = W.boardId && tAth(W.boardId);
+  const btns = `<button class="btn ghost" data-tact="trecBack">← ${tBack === 'tathlete' ? esc(W.name) : 'Records'}</button>
+    ${W.source === 'device' ? `<button class="btn" data-tact="tcsvRec">Download CSV</button>${onBoard ? '' : '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>'}` : ''}`;
+  tResultPage(W, btns, list);
+}
+function tForget() {
+  const W = tAllWorkouts().find(x => x.id === tRecId);
+  if (!W || W.source !== 'device') return;
+  confirmModal(`Remove this workout?`, `Removes ${esc(W.name)}'s ${tPlanLabel(W.plan)} from ${evDate(W)} from this device. Download its CSV first if you want to keep it.`, 'Remove', () => {
+    save(T_HIST, (load(T_HIST) || []).filter(h => h.id !== W.boardId));
+    view = tBack === 'tathlete' ? 'tathlete' : 'records'; render();
+  }, true);
+}
 
 /* ================= Router & events ================= */
 function render() {
@@ -2073,6 +2429,8 @@ function render() {
   else if (view === 'athlete') renderAthlete(athleteKey);
   else if (view === 'timer') renderTimer();
   else if (view === 'tresult') renderTResult();
+  else if (view === 'trec') renderTRec();
+  else if (view === 'tathlete') renderTAthlete(tAthKey);
   else renderEvent();
 }
 
@@ -2125,9 +2483,10 @@ $app.addEventListener('change', e => {
 });
 
 let resizeTimer;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult'].includes(view)) render(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view)) render(); }, 150); });
 window.addEventListener('beforeunload', e => { if ((ev.start && !ev.end) || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
 
+tSyncHistory();
 if ((ev.start && !ev.end) || tRunning().length) keepAwake();
 render();
 </script>

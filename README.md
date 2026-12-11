@@ -3,7 +3,7 @@
 A small platform of Hyrox training tools, run on one touchscreen or iPad. It's hosted on GitHub Pages at **`https://wonjjo.github.io/hyrox-training/`** and has no backend.
 
 - **Hyrox Scramble** (this document): a team event where 2–8 athletes share the blocks of one or more Hyrox, with one team clock.
-- **Hyrox Timer**: individual workouts, each with its own clock, for up to 6 athletes at once (see **Hyrox Timer** below). Doubles teams and full Timer records are the next steps; see `hyrox-platform-timer-spec.md` in the project.
+- **Hyrox Timer**: individual workouts, each with its own clock, for up to 6 athletes at once (see **Hyrox Timer** below). Timer workouts have their own Records category. Doubles teams are the next step; see `hyrox-platform-timer-spec.md` in the project.
 
 All tools share Home and Records.
 
@@ -111,10 +111,11 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 
 **Result** (per athlete):
 - Total time, average run pace per km, station time, **Hyrox volume** (with "at today's rate"), and **Projected full Hyrox**.
-- **Projected full Hyrox (from parts)** adds up today's run pace × 8 km, today's stations scaled to full volume, and typical times for stations not done today (shown dashed). The typical times will be replaced by the athlete's own averages once Timer Records exist.
-- A segment strip and a table: volume, split, per full volume (pace per km for runs) and clock time.
+- Under Total time: **PB** (with the old best) or "best before", when the athlete has finished this exact workout before.
+- **Projected full Hyrox (from parts)** adds up today's run pace × 8 km, today's stations scaled to full volume, and, for stations not done today, the athlete's **own average per full volume** from their other finished Timer workouts (dashed orange, "your avg ×n"). With no history for a station it uses a typical time (dashed gray). Scramble data isn't used here.
+- A segment strip and a table: volume, split, per full volume (pace per km for runs), **vs your best** and clock time. *vs your best* compares each segment with the athlete's best per full volume for that station in earlier Timer workouts (runs: pace per km at the same run distance). **PB** means faster by at least a second; within a second shows "= best"; "first" means no earlier one.
 
-**Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-4plus4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. These files can go in `records/` now; the Timer category in Records counts them, and full Timer leaderboards, PBs and trends are the next build step.
+**Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-4plus4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Timer** below). The app reads them back, including the workout and planned order.
 
 ## Results (event report)
 
@@ -135,7 +136,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 
 ## Records
 
-Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Timer · individual** or **Timer · doubles**. Categories are never mixed. The Timer categories are empty until the Timer is built. Open it from **••• → Records**, or from the **Records** button on the results page.
+Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Timer · individual** or **Timer · doubles**. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles is empty until it's built. Open it from **••• → Records**, or from the **Records** button on the results page.
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
@@ -160,7 +161,33 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 | **Stations** | For each block type: count, average, median and the top 3 fastest splits, plus an athletes × stations table of averages with the best in each column highlighted. |
 | **Trends** | Charts of solo-equivalent, time per Hyrox, utilization, and average run and station split (team and each athlete) by event, plus a table of each station's team average by event. |
 
-### Comparing events with different setups
+### Records → Timer · individual
+
+**Where Timer workouts come from:**
+- CSVs in `records/` (and files opened with **Open CSV files**).
+- **Finished workouts on this device.** When an athlete finishes on the board, the workout is kept on the iPad, tagged **Not uploaded**, so clearing the board or removing the athlete doesn't lose it. Undo after the last tap, or **Reset timer**, takes it back out. Once its CSV is in `records/`, the file is used instead (matched by athlete and start time). A device-only workout's result has **Download CSV** and **Remove from this device…**.
+- Unfinished workouts (from a CSV) are listed but left out of leaderboards and stats.
+
+**Tiles:** best projected full Hyrox, fastest run pace (a workout's average per km), total Hyrox volume and distance run.
+
+| Tab | What's in it |
+|---|---|
+| **Workouts** | Every workout, newest first: athlete, workout, time, run pace, station time, volume and projected full Hyrox. Chips filter by workout (Full Hyrox, Half Hyrox, 4 + 4, Custom…). Tap one for its full result. |
+| **Leaderboards** | Each athlete's best projected full Hyrox; run pace (average per km, 3+ runs); most work (Hyrox volume); and **best times by workout**, top 5 for each exact workout (same runs, distance, stations and %). |
+| **Athletes** | Workouts, volume, km run, average run pace, best projected and latest workout. Tap an athlete for their Timer profile. |
+| **Stations** | Per station, per full volume: count, average, the typical value used as a stand-in, and the top 3; plus an athletes × stations table of averages. |
+| **Trends** | Projected full Hyrox and run pace by day, one line per athlete. |
+
+**Timer athlete profile:** best projected, run pace, volume and station time; each station's average and best per full volume and rank; projected and run pace charts; **Same workout** (each exact workout with best, latest and latest vs best); **All events**; and every workout.
+
+### All events (athlete profiles)
+
+Both the Scramble and the Timer profile of an athlete show **All events** once they have finished both a Scramble event and a Timer workout (profiles link to each other):
+- A chart of run pace over time: Scramble 1 km run splits and Timer pace per km.
+- A table of each station **per full volume** for Scramble, Timer and both together. A Scramble station block is part of a full station (one ÷ its blocks per Hyrox, e.g. a 250 m SkiErg block is ¼), so its split is scaled up the same way as a Timer station at 25%.
+- Scramble splits come from a relay and Timer splits from a solo effort, and both include transitions, so they're shown side by side rather than ranked together.
+
+### Comparing Scramble events with different setups
 
 | Metric | How it's calculated | What it tells you |
 |---|---|---|
@@ -174,7 +201,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 
 For an **unfinished event**, these metrics are marked **Projected**. They're estimated from the blocks done so far, as a share of the Hyrox, for example "18 of 86 blocks (0.42 Hyrox)", and the time so far, treating every block as equal work. They become final when the last block is logged. The CSV row `metrics_basis` says whether the numbers are `final` or projected.
 
-### CSV columns
+### Scramble CSV columns
 `press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by `event_type,hyrox-scramble` and the event start, end and team time. Files without an `event_type` row, from before the platform, are read as Scramble. Then come the setup (athletes, Hyrox multiplier, division (`Open`, `Pro`, or `not recorded` for events from before divisions existed), total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
 
 ## Deploying to GitHub Pages
