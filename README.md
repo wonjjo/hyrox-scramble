@@ -108,6 +108,7 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 **Board:**
 - The 9 exercise rows, with one column per athlete (up to 6). With 1–3 athletes each column is a fixed third, and empty slots show **+ Add athlete**. With 4–6, the columns share the width and the text gets smaller.
 - **Column header:** name, x/y segments, the athlete's own clock (or a big **Start** button), the plan, a progress bar and **Next**. Tap the name for that athlete's menu: View result, Download CSV, Rename, **Reset timer** (once started: stops the clock and clears their taps, keeping them on the board with the same workout, ready to Start again), Remove from board.
+- **Home** (house button, top left next to the title) goes back to Home without stopping any clocks. The Hyrox Scramble event screen has the same button.
 - **Cells:** done/planned and the amount per segment. Exercises not in the workout are hatched. Finished exercises are outlined with ✓.
 - **NEXT** highlights the first segment in the athlete's planned order that isn't done. It's only a guide: any segment in the workout can be tapped at any time.
 - **Tapping a cell logs that segment.** It flashes the segment's split time. A split runs from the athlete's previous tap (or Start), so it includes the transition.
