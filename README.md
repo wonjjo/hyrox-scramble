@@ -88,9 +88,9 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 
 **Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot):
 - **Name**, with suggestions from names used before.
-- **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · 4 + 4 (4 × 1 km with SkiErg, Sled Push, Sled Pull, RowErg at 100%) · **Front 4** (4 × 1 km + SkiErg, Sled Push, Sled Pull, Burpee Broad Jump) · **Back 4** (4 × 1 km + RowErg, Farmers Carry, Sandbag Lunges, Wall Balls) · **Power 4** (4 × 1 km + Sled Push, Sled Pull, Sandbag Lunges, Wall Balls) · **Speed 4** (4 × 1 km + SkiErg, Burpee Broad Jump, RowErg, Farmers Carry), all stations at 100% · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
+- **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · **Front 4** (4 × 1 km + SkiErg, Sled Push, Sled Pull, Burpee Broad Jump) · **Back 4** (4 × 1 km + RowErg, Farmers Carry, Sandbag Lunges, Wall Balls) · **Power 4** (4 × 1 km + Sled Push, Sled Pull, Sandbag Lunges, Wall Balls) · **Speed 4** (4 × 1 km + SkiErg, Burpee Broad Jump, RowErg, Farmers Carry), all stations at 100% · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
 - **Runs:** 0–16, at 1 km, 800, 500, 400, 250 or 200 m.
-- **Stations:** each on or off. Tap a station's % to cycle 100 / 75 / 50 / 25%, or use **All 100% / 75% / 50% / 25%**. The actual amount is shown; full volume is SkiErg 1000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jump 80 m, RowErg 1000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, Wall Balls 100 reps.
+- **Stations:** each on or off, one per row. **− / +** sets how many times a station is in the workout (×1 to ×8), for example SkiErg ×2 and Wall Balls ×2 for a 4-station workout. In the planned order, repeats alternate (Ski, Wall, Ski, Wall); drag to change it. Each repeat is its own segment and tap, and the board cell shows 0/2. Tap a station's % to cycle 100 / 75 / 50 / 25%, or use **All 100% / 75% / 50% / 25%**. The actual amount is shown; full volume is SkiErg 1000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jump 80 m, RowErg 1000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, Wall Balls 100 reps.
 - **Order:**
   - **Planned order** starts as the standard Hyrox order, with extra runs or stations spread evenly (8 runs + 4 stations = R R S R R S…). Drag the chips to reorder, or use their ◀ ▶ arrows. Changing the number of runs or stations resets the order.
   - **Any order** has no planned order and no NEXT highlight.
@@ -124,6 +124,10 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 - A segment strip and a table: volume, split, per full volume (pace per km for runs), **vs your best** and clock time. *vs your best* compares each segment with the athlete's best per full volume for that station in earlier Timer workouts (runs: pace per km at the same run distance). **PB** means faster by at least a second; within a second shows "= best"; "first" means no earlier one.
 
 **Doubles CSV:** the same columns, with `event_type,hyrox-timer-doubles`, `team`, `partner_1`, `partner_2` and the doubles division (for example `doubles-mixed-open`) in place of `athlete`. File name example: `hyrox-doubles-2026-12-11-0630-JohnO-Alex-4plus4.csv`.
+
+The **4 + 4** preset (SkiErg, Sled Push, Sled Pull, RowErg) was retired; older 4 + 4 workouts keep that name in Records.
+
+**Repeated stations** count fully in Hyrox volume (two 100% SkiErgs = 200%). In the CSV a repeat is written as `SkiErg 100% x2` in `stations`. Custom workouts are compared in Records only with the same stations and repeats.
 
 **Timer CSV** (one file per athlete workout, for example `hyrox-timer-2026-12-11-0602-JohnO-4plus4.csv`): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Timer** below). The app reads them back, including the workout and planned order.
 
