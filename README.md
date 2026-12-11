@@ -1,6 +1,11 @@
-# Hyrox Scramble
+# Hyrox Training
 
-A single-page timing app for the Hyrox Scramble, run on one touchscreen or iPad that the whole team shares. It's hosted on GitHub Pages and has no backend.
+A small platform of Hyrox training tools, run on one touchscreen or iPad. It's hosted on GitHub Pages at **`https://wonjjo.github.io/hyrox-training/`** and has no backend.
+
+- **Hyrox Scramble** (this document): a team event where 2–8 athletes share the blocks of one or more Hyrox, with one team clock.
+- **Hyrox Timer** (coming next): individual and doubles workouts, each with its own clock. See `hyrox-platform-timer-spec.md` in the project.
+
+All tools share Home and Records.
 
 ## The event
 
@@ -30,11 +35,13 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 
 ## How the app works
 
-**Home** is the start page. It opens every time, except when an event is running; then the app goes straight back to the event screen.
-- **Next event:** the current setup (athletes, Hyrox, division, blocks) and the names entered so far. From here, go to the event screen or open Event setup & names.
-- **Event in progress:** shown instead if an event is running, with buttons to go back to it or edit names.
-- **Last event on this device:** after a finished event, with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
-- **Records:** a summary of finished events, the best solo-equivalent and the latest result, plus a button to open Records.
+**Home** ("Hyrox Training") is the start page and picks the tool. It opens every time, except when a Scramble event is running; then the app goes straight back to the event screen.
+- **Hyrox Scramble card:**
+  - Next event: the setup (athletes, Hyrox, division, blocks) and names entered so far, with **Open event screen** and **Setup & names**.
+  - While an event is running: **In progress**, with Back to the event and Edit names.
+  - After a finished event: **Last event** with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
+- **Hyrox Timer card:** coming next. The Open Timer button is disabled until the Timer is built.
+- **Records card:** counts for Scramble events, Timer workouts and doubles workouts, plus the best and latest Scramble result, and a button to open Records.
 - Home is also in the ••• menu, and it's the back button from Records and from a finished event's results.
 
 **Setup** (Home → Event setup & names, or ••• menu)
@@ -94,7 +101,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 
 ## Records
 
-Records collects finished events and compares them. Open it from **••• → Records**, or from the **Records** button on the results page.
+Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Timer · individual** or **Timer · doubles**. Categories are never mixed. The Timer categories are empty until the Timer is built. Open it from **••• → Records**, or from the **Records** button on the results page.
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
@@ -134,13 +141,13 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 For an **unfinished event**, these metrics are marked **Projected**. They're estimated from the blocks done so far, as a share of the Hyrox, for example "18 of 86 blocks (0.42 Hyrox)", and the time so far, treating every block as equal work. They become final when the last block is logged. The CSV row `metrics_basis` says whether the numbers are `final` or projected.
 
 ### CSV columns
-`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by the event start, end and team time. Then come the setup (athletes, Hyrox multiplier, division (`Open`, `Pro`, or `not recorded` for events from before divisions existed), total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
+`press, athlete, block, block_number, block_total, timestamp (UTC), elapsed, elapsed_seconds, split, split_seconds, raw_split, raw_split_seconds, logged_together`, followed by `event_type,hyrox-scramble` and the event start, end and team time. Files without an `event_type` row, from before the platform, are read as Scramble. Then come the setup (athletes, Hyrox multiplier, division (`Open`, `Pro`, or `not recorded` for events from before divisions existed), total blocks, blocks per type, athlete names) and the comparison metrics: hyrox_completed, time_per_hyrox, solo_equivalent_hyrox, hyrox_per_athlete, team_pace_per_block, avg_run_split_per_km, avg_station_split and utilization_pct. The file name includes the start time and setup, for example `hyrox-scramble-2026-12-08-0930-5ath-2.5x.csv`. The app can read CSVs from every earlier version.
 
 ## Deploying to GitHub Pages
 
-1. Create a repository (for example, `hyrox-scramble`) and add `index.html` and this README.
+1. Create a repository (this one is `hyrox-training`, renamed from `hyrox-scramble`) and add `index.html` and this README.
 2. In the repository, go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then select `main` and `/ (root)`.
-3. After a minute or so, the app is live at `https://<your-username>.github.io/hyrox-scramble/`.
+3. After a minute or so, the app is live at `https://<your-username>.github.io/<repo-name>/`. The app works out the repo name from its own address, so Records keeps working after a rename.
 4. On the iPad, open that URL in Safari and choose **Share → Add to Home Screen**. It then opens full screen, like an app.
 
 ## Notes
