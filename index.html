@@ -1794,6 +1794,7 @@ function tAthMenu(id) {
   const a = tAth(id), P = tProgress(a);
   modal(`<h2>${esc(a.name)}</h2><p>${a.team ? 'Doubles team · ' : ''}${tPlanLabel(a.plan)} · ${tPlanText(a.plan)} · ${tDivLabel(a.division) || ''}</p><div class="stack">
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
+      ${a.start ? '' : '<button class="btn ghost" data-x="edit">Edit workout</button>'}
       <button class="btn ghost" data-x="ren">Rename</button>
       ${a.start ? '<button class="btn ghost" data-x="rst" style="color:var(--danger)">Reset timer…</button>' : ''}
       <button class="btn ghost" data-x="rm" style="color:var(--danger)">Remove from board…</button>
@@ -1802,6 +1803,7 @@ function tAthMenu(id) {
     on('res', () => { tResultId = id; view = 'tresult'; render(); window.scrollTo(0, 0); });
     on('csv', () => tDownload(a));
     on('ren', () => tRename(a));
+    on('edit', () => tAddSheet(false, a));
     on('rst', () => tReset(id));
     on('rm', () => tRemove(id));
     on('close', () => {});
@@ -1846,14 +1848,20 @@ function tBoardMenu() {
 }
 
 /* ---------- Add athlete sheet ---------- */
-function tAddSheet(doubles = false) {
-  if (tb.athletes.length >= T_MAX) { toast(`The board holds ${T_MAX} athletes or teams. Clear a finished one first.`, true); return; }
+/** Add athlete / Add doubles team; with edit = a board athlete or team that hasn't started, the same sheet edits its setup. */
+function tAddSheet(doubles = false, edit = null) {
+  if (edit) doubles = !!edit.team;
+  if (!edit && tb.athletes.length >= T_MAX) { toast(`The board holds ${T_MAX} athletes or teams. Clear a finished one first.`, true); return; }
   const lastPlans = load(T_LAST) || {};
   const known = [...names.slice(0, 8).filter((n, i) => n !== `Athlete ${i + 1}`), ...Object.values(lastPlans).flatMap(l => l.team || [l.name]),
     ...(recs.status === 'ready' ? [...tStatsAll('timer').athletes.map(P => P.name), ...globalStats('scramble').athletes.map(P => P.name), ...tStatsAll('doubles').athletes.flatMap(P => P.team || [])] : [])]
     .filter((n, i, l) => l.findIndex(x => nameKey(x) === nameKey(n)) === i);
   const used = new Set(tb.athletes.map(a => a.color));
   const st = { name: '', name2: '', plan: tFreshPlan('full'), division: doubles ? 'doubles-mens-open' : 'mens-open', color: MEMBER_COLORS.find(c => !used.has(c)) || MEMBER_COLORS[0], customOrder: false };
+  if (edit) {
+    Object.assign(st, { name: edit.team ? edit.team[0] : edit.name, name2: edit.team ? edit.team[1] : '', plan: JSON.parse(JSON.stringify(edit.plan)), division: edit.division, color: edit.color });
+    st.customOrder = JSON.stringify(st.plan.seq.map(x => x.b)) !== JSON.stringify(tSpread(st.plan.runs, tPlanStations(st.plan)).map(x => x.b));
+  }
   const scrim = document.createElement('div');
   scrim.className = 'scrim';
   document.body.appendChild(scrim);
@@ -1872,7 +1880,7 @@ function tAddSheet(doubles = false) {
     const vol = tVolume(p), segs = tPlanTotal(p);
     const pcts = [...new Set(tPlanStations(p).map(k => p.st[k]))];
     scrim.innerHTML = `<div class="tsheet">
-      <h2>${doubles ? 'Add doubles team' : 'Add athlete'}</h2>
+      <h2>${edit ? `Edit workout · ${esc(edit.name)}` : doubles ? 'Add doubles team' : 'Add athlete'}</h2>
       <div class="trow2">
         <div>
           ${doubles ? `<div class="tpair"><div class="tfld"><span>Partner 1</span><input id="tName" maxlength="16" value="${esc(st.name)}" placeholder="Name" list="tNames" autocomplete="off" autocapitalize="words"></div>
@@ -1897,7 +1905,7 @@ function tAddSheet(doubles = false) {
               <button class="tpc" data-pc="${k}" ${on ? '' : 'disabled'}>${on ? p.st[k] + '%' : '—'}</button><span class="tam">${on ? tAmtText(k, p.st[k]) : 'off'}</span></div>`; }).join('')}</div></div>
           <div class="tsum"><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tPlanStations(p).length} station${tPlanStations(p).length === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work
             ${last && last.time ? `<br>Last time with this workout: <b>${fmt(last.time)}</b> (${new Date(last.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}</div>
-          <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs ? '' : 'disabled'}>Add</button></div>
+          <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs ? '' : 'disabled'}>${edit ? 'Save' : 'Add'}</button></div>
         </div>
       </div></div>`;
     // Redraw on a finished name only when it changes what's offered (the "Last workout" preset for a known name or pair)
@@ -1926,7 +1934,14 @@ function tAddSheet(doubles = false) {
       if (!n1 || (doubles && !n2)) { toast(doubles ? 'Enter both partners first' : 'Enter a name first', true); return; }
       if (doubles && nameKey(n1) === nameKey(n2)) { toast('The partners need different names', true); return; }
       const team = doubles ? [n1, n2] : null, name = doubles ? `${n1} & ${n2}` : n1;
-      if (tb.athletes.some(a => tCat(a) === (doubles ? 'doubles' : 'timer') && tKey(a) === (doubles ? pairKey(team) : nameKey(name)))) { toast(`${name} ${doubles ? 'are' : 'is'} already on the board`, true); return; }
+      if (tb.athletes.some(a => a !== edit && tCat(a) === (doubles ? 'doubles' : 'timer') && tKey(a) === (doubles ? pairKey(team) : nameKey(name)))) { toast(`${name} ${doubles ? 'are' : 'is'} already on the board`, true); return; }
+      if (edit) {
+        if (!tAth(edit.id)) { close(); return; }
+        if (edit.start) { toast(`${esc(edit.name)}'s clock has started, so the workout can't be changed`, true); close(); render(); return; }
+        Object.assign(edit, { name, division: st.division, plan: JSON.parse(JSON.stringify(p)) });
+        if (team) edit.team = team;
+        tSave(); close(); render(); return;
+      }
       const a = { id: 'a' + Date.now().toString(36), name, ...(team ? { team } : {}), color: st.color, division: st.division, plan: JSON.parse(JSON.stringify(p)), start: d.a === 'go' ? Date.now() : null, end: null };
       tb.athletes.push(a); tSave(); close(); tKeepAwake(); render(); return;
     }
