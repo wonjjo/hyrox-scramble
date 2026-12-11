@@ -95,7 +95,7 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
   - **Planned order** starts as the standard Hyrox order, with extra runs or stations spread evenly (8 runs + 4 stations = R R S R R S…). Drag the chips to reorder, or use their ◀ ▶ arrows. Changing the number of runs or stations resets the order.
   - **Any order** has no planned order and no NEXT highlight.
 - **Division:** Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
-- A summary shows the segments, distance, stations and **Hyrox volume**, plus the last time for this workout.
+- A summary shows the segments, distance, stations and **Hyrox volume**, plus **Last time with this workout** (and best, when done more than once). It's taken from this athlete's finished workouts with exactly the same setup, in `records/` or kept on this device, so removing a test run from Records (**Remove from this device…**) removes it here too.
 - **Add** puts the athlete on the board; their clock starts when you tap their **Start** button.
 
 **Add doubles team** (header **+ Doubles**, or **+ Add doubles team** in an empty slot), for pairs training together, for example for a Hyrox Doubles race:

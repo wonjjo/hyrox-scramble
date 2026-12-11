@@ -1925,7 +1925,13 @@ function tAddSheet(doubles = false, edit = null) {
               <span class="tcn" ${on ? '' : 'style="visibility:hidden"'}><button data-cn="${k}:-1" ${on && c > 1 ? '' : 'disabled'} aria-label="Fewer">−</button><b>×${on ? c : 0}</b><button data-cn="${k}:1" ${on && c < T_MAX_CNT ? '' : 'disabled'} aria-label="More">+</button></span>
               <span class="tam">${on ? `${c > 1 ? c + ' × ' : ''}${tAmtText(k, p.st[k])}` : 'off'}</span></div>`; }).join('')}</div></div>
           <div class="tsum"><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tStCount(p)} station${tStCount(p) === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work
-            ${last && last.time ? `<br>Last time with this workout: <b>${fmt(last.time)}</b> (${new Date(last.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})` : ''}</div>
+            ${(() => { // from real workouts (records/ + finished on this device) with exactly this setup, so a removed test run disappears too
+              const k = lastKey(); if (!k) return '';
+              const sig = tPlanSig(p), l = tAllWorkouts(doubles ? 'doubles' : 'timer').filter(W => tKey(W) === k && tM(W).finished && tM(W).sig === sig);
+              if (!l.length) return '';
+              const lw = l[l.length - 1], best = Math.min(...l.map(W => tM(W).total)), d = W => new Date(W.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+              return `<br>Last time with this workout: <b>${fmt(tM(lw).total)}</b> (${d(lw)})${l.length > 1 ? ` · best <b>${fmt(best)}</b> · done ${l.length}×` : ''}`;
+            })()}</div>
           <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs ? '' : 'disabled'}>${edit ? 'Save' : 'Add'}</button></div>
         </div>
       </div></div>`;
