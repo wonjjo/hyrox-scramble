@@ -114,6 +114,7 @@ Individual workouts on the same iPad. Each athlete has their own workout and the
 - **Tapping a cell logs that segment.** It flashes the segment's split time. A split runs from the athlete's previous tap (or Start), so it includes the transition.
 - **Undo / Redo** in the header work board-wide on the most recent tap, flashing −1 / +1 on that athlete's cell.
 - When an athlete's last segment is tapped, their clock stops, the column turns green, and a **View result** button appears. Others keep going.
+- **Download reminder:** a finished column shows **⬇ CSV not downloaded** (tap it to download) until its CSV has been downloaded, then **✓ CSV downloaded**. The app can't see where the file goes after that; **Not uploaded** in Records clears once the file is in `records/`. **Download all CSVs** shows how many are still to download, and **Clear finished** / **Remove from board** say whose CSV hasn't been downloaded. Nothing blocks you: the workouts stay in Records on this device either way.
 - **•••** menu: Home, Records, Download all CSVs, Clear finished athletes.
 - Everything is saved with every tap. A reload, or a trip to Home, never loses a clock. Home shows the live Timer clocks.
 
@@ -176,6 +177,8 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 | **Trends** | Charts of solo-equivalent, time per Hyrox, utilization, and average run and station split (team and each athlete) by event, plus a table of each station's team average by event. |
 
 ### Records → Timer · individual
+
+**Not uploaded:** Home's Timer and Doubles cards show **n not uploaded →**, which opens Records filtered to those workouts (the **Not uploaded** chip on the Workouts tab).
 
 **Where Timer workouts come from:**
 - CSVs in `records/` (and files opened with **Open CSV files**).

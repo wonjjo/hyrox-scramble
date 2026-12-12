@@ -240,6 +240,9 @@
   .tnx b { color: var(--text-primary); }
   .tstartbtn { background: var(--accent); color: #fff; border-radius: 10px; font-size: 22px; font-weight: 700; padding: 12px; margin-top: 2px; }
   .tstartbtn:active { background: var(--accent-press); }
+  .tdl { background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; padding: 3px 2px 0; text-align: left; }
+  .tdl.ok { color: var(--text-secondary); font-weight: 600; }
+  .tunsaved { display: block; margin-top: 4px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; padding: 0; text-align: left; }
   .tresbtn { background: rgba(10, 172, 35, 0.18); color: var(--good); border-radius: 8px; font-size: 13px; font-weight: 700; padding: 5px 8px; text-align: left; }
   .tlab { background: var(--surface-1); border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 21px; font-weight: 700; line-height: 1.05; min-width: 0; }
   .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: var(--c); color: #191919; position: relative; min-width: 0; text-align: left; }
@@ -857,9 +860,9 @@ function renderHome() {
     recCard = `<div class="kgrid">
         <div class="kn"><span>Scramble events</span><b>${G.fin.length}</b><i>${best ? `best solo-eq ${fmt(best.M.soloEq)}` : 'none finished yet'}</i></div>
         ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Timer workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}${un ? ` · ${un} not uploaded` : ''}</i></div>`; })()}
-        ${(() => { const T = tStatsAll('doubles');
-          return `<div class="kn"><span>Doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i></div>`; })()}
+          return `<div class="kn"><span>Timer workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
+        ${(() => { const T = tStatsAll('doubles'), un = T.list.filter(W => W.unsaved).length;
+          return `<div class="kn"><span>Doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="doubles">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
       </div>`;
   }
@@ -1797,7 +1800,7 @@ function tFlash(id, b, text) {
 }
 function tRemove(id) {
   const a = tAth(id);
-  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${a.end ? ' Their finished workout stays in Records on this device.' : tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
+  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${a.end ? ` Their finished workout stays in Records on this device.${a.dl ? '' : " <b>Its CSV hasn't been downloaded yet.</b>"}` : tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
     tb.athletes = tb.athletes.filter(x => x.id !== id); tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
     tSave(); tKeepAwake(); render();
   }, true);
@@ -1845,19 +1848,21 @@ function tRename(a) {
     root.querySelector('[data-x=ok]').onclick = () => { const v = root.querySelector('#tRenIn').value.trim(); if (v) { a.name = v; tSave(); render(); } close(); };
   });
 }
+const tNotDl = l => l.filter(a => a.end && !a.dl);
+const tNamesList = l => { const n = l.map(a => esc(a.name)); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
 function tBoardMenu() {
-  const fin = tb.athletes.filter(a => a.end);
+  const fin = tb.athletes.filter(a => a.end), nd = tNotDl(fin);
   modal(`<h2>Hyrox Timer</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p><div class="stack">
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Records</button>
-      <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs</button>
+      <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs${nd.length ? ` (${nd.length} not downloaded yet)` : ''}</button>
       <button class="btn ghost" data-x="clr" ${fin.length ? '' : 'disabled'}>Clear finished athletes (${fin.length})…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
     const on = (k, f) => { root.querySelector(`[data-x=${k}]`).onclick = () => { close(); f(); }; };
     on('home', () => { view = 'home'; render(); });
     on('records', () => { recCat = 'timer'; view = 'records'; render(); });
     on('all', () => tb.athletes.filter(a => tTaps(a).length).forEach((a, i) => setTimeout(() => tDownload(a), i * 400)));
-    on('clr', () => confirmModal('Clear finished athletes?', `Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Their results stay in Records on this device; add their CSVs to <code>records/</code> to keep them for good.`, 'Clear', () => {
+    on('clr', () => confirmModal('Clear finished athletes?', `${nd.length ? `<b>${tNamesList(nd)}${nd.length === 1 ? "'s CSV hasn't" : "'s CSVs haven't"} been downloaded.</b> ` : ''}Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Their results stay in Records on this device; add their CSVs to <code>records/</code> to keep them for good.`, 'Clear', () => {
       const ids = new Set(fin.map(a => a.id));
       tb.athletes = tb.athletes.filter(a => !ids.has(a.id)); tb.taps = tb.taps.filter(x => !ids.has(x.a)); tb.redo = tb.redo.filter(x => !ids.has(x.a));
       tSave(); render();
@@ -2014,7 +2019,7 @@ function renderTimer() {
       ${!a.start ? `<button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>`
         : `<div class="tclk" data-id="${a.id}">${fmt((a.end || Date.now()) - a.start)}</div><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>
            <div class="bar"><i style="width:${(P.count / P.total) * 100}%;background:${a.color}"></i></div>
-           ${a.end ? `<button class="tresbtn" data-tact="result" data-id="${a.id}">✓ Finished · View result</button>` : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
+           ${a.end ? `<button class="tresbtn" data-tact="result" data-id="${a.id}">✓ Finished · View result</button><button class="tdl ${a.dl ? 'ok' : ''}" data-tact="csv" data-id="${a.id}" title="${a.dl ? 'Download again' : 'Download the CSV, then add it to records/'}">${a.dl ? '✓ CSV downloaded' : '⬇ CSV not downloaded'}</button>` : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
     </div>`;
   });
   for (let k = n; k < slots; k++) h += `<div class="tph" style="grid-column:${k + 2};grid-row:1 / span 10"><button data-tact="add">+ Add athlete</button><button data-tact="addd" class="sm">+ Add doubles team</button></div>`;
@@ -2134,6 +2139,13 @@ function tDownload(a) {
   el.download = `hyrox-${a.team ? 'doubles' : 'timer'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
   document.body.appendChild(el); el.click(); el.remove();
   setTimeout(() => URL.revokeObjectURL(el.href), 2000);
+  // Reminder state: a finished workout whose CSV has been downloaded (the app can't see where the file goes after that)
+  if (a.end) {
+    const bid = a.boardId || a.id, ba = tAth(bid);
+    if (ba && ba.end) { ba.dl = Date.now(); tSave(); } // tSave copies it to the device history
+    else { const h = load(T_HIST) || [], e = h.find(x => x.id === bid); if (e) { e.dl = Date.now(); save(T_HIST, h); } }
+    if (['timer', 'trec'].includes(view)) setTimeout(render, 0);
+  }
   // Remember this athlete's workout for "Last workout" next time
   const lp = load(T_LAST) || {};
   lp[tKey(a)] = { name: a.name, team: a.team || null, plan: a.plan, division: a.division, time: a.end ? a.end - a.start : null, date: a.start };
@@ -2166,6 +2178,7 @@ $app.addEventListener('click', e => {
     case 'openTimer': view = 'timer'; render(); window.scrollTo(0, 0); break;
     case 'trtab': tRecTab = b.dataset.tab; render(); break;
     case 'tfilter': tRecFilter = b.dataset.f; render(); break;
+    case 'unsaved': recCat = b.dataset.cat; tRecTab = 'workouts'; tRecFilter = 'unsaved'; view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'openTRec': tRecId = id; tBack = b.dataset.from || 'records'; view = 'trec'; render(); window.scrollTo(0, 0); break;
     case 'openTAth': if (b.dataset.cat) recCat = b.dataset.cat; tAthKey = b.dataset.k; view = 'tathlete'; render(); window.scrollTo(0, 0); break;
     case 'trecBack': view = tBack === 'tathlete' ? 'tathlete' : 'records'; render(); window.scrollTo(0, 0); break;
@@ -2189,7 +2202,7 @@ function tSyncHistory() {
   tb.athletes.forEach(a => {
     const i = h.findIndex(x => x.id === a.id);
     if (a.end) {
-      const rec = { id: a.id, name: a.name, ...(a.team ? { team: a.team } : {}), color: a.color, division: a.division, plan: a.plan, start: a.start, end: a.end, taps: tTaps(a).map(x => ({ t: x.t, b: x.b })) };
+      const rec = { id: a.id, name: a.name, ...(a.team ? { team: a.team } : {}), ...(a.dl ? { dl: a.dl } : {}), color: a.color, division: a.division, plan: a.plan, start: a.start, end: a.end, taps: tTaps(a).map(x => ({ t: x.t, b: x.b })) };
       if (i < 0) { h.push(rec); ch = true; } else if (JSON.stringify(h[i]) !== JSON.stringify(rec)) { h[i] = rec; ch = true; }
     } else if (i >= 0) { h.splice(i, 1); ch = true; } // undone or reset: no longer a finished workout
   });
@@ -2335,8 +2348,9 @@ function tRecordsBody(T) {
 }
 function tRecWorkouts(T) {
   const labels = [...new Set(T.list.map(W => tPlanLabel(W.plan)))];
-  if (tRecFilter !== 'all' && !labels.includes(tRecFilter)) tRecFilter = 'all';
-  const shown = T.list.filter(W => tRecFilter === 'all' || tPlanLabel(W.plan) === tRecFilter).reverse();
+  const nUn = T.list.filter(W => W.unsaved).length;
+  if (tRecFilter !== 'all' && !labels.includes(tRecFilter) && !(tRecFilter === 'unsaved' && nUn)) tRecFilter = 'all';
+  const shown = T.list.filter(W => tRecFilter === 'all' || (tRecFilter === 'unsaved' ? W.unsaved : tPlanLabel(W.plan) === tRecFilter)).reverse();
   const rows = shown.map(W => {
     const M = tM(W), P = T.who(W);
     return `<tr class="click" data-tact="openTRec" data-id="${esc(W.id)}"><td>${tWDate(W)}</td><td>${tWho(P)}</td>
@@ -2345,7 +2359,7 @@ function tRecWorkouts(T) {
       <td class="num">${fmtNum(M.vol)}</td><td class="num">${M.proj ? fmt(M.proj.total) : '–'}</td><td>${tBadges(W)}</td></tr>`;
   }).join('');
   return `<section class="card"><h2>Workouts</h2><p class="hint">Newest first. Tap a workout for its full result. <b>Not uploaded</b> workouts were finished on this device; download their CSV (from the result) and add it to <code>records/</code> to keep it for good.</p>
-    ${labels.length > 1 ? `<div class="cats">${['all', ...labels].map(l => `<button class="cat ${tRecFilter === l ? 'on' : ''}" data-tact="tfilter" data-f="${esc(l)}">${l === 'all' ? 'All' : esc(l)}</button>`).join('')}</div>` : ''}
+    ${labels.length > 1 || nUn ? `<div class="cats">${['all', ...(nUn ? ['unsaved'] : []), ...(labels.length > 1 ? labels : [])].map(l => `<button class="cat ${tRecFilter === l ? 'on' : ''}" data-tact="tfilter" data-f="${esc(l)}">${l === 'all' ? 'All' : l === 'unsaved' ? `Not uploaded (${nUn})` : esc(l)}</button>`).join('')}</div>` : ''}
     <div class="tablewrap"><table><thead><tr><th>Date</th><th>${T.noun[1]}</th><th>Workout</th><th class="num">Time</th><th class="num">Run pace</th><th class="num">Stations</th><th class="num">Volume</th><th class="num">Projected</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function tRecLeaders(T) {
