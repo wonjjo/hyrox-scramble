@@ -162,6 +162,15 @@
   .setup.wide { max-width: 1080px; }
   .dealrow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
   .dealbtns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .bdwdet { margin-top: 18px; background: var(--surface-1); border-radius: 12px; }
+  .bdwdet summary { cursor: pointer; padding: 14px 16px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; list-style: none; }
+  .bdwdet summary::-webkit-details-marker { display: none; }
+  .bdwdet summary::before { content: '▸'; color: var(--text-secondary); font-size: 14px; transition: transform 0.15s; }
+  .bdwdet[open] summary::before { transform: rotate(90deg); }
+  .bdwbody { padding: 0 16px 14px; }
+  table.bdw th { text-align: left; font-size: 12px; color: var(--text-secondary); font-weight: 600; padding: 4px 6px; }
+  table.bdw th.num { text-align: right; }
+  .adjt { color: var(--accent); font-weight: 700; }
   .modal.wide { width: min(900px, 100%); max-height: 90vh; overflow: auto; }
   table.peek td, table.peek th { padding: 6px 7px; }
   .peekorder { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
@@ -1222,6 +1231,15 @@ function renderBdSetup(d, locked) {
   const c = bdCounts(d.hyrox), T = BD_PTS_PER_HYROX * d.hyrox;
   const loads = draft.bdDeal.decks.map(dk => bdLoad(dk, pts));
   const src = def.src === 'records' ? `from all records (${def.events} event${def.events === 1 ? '' : 's'})` : def.src === 'cache' ? 'from records (saved on this device)' : 'starting values';
+  // Time context: the default median (or estimate) for each block, and the time the current points imply
+  const hasTimes = def.src !== 'start', defPts = bdPoints(def.rel, d.hyrox);
+  const timeCell = k => {
+    if (!hasTimes) return '<span class="sub2">starting value</span>';
+    const base = def.rel[k], measured = def.med && def.med[k], adj = (base * pts[k]) / defPts[k];
+    const changed = Math.abs(adj - base) >= 500;
+    return `<span class="sub2">${measured ? 'median' : 'est.'} ${fmt(base)}</span>${changed ? ` <span class="adjt">→ ${fmt(adj)}</span>` : ''}`;
+  };
+  const custom = !!draft.bdRel;
   return `<div class="bdsetup">
     <h2>Blind Draw</h2>
     <div class="bdcol">
@@ -1229,22 +1247,26 @@ function renderBdSetup(d, locked) {
         <label class="sel"><span>Passes per athlete</span><select data-cfg="bdPasses" ${locked ? 'disabled' : ''}>
           ${BD_PASS_OPTS.map(([v, l]) => `<option value="${v}" ${draft.bdPasses === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p class="note">A pass puts the block back into the athlete's own hidden list at a random later spot and draws the next one.</p>
-        <div class="lab" style="margin-top:16px">Deal check · points per athlete</div>
+      </div>
+      <div>
+        <div class="lab">Deal check · points per athlete</div>
         <div class="bal ${stale ? 'stale' : ''}">${loads.map((v, i) => `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b>${v.toFixed(1)}</b>points</div>`).join('')}</div>
         <div class="dealrow">${locked ? '<p class="note">The event is running with this deal.</p>'
           : stale ? `<p class="note warnnote"><b>Points changed, so the totals above are uneven.</b> Re-deal to balance them before saving.</p><button class="btn" data-act="bdRedeal">↻ Re-deal</button>`
           : '<p class="note">This is the deal that will be used. The lists stay hidden; only the totals are shown. Changing athletes or Hyrox deals again automatically; after changing points, tap Re-deal.</p><div class="dealbtns"><button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button><button class="btn ghost" data-act="bdPeek">View the deal…</button></div>'}</div>
       </div>
-      <div>
-        <div class="lab">Work points per block · ${src}</div>
-        <table class="bdw"><tbody>${BLOCKS.map(b => `<tr><td><span class="dot" style="background:${BLOCK_COLORS[b.key]}"></span>${b.name} <span class="sub2">${b.unit}</span></td>
-          <td class="num sub2">${def.med && def.med[b.key] ? `median ${fmt(def.med[b.key])}` : 'starting value'}</td>
+    </div>
+    <details class="bdwdet" id="bdwdet" ${draft.bdOpen ? 'open' : ''}>
+      <summary><span class="lab" style="margin:0">Work points per block</span><span class="sub2">${custom ? '<b class="adjt">adjusted</b> · ' : ''}${src} · ${T} points total</span></summary>
+      <div class="bdwbody">
+        <table class="bdw"><thead><tr><th>Block</th><th class="num">Time</th><th class="num">Points</th><th class="num">Total</th></tr></thead><tbody>${BLOCKS.map(b => `<tr><td><span class="dot" style="background:${BLOCK_COLORS[b.key]}"></span>${b.name} <span class="sub2">${b.unit}</span></td>
+          <td class="num">${timeCell(b.key)}</td>
           <td class="num"><span class="step"><button data-act="bdW" data-k="${b.key}" data-d="-1" ${locked ? 'disabled' : ''}>−</button><b>${pts[b.key].toFixed(1)}</b><button data-act="bdW" data-k="${b.key}" data-d="1" ${locked ? 'disabled' : ''}>+</button></span></td>
           <td class="num sub2">×${c[b.key]} = ${(pts[b.key] * c[b.key]).toFixed(1)}</td></tr>`).join('')}
           <tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${T} · ${fmtNum(T / d.athletes, 1)} each</b></td></tr></tbody></table>
-        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses its starting value. Changing one block rescales the others to keep the total; then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
+        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses an estimate from its starting value (est.). After − / +, <span class="adjt">→ time</span> is the time those points stand for, on the same scale as the medians; changing one block rescales the others to keep the total. Then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
       </div>
-    </div></div>`;
+    </details></div>`;
 }
 
 /** The hidden lists, for the organizer: block counts per athlete, then each list in draw order. Asks first. */
@@ -3123,6 +3145,8 @@ $app.addEventListener('click', e => {
   }
 });
 
+// Remember whether the Blind Draw points section is open, since setup redraws on every − / + tap
+$app.addEventListener('toggle', e => { if (e.target.id === 'bdwdet' && draft) draft.bdOpen = e.target.open; }, true);
 $app.addEventListener('change', e => {
   if (e.target.matches('input[data-files]')) { openLocalFiles([...e.target.files]); return; }
   const sel = e.target.closest('select[data-cfg]');
