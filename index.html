@@ -161,6 +161,11 @@
   .bal b { display: block; color: var(--text-primary); font-size: 20px; margin-top: 2px; }
   .setup.wide { max-width: 1080px; }
   .dealrow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .dealbtns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal.wide { width: min(900px, 100%); max-height: 90vh; overflow: auto; }
+  table.peek td, table.peek th { padding: 6px 7px; }
+  .peekorder { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .peekorder b { display: block; font-size: 14px; margin-bottom: 4px; }
   .note.warnnote { border-left-color: #f6c25b; color: var(--text-primary); }
   .bal.stale b { color: #f6c25b; }
   .bdsetup .sel { display: inline-flex; flex-direction: column; margin-bottom: 4px; }
@@ -1228,7 +1233,7 @@ function renderBdSetup(d, locked) {
         <div class="bal ${stale ? 'stale' : ''}">${loads.map((v, i) => `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b>${v.toFixed(1)}</b>points</div>`).join('')}</div>
         <div class="dealrow">${locked ? '<p class="note">The event is running with this deal.</p>'
           : stale ? `<p class="note warnnote"><b>Points changed, so the totals above are uneven.</b> Re-deal to balance them before saving.</p><button class="btn" data-act="bdRedeal">↻ Re-deal</button>`
-          : '<p class="note">This is the deal that will be used. The lists stay hidden; only the totals are shown. Changing athletes or Hyrox deals again automatically; after changing points, tap Re-deal.</p><button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button>'}</div>
+          : '<p class="note">This is the deal that will be used. The lists stay hidden; only the totals are shown. Changing athletes or Hyrox deals again automatically; after changing points, tap Re-deal.</p><div class="dealbtns"><button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button><button class="btn ghost" data-act="bdPeek">View the deal…</button></div>'}</div>
       </div>
       <div>
         <div class="lab">Work points per block · ${src}</div>
@@ -1240,6 +1245,24 @@ function renderBdSetup(d, locked) {
         <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses its starting value. Changing one block rescales the others to keep the total; then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
       </div>
     </div></div>`;
+}
+
+/** The hidden lists, for the organizer: block counts per athlete, then each list in draw order. Asks first. */
+function bdPeek() {
+  captureDraftNames();
+  const d = { athletes: draft.athletes, hyrox: draft.hyrox }, { pts } = bdDraftState(d), decks = draft.bdDeal.decks;
+  const nm = i => esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`);
+  const show = () => modal(`<h2>The deal</h2><p class="sub2" style="margin:-4px 0 12px">Block counts per athlete, then each hidden list in the order it will be drawn. Points: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${pts[b.key].toFixed(1)}`).join(' · ')}.</p>
+    <div class="tablewrap"><table class="peek"><thead><tr><th>Athlete</th>${BLOCKS.map(b => `<th class="num">${BD_SHORT[b.key]}</th>`).join('')}<th class="num">Blocks</th><th class="num">Points</th></tr></thead><tbody>
+      ${decks.map((dk, i) => `<tr><td><span class="who"><i style="background:${MEMBER_COLORS[i]}"></i>${nm(i)}</span></td>${BLOCKS.map(b => { const c = dk.filter(k => k === b.key).length; return `<td class="num${c ? '' : ' muted'}">${c || '–'}</td>`; }).join('')}<td class="num">${dk.length}</td><td class="num"><b>${bdLoad(dk, pts).toFixed(1)}</b></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="peekorder">${decks.map((dk, i) => `<div><b>${nm(i)}</b><div class="bdseq">${dk.map(k => `<span style="background:${BLOCK_COLORS[k]}">${BD_SHORT[k]}</span>`).join('')}</div></div>`).join('')}</div>
+    <div class="btns"><button class="btn" data-x="c">Close</button></div>`, (root, close) => {
+    const mEl = root.classList && root.classList.contains('modal') ? root : root.querySelector('.modal') || root.closest('.modal');
+    if (mEl) mEl.classList.add('wide');
+    root.querySelector('[data-x=c]').onclick = close;
+  });
+  confirmModal('View the deal?', 'This shows every athlete\'s hidden list, which spoils the surprise for anyone who sees it. Re-deal afterwards if someone saw their list.', 'Show the deal', show);
 }
 
 /* ---------- live event ---------- */
@@ -3093,6 +3116,7 @@ $app.addEventListener('click', e => {
     case 'bdW': { captureDraftNames(); const d0 = { athletes: draft.athletes, hyrox: draft.hyrox }; draft.bdRel = bdAdjust(draft.bdRel || bdDefaults().rel, d0.hyrox, b.dataset.k, +b.dataset.d); renderSetup(); break; }
     case 'bdReset': captureDraftNames(); draft.bdRel = null; renderSetup(); break;
     case 'bdRedeal': captureDraftNames(); draft.bdDeal = null; renderSetup(); break;
+    case 'bdPeek': bdPeek(); break;
     case 'bdDone': bdDone(+b.dataset.m); break;
     case 'bdPass': bdPass(+b.dataset.m); break;
     case 'bdClaim': bdClaim(+b.dataset.m, +b.dataset.f); break;
