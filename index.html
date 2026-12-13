@@ -139,6 +139,126 @@
   .field input:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .setup .btns { display: flex; gap: 10px; margin-top: 22px; }
   .setup h2 { font-size: 20px; margin: 26px 0 12px; }
+  .modeseg { display: flex; gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 4px; margin: 4px 0 14px; max-width: 560px; }
+  .modeseg button { flex: 1; border-radius: 9px; background: transparent; color: var(--text-secondary); font-size: 17px; font-weight: 700; padding: 10px 12px; }
+  .modeseg button small { display: block; font-size: 12px; font-weight: 500; opacity: 0.85; margin-top: 2px; }
+  .modeseg button.on { background: var(--accent); color: #fff; }
+  .modeseg button:disabled.on { opacity: 1; }
+  .namegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 12px; }
+  .namegrid .field { min-width: 0; }
+  .namegrid .field input { min-width: 0; width: 100%; }
+  .bdsetup { margin-top: 8px; }
+  .bdcol { display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; }
+  @media (max-width: 900px) { .bdcol { grid-template-columns: 1fr; } }
+  .bdsetup .lab { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 7px; }
+  .chips2 { display: flex; gap: 7px; flex-wrap: wrap; }
+  .chip2 { background: var(--surface-2); color: var(--text-secondary); border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 600; }
+  .chip2.on { background: rgba(217, 119, 87, 0.16); color: var(--text-primary); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .bal { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .bal div { background: var(--surface-2); border-radius: 10px; padding: 9px 11px; font-size: 12px; color: var(--text-secondary); }
+  .bal span { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bal span i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .bal b { display: block; color: var(--text-primary); font-size: 20px; margin-top: 2px; }
+  .setup.wide { max-width: 1080px; }
+  .dealrow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  table.bdw { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.bdw td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  table.bdw td.num { text-align: right; white-space: nowrap; }
+  table.bdw .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .step { display: inline-flex; align-items: center; gap: 3px; }
+  .step b { min-width: 40px; text-align: center; font-size: 15px; }
+  .step button { width: 30px; height: 30px; border-radius: 7px; background: var(--surface-3); color: var(--text-primary); font-size: 17px; font-weight: 700; }
+  .step button:disabled { opacity: 0.35; }
+  .linkish { background: transparent; color: var(--accent); font-weight: 700; padding: 0; font-size: inherit; }
+  /* Blind Draw board */
+  .bdboard { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 12px 16px 14px; gap: 10px; }
+  .bdtop { display: flex; align-items: center; gap: 14px; }
+  .bdtop .ttl { font-size: 22px; font-weight: 700; line-height: 1.15; }
+  .bdtop .ttl small { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  .bdtop .clock { margin-left: auto; font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bdtop .clock.final { color: var(--good); }
+  .bdtop .start { margin-left: auto; }
+  .bdtop .tprog { width: 190px; font-size: 13px; }
+  .bdtop .tprog b { color: var(--text-primary); font-size: 16px; }
+  .bdtop .bar { height: 8px; border-radius: 5px; background: var(--surface-3); overflow: hidden; margin-top: 6px; }
+  .bdtop .bar i { display: block; height: 100%; background: var(--accent); }
+  .bdtop .actions { display: flex; gap: 10px; margin-left: 8px; }
+  .bdwrap { flex: 1; min-height: 0; display: flex; gap: 12px; }
+  .bdst { width: 150px; flex: none; background: var(--surface-1); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; }
+  .bdst.slim { width: 112px; }
+  .bdst h4 { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+  .bdst .st { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; border-bottom: 1px solid var(--border); min-height: 0; }
+  .bdst .st:last-child { border-bottom: 0; }
+  .bdst .r { display: flex; align-items: baseline; gap: 6px; }
+  .bdst .nm { font-size: 16px; font-weight: 800; }
+  .bdst .nm i { color: var(--good); font-style: normal; }
+  .bdst .ct { margin-left: auto; font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .bdst .ct b { color: var(--text-primary); font-size: 17px; }
+  .bdst .bb { height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+  .bdst .bb i { display: block; height: 100%; }
+  .bdst .busy, .bdst .free { display: block; font-size: 11px; line-height: 1.25; }
+  .bdst .busy { font-weight: 700; color: #f6c25b; }
+  .bdst .free { color: var(--text-muted); }
+  .bdchips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bdchips span { background: var(--surface-1); border-radius: 999px; padding: 5px 10px; font-size: 13px; color: var(--text-secondary); box-shadow: inset 3px 0 0 var(--sc); }
+  .bdchips span b { color: var(--text-primary); }
+  .bdchips span.full { color: var(--good); }
+  .bdcards { flex: 1; min-width: 0; display: grid; gap: 12px; grid-auto-rows: minmax(0, 1fr); }
+  .bdcard { background: var(--surface-1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; border-top: 5px solid var(--col); position: relative; min-height: 0; overflow: hidden; }
+  .bdcard .ch { display: flex; align-items: center; gap: 10px; }
+  .bdcard .ch .nm { font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bdcard .ch .meta { margin-left: auto; text-align: right; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+  .bdcard .ch .meta b { color: var(--text-primary); }
+  .bdcard .mini { height: 6px; border-radius: 4px; background: var(--surface-3); overflow: hidden; margin: 7px 0 10px; flex: none; }
+  .bdcard .mini i { display: block; height: 100%; }
+  .bdcard .panel { flex: 1; min-height: 0; border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; gap: 16px; position: relative; }
+  .bdcard .sw { width: 12px; align-self: stretch; border-radius: 6px; flex: none; }
+  .bdcard .bdpb { min-width: 0; }
+  .bdcard .bdpb .k { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+  .bdcard .bdpb .b { font-size: 38px; font-weight: 850; line-height: 1.02; }
+  .bdcard .bdpb .a { font-size: 19px; font-weight: 700; color: var(--text-secondary); margin-top: 3px; }
+  .bdcard .pill { position: absolute; right: 12px; top: 10px; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 10px; background: rgba(0, 0, 0, 0.25); color: var(--text-secondary); white-space: nowrap; }
+  .bdcard .pill.busyp { background: #191919; color: #f6c25b; }
+  .bdcard .bbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; flex: none; }
+  .bdcard .bbtns button { height: 64px; border-radius: 12px; font-size: 21px; font-weight: 800; }
+  .bdcard .pass { background: var(--surface-2); color: var(--text-primary); }
+  .bdcard .pass.hint { background: rgba(246, 194, 91, 0.16); color: #f6c25b; box-shadow: inset 0 0 0 2px #f6c25b; }
+  .bdcard .pass:disabled { color: var(--text-muted); opacity: 1; }
+  .bdcard .done { background: var(--good); color: #fff; }
+  .bdcard .done:active, .bdcard .pass:active { transform: scale(0.98); }
+  .bdcard .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); flex: none; }
+  .bdcard .foot .last { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bdcard .foot b { color: var(--text-primary); }
+  .bdcard .stack { display: inline-flex; }
+  .bdcard .stack i { width: 13px; height: 20px; border-radius: 3px; margin-right: -5px; background: repeating-linear-gradient(45deg, #3d3d3a 0 4px, #34332f 4px 8px); border: 1.5px solid #55534d; }
+  .bdcard .stack i:last-child { margin-right: 4px; }
+  .bdwait { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; background: var(--surface-2); border-radius: 14px; font-size: 18px; }
+  .bdcard.fin { border-top-color: var(--good); }
+  .bdfin { flex: 1; min-height: 0; background: rgba(10, 172, 35, 0.1); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+  .bdfin .fh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .bdfin .big { font-size: 26px; font-weight: 850; color: var(--good); white-space: nowrap; }
+  .bdfin .claims { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+  .bdfin .claim { border-radius: 10px; background: var(--surface-2); color: var(--text-primary); font-size: 15px; font-weight: 700; padding: 8px 10px; text-align: left; }
+  .bdfin .claim .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+  .bdfin .claim small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-top: 1px; }
+  .bdflash { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); background: rgba(10, 10, 10, 0.86); color: #fff; font-size: 24px; font-weight: 800; border-radius: 14px; padding: 12px 20px; opacity: 0; pointer-events: none; white-space: nowrap; }
+  .bdflash.show { animation: bdfl 1.6s ease-out; }
+  @keyframes bdfl { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  .bdboard.dense .bdpb .b { font-size: 28px; }
+  .bdboard.dense .bdpb .a { font-size: 16px; }
+  .bdboard.dense .ch .nm { font-size: 19px; }
+  .bdboard.dense .bbtns button { height: 54px; font-size: 18px; }
+  .bdboard.dense .panel { padding-top: 34px; gap: 12px; }
+  .bdboard.dense .bdpb .b { font-size: 25px; }
+  .bdboard.dense .pill { right: 10px; top: 8px; font-size: 11px; }
+  .bdboard.dense .bbtns button { font-size: 16px; }
+  .bdboard.port .bdtop { flex-wrap: wrap; }
+  .bdboard.port .homebtn span { display: none; }
+  .bdboard.port .bdtop .ttl { font-size: 18px; }
+  .bdboard.port .bdtop .clock { font-size: 40px; }
+  .bdboard.port .bdpb .b { font-size: 30px; }
+  .bdseq { display: flex; flex-wrap: wrap; gap: 3px; }
+  .bdseq span { font-size: 11px; font-weight: 800; color: #191919; border-radius: 4px; padding: 2px 5px; }
   .cfg { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
   .sel { display: flex; flex-direction: column; gap: 6px; }
   .sel span { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
@@ -507,8 +627,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= Actions ================= */
 function startEvent() {
-  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division } };
+  const mode = settings.mode === 'blind' ? 'blind' : 'classic';
+  ev = { start: Date.now(), end: null, log: [], redo: [], cfg: { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, mode } };
   applyConfig();
+  if (mode === 'blind') ev.bd = bdStartState(ev.start);
   save(KEY_EVENT, ev);
   keepAwake();
   render();
@@ -580,7 +702,7 @@ function resetEvent() {
 }
 
 function openMenu() {
-  modal(`<h2>Menu</h2><p>Hyrox Scramble · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
+  modal(`<h2>Menu</h2><p>Hyrox Scramble${isBlind() ? ' · Blind Draw' : ''} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Records</button>
@@ -606,8 +728,10 @@ function openMenu() {
  *   { id, source, file?, start, end, log: [{t, m, b}], N, H, TOTAL, totals: {key: n}, names: [..N] }
  */
 function currentData() {
+  const blind = ev.cfg && ev.cfg.mode === 'blind' && ev.bd;
   return { id: 'current', source: 'current', start: ev.start, end: ev.end, log: ev.log, N, H: HYROX, TOTAL, division: DIVISION,
-    totals: Object.fromEntries(BLOCKS.map(b => [b.key, b.total])), names: ATH().map(i => names[i]) };
+    totals: Object.fromEntries(BLOCKS.map(b => [b.key, b.total])), names: ATH().map(i => names[i]), eventType: blind ? 'blind' : 'scramble',
+    ...(blind ? { bd: { pts: ev.bd.pts, passes: ev.bd.passes, dealt: ev.bd.dealt, acts: ev.bd.acts } } : {}) };
 }
 
 /**
@@ -717,6 +841,13 @@ function csvFor(D) {
   rows.push(['total_blocks', D.TOTAL]);
   rows.push(['blocks_per_type', BLOCKS.map(b => `${b.name} ${D.totals[b.key]}`).join('; ')]);
   rows.push(['athlete_names', D.names.join('; ')]);
+  if (D.bd) {
+    rows.push(['mode', 'blind-draw']);
+    rows.push(['bd_passes', D.bd.passes === 'unl' ? 'unlimited' : D.bd.passes]);
+    rows.push(['bd_points', BLOCKS.map(b => `${b.name} ${D.bd.pts[b.key].toFixed(3)}`).join('; ')]);
+    (D.bd.dealt || []).forEach((dk, m) => rows.push(['bd_dealt', D.names[m], dk.map(k => BLOCK[k].name).join('; ')]));
+    (D.bd.acts || []).forEach(a => rows.push(['bd_action', new Date(a.t).toISOString(), D.names[a.m], a.type, BLOCK[a.b].name, a.from != null ? D.names[a.from] : '']));
+  }
   if (statusOf(D) !== 'official') { rows.push(['status', statusOf(D)]); if (D.note) rows.push(['status_note', D.note]); }
   if (E.length) {
     const M = metricsFor(D, E);
@@ -741,7 +872,7 @@ function downloadCSV() {
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `hyrox-scramble-${stamp}-${D.N}ath-${D.H}x.csv`;
+  a.download = `hyrox-scramble-${stamp}-${D.N}ath-${D.H}x${D.bd ? '-blind' : ''}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -770,7 +901,11 @@ function parseRecord(text, file) {
   const logRows = [], kv = {};
   let i = 1;
   for (; i < rows.length; i++) { const r = rows[i]; if (r.every(x => x.trim() === '')) { i++; break; } logRows.push(r); }
-  for (; i < rows.length; i++) { const r = rows[i]; if (r[0] && r[0].trim()) kv[r[0].trim()] = r.slice(1); }
+  const bdDealtRows = [], bdActRows = [];
+  for (; i < rows.length; i++) {
+    const r = rows[i], k0 = (r[0] || '').trim();
+    if (k0 === 'bd_dealt') bdDealtRows.push(r.slice(1)); else if (k0 === 'bd_action') bdActRows.push(r.slice(1)); else if (k0) kv[k0] = r.slice(1);
+  }
   if (['hyrox-timer', 'hyrox-timer-doubles'].includes(((kv.event_type || [])[0] || '').trim().toLowerCase())) return parseTimerRecord(logRows, head, kv, file);
   const start = Date.parse((kv.event_start || [])[0]);
   if (isNaN(start)) throw new Error('missing event_start');
@@ -798,23 +933,38 @@ function parseRecord(text, file) {
   if (bad >= 0) throw new Error(`unreadable row ${bad + 2}`);
   log.sort((a, b) => a.t - b.t);
   const et = ((kv.event_type || [])[0] || 'hyrox-scramble').trim().toLowerCase();
-  const eventType = et === 'hyrox-timer' ? 'timer' : et === 'hyrox-timer-doubles' ? 'doubles' : 'scramble'; // files from before event_type are Scramble
+  const blindMode = ((kv.mode || [])[0] || '').trim().toLowerCase() === 'blind-draw';
+  const eventType = et === 'hyrox-timer' ? 'timer' : et === 'hyrox-timer-doubles' ? 'doubles' : blindMode ? 'blind' : 'scramble'; // files from before event_type are Scramble
+  let bd = null;
+  if (blindMode) {
+    const idx = n => nm.findIndex(x => nameKey(x) === nameKey(n || ''));
+    const pts = Object.fromEntries(BLOCKS.map(b => [b.key, BD_START[b.key]]));
+    ((kv.bd_points || [])[0] || '').split(';').forEach(x => { const m = x.trim().match(/^(.*\S)\s+([\d.]+)$/); const k = m && BLOCK_BY_NAME[m[1].toLowerCase()]; if (k) pts[k] = +m[2]; });
+    const dealt = Array.from({ length: N }, () => []);
+    bdDealtRows.forEach(r => { const m = idx(r[0]); if (m >= 0) dealt[m] = (r[1] || '').split(';').map(x => BLOCK_BY_NAME[x.trim().toLowerCase()]).filter(Boolean); });
+    const acts = bdActRows.map(r => ({ t: Date.parse(r[0]), m: idx(r[1]), type: (r[2] || '').trim(), b: BLOCK_BY_NAME[(r[3] || '').trim().toLowerCase()], ...(r[4] ? { from: idx(r[4]) } : {}) })).filter(a => !isNaN(a.t) && a.m >= 0 && a.b);
+    const pv = ((kv.bd_passes || [])[0] || 'unlimited').trim();
+    bd = { pts, passes: pv === 'unlimited' ? 'unl' : pv, dealt, acts };
+  }
   const st = ((kv.status || [])[0] || '').trim().toLowerCase();
   const status = st === 'dq' || st === 'partial' ? 'dq' : st === 'adjusted' || st === 'projected' ? 'adjusted' : 'official';
   const note = ((kv.status_note || [])[0] || '').trim();
-  return { id: `r${start}${status === 'official' ? '' : '-' + status}`, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division, status, note, eventType };
+  return { id: `r${start}${status === 'official' ? '' : '-' + status}`, source: 'record', file, start, end, log, N, H, TOTAL, totals, names: nm, division, status, note, eventType, ...(bd ? { bd } : {}) };
 }
 
 /* ================= Render: setup ================= */
 function renderSetup() {
   if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, names: [...names] };
+  bdDraftInit();
   const locked = !!ev.start; // athlete count and Hyrox are frozen once an event starts
+  if (locked) draft.mode = isBlind() ? 'blind' : 'classic';
   const d = locked ? { ...draft, athletes: N, hyrox: HYROX, division: DIVISION } : draft;
   const counts = BLOCKS.map(b => ({ b, n: blocksFor(b, d.hyrox), exact: b.perHyrox * d.hyrox }));
   const total = counts.reduce((s, c) => s + c.n, 0);
   const rounded = counts.filter(c => c.n !== c.exact);
-  $app.innerHTML = `<div class="page"><div class="setup">
+  $app.innerHTML = `<div class="page"><div class="setup ${draft.mode === 'blind' ? 'wide' : ''}">
     <h1>Event setup</h1>
+    <div class="modeseg">${[['classic', 'Classic', 'Shared pool, tap who did what'], ['blind', 'Blind Draw', 'Hidden dealt lists, one block at a time']].map(([k, l, s]) => `<button class="${draft.mode === k ? 'on' : ''}" data-act="bdMode" data-v="${k}" ${locked ? 'disabled' : ''}>${l}<small>${s}</small></button>`).join('')}</div>
     <p>Choose the team size, how many Hyrox the team completes together, and the division. Names are optional: blank ones stay “Athlete 1”, “Athlete 2”… and can be filled in any time, even mid-event. Everything is saved on this device.</p>
     <div class="cfg">
       <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
@@ -833,8 +983,9 @@ function renderSetup() {
     <div class="chips">${counts.map(c => `<div class="chip"><span>${c.b.name}<small>${c.b.unit} per block</small></span><b>${c.n}</b></div>`).join('')}</div>
     ${rounded.length ? `<p class="note">${rounded.map(c => c.b.name).join(', ')} come to ${rounded[0].exact} blocks at ${fmtX(d.hyrox)} and are rounded up to ${rounded[0].n}.</p>` : ''}
     <h2>Athletes</h2>
-    ${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
-      <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}
+    <div class="namegrid">${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
+      <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}</div>
+    ${renderBdSetup(d, locked)}
     <div class="btns"><button class="btn" data-act="saveNames">Save</button>
     <button class="btn ghost" data-act="cancelNames">Cancel</button></div>
   </div></div>`;
@@ -869,10 +1020,10 @@ function renderHome() {
   // Hyrox Scramble card: status + actions for the team event
   let scStatus, scBtns;
   if (running) {
-    scStatus = `<div class="status"><span class="live">● In progress</span> · started ${evTime({ start: ev.start })} · ${ev.log.length}/${TOTAL} blocks</div>`;
+    scStatus = `<div class="status"><span class="live">● In progress${isBlind() ? ' · Blind Draw' : ''}</span> · started ${evTime({ start: ev.start })} · ${ev.log.length}/${TOTAL} blocks</div>`;
     scBtns = `<button class="btn" data-act="goEvent">Back to the event</button><button class="btn ghost" data-act="goSetup">Edit names</button>`;
   } else {
-    scStatus = `<div class="status">Next: <b>${c.athletes} athletes · ${fmtX(c.hyrox)} · ${c.division} · ${blocks} blocks</b></div>
+    scStatus = `<div class="status">Next: <b>${settings.mode === 'blind' ? 'Blind Draw · ' : ''}${c.athletes} athletes · ${fmtX(c.hyrox)} · ${c.division} · ${blocks} blocks</b></div>
       <div class="namechips">${nm.map((n, i) => `<span class="${n === `Athlete ${i + 1}` ? 'unnamed' : ''}"><i style="background:${MEMBER_COLORS[i]}"></i>${esc(n)}</span>`).join('')}</div>
       ${named < c.athletes ? `<p class="hint" style="margin:8px 0 0">${named ? `${c.athletes - named} not named yet.` : 'No names yet.'} Names are optional.</p>` : ''}
       ${finished ? `<div class="status" style="margin-top:12px">Last event: <b>${evDate({ start: ev.start })} · team time ${fmt(ev.end - ev.start)}</b>
@@ -941,9 +1092,337 @@ setInterval(() => {
   if (c) c.textContent = fmt(Date.now() - ev.start);
 }, 250);
 
+/* =====================================================================
+ * BLIND DRAW (a Hyrox Scramble mode)
+ * Blocks are dealt to athletes at random in equal shares of work points. Each athlete's
+ * list (deck) stays hidden: only the current card (deck[0]) is shown; Done reveals the next.
+ * ev.cfg.mode === 'blind' marks a Blind Draw event; ev.bd holds its live state.
+ * ===================================================================== */
+const BD_PTS_PER_HYROX = 200;
+const BD_START = { run: 11.9, ski: 3.5, push: 1.8, pull: 3.9, bbj: 3.3, row: 3.0, farmer: 2.0, lunge: 3.4, wall: 3.2 }; // Dec 9 event medians, scaled
+const BD_MIN_RESULTS = 4;
+const KEY_BDW = 'hyroxScramble.bdWeights.v1';
+const BD_PASS_OPTS = [['0', 'None'], ['1', '1'], ['3', '3'], ['5', '5'], ['unl', 'Unlimited']];
+const BD_SHORT = { run: 'Run', ski: 'Ski', push: 'Push', pull: 'Pull', bbj: 'BBJ', row: 'Row', farmer: 'Carry', lunge: 'Lunge', wall: 'WB' };
+const BD_AMT = { run: '1 km', ski: '250 m', push: '1 length · 12.5 m', pull: '1 length · 12.5 m', bbj: '1 length · 20 m', row: '250 m', farmer: '1 lap', lunge: '1 length · 20 m', wall: '20 reps' };
+const BD_EQUIP = [
+  { id: 'sled', label: 'Sled', keys: ['push', 'pull'], n: 1 },
+  { id: 'ski', label: 'SkiErg', keys: ['ski'], n: 2 },
+  { id: 'row', label: 'RowErg', keys: ['row'], n: 2 },
+  { id: 'wall', label: 'Wall ball target', keys: ['wall'], n: 2 },
+];
+const bdEquipOf = k => BD_EQUIP.find(q => q.keys.includes(k)) || null;
+const isBlind = () => !!(ev.start ? ev.cfg && ev.cfg.mode === 'blind' : settings.mode === 'blind');
+const bdShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const bdCounts = H => Object.fromEntries(BLOCKS.map(b => [b.key, blocksFor(b, H)]));
+
+/**
+ * Default relative weights: the median split of each block type over every finished Scramble
+ * event in Records (Classic and Blind Draw, one copy per event). Block types with fewer than
+ * BD_MIN_RESULTS results are filled from the starting values, in proportion to a measured block.
+ */
+function bdDefaults() {
+  if (recs.status === 'ready') {
+    const seen = new Map();
+    allEvents().filter(D => ['scramble', 'blind'].includes(D.eventType || 'scramble')).forEach(D => {
+      const a = analyze(D); if (!a.finished) return;
+      const prev = seen.get(D.start); if (!prev || statusOf(prev.D) === 'dq') seen.set(D.start, a);
+    });
+    const by = {};
+    seen.forEach(a => a.E.forEach(r => (by[r.b] = by[r.b] || []).push(r.split)));
+    const med = k => { const l = (by[k] || []).slice().sort((x, y) => x - y); if (l.length < BD_MIN_RESULTS) return null; const h = l.length >> 1; return l.length % 2 ? l[h] : (l[h - 1] + l[h]) / 2; };
+    const m = Object.fromEntries(BLOCKS.map(b => [b.key, med(b.key)]));
+    const anchor = BLOCKS.map(b => b.key).find(k => m[k] != null);
+    if (anchor) {
+      const rel = Object.fromEntries(BLOCKS.map(b => [b.key, m[b.key] != null ? m[b.key] : (BD_START[b.key] / BD_START[anchor]) * m[anchor]]));
+      const out = { rel, med: m, events: seen.size, src: 'records' };
+      save(KEY_BDW, out);
+      return out;
+    }
+  }
+  const c = load(KEY_BDW);
+  return c ? { ...c, src: 'cache' } : { rel: { ...BD_START }, med: {}, events: 0, src: 'start' };
+}
+/** Points per block for an event: relative weights scaled so the event totals exactly 200 × Hyrox. */
+function bdPoints(rel, H) {
+  const c = bdCounts(H), T = BD_PTS_PER_HYROX * H;
+  const raw = BLOCKS.reduce((s, b) => s + c[b.key] * rel[b.key], 0);
+  return Object.fromEntries(BLOCKS.map(b => [b.key, (rel[b.key] * T) / raw]));
+}
+/** − / + on one block: change it by 0.1 and rescale the others so the total stays fixed. */
+function bdAdjust(rel, H, k, dir) {
+  const c = bdCounts(H), T = BD_PTS_PER_HYROX * H, p = bdPoints(rel, H);
+  const othersMin = BLOCKS.filter(b => b.key !== k).reduce((s, b) => s + c[b.key] * 0.1, 0);
+  const nk = Math.min(Math.max(0.1, Math.round((p[k] + 0.1 * dir) * 10) / 10), (T - othersMin) / c[k]);
+  const oldO = T - c[k] * p[k], newO = T - c[k] * nk;
+  const out = {};
+  BLOCKS.forEach(b => { out[b.key] = b.key === k ? nk : Math.max(0.1, (p[b.key] * newO) / oldO); });
+  return out;
+}
+/** Deal the blocks: random, then balanced by points (moves and swaps between the heaviest and lightest decks). */
+function bdDeal(n, H, pts) {
+  const items = [];
+  BLOCKS.forEach(b => { for (let i = 0; i < blocksFor(b, H); i++) items.push(b.key); });
+  let best = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const decks = Array.from({ length: n }, () => []);
+    bdShuffle(items.slice()).forEach((k, i) => decks[i % n].push(k));
+    const load = decks.map(d => d.reduce((s, k) => s + pts[k], 0));
+    for (let it = 0; it < 6000; it++) {
+      let hi = 0, lo = 0;
+      load.forEach((v, i) => { if (v > load[hi]) hi = i; if (v < load[lo]) lo = i; });
+      const gap = load[hi] - load[lo];
+      if (gap < 0.05) break;
+      const ai = Math.floor(Math.random() * decks[hi].length), a = decks[hi][ai];
+      const bi = Math.random() < 0.3 ? -1 : Math.floor(Math.random() * decks[lo].length), bk = bi < 0 ? null : decks[lo][bi];
+      const delta = pts[a] - (bk ? pts[bk] : 0);
+      if (delta <= 0 || delta >= gap) continue; // must shrink the gap
+      decks[hi].splice(ai, 1); if (bk) decks[lo].splice(bi, 1);
+      decks[lo].push(a); if (bk) decks[hi].push(bk);
+      load[hi] -= delta; load[lo] += delta;
+    }
+    const spread = Math.max(...load) - Math.min(...load);
+    if (!best || spread < best.spread) best = { spread, decks };
+    if (spread < 0.05) break;
+  }
+  best.decks.forEach(bdShuffle);
+  return best.decks;
+}
+const bdLoad = (deck, pts) => deck.reduce((s, k) => s + pts[k], 0);
+
+/* ---------- setup state (draft) ---------- */
+function bdDraftInit() {
+  if (draft.mode === undefined) draft.mode = settings.mode === 'blind' ? 'blind' : 'classic';
+  if (draft.bdPasses === undefined) draft.bdPasses = settings.bdPasses || 'unl';
+  if (draft.bdRel === undefined) draft.bdRel = settings.bdRel || null;
+  if (draft.bdDeal === undefined) draft.bdDeal = settings.bdDeal || null;
+}
+/** The weights, points and deal for the draft; deals again when athletes, Hyrox or points no longer match. */
+function bdDraftState(d) {
+  const def = bdDefaults(), rel = draft.bdRel || def.rel, pts = bdPoints(rel, d.hyrox);
+  const sig = `${d.athletes}|${d.hyrox}|${BLOCKS.map(b => pts[b.key].toFixed(4)).join(',')}`;
+  if (!draft.bdDeal || draft.bdDeal.sig !== sig) draft.bdDeal = { sig, athletes: d.athletes, hyrox: d.hyrox, pts, decks: bdDeal(d.athletes, d.hyrox, pts) };
+  return { def, rel, pts };
+}
+function renderBdSetup(d, locked) {
+  if (draft.mode !== 'blind') return '';
+  const { def, pts } = bdDraftState(d);
+  const c = bdCounts(d.hyrox), T = BD_PTS_PER_HYROX * d.hyrox;
+  const loads = draft.bdDeal.decks.map(dk => bdLoad(dk, pts));
+  const src = def.src === 'records' ? `from all records (${def.events} event${def.events === 1 ? '' : 's'})` : def.src === 'cache' ? 'from records (saved on this device)' : 'starting values';
+  return `<div class="bdsetup">
+    <h2>Blind Draw</h2>
+    <div class="bdcol">
+      <div>
+        <div class="lab">Passes per athlete</div>
+        <div class="chips2">${BD_PASS_OPTS.map(([v, l]) => `<button class="chip2 ${draft.bdPasses === v ? 'on' : ''}" data-act="bdPasses" data-v="${v}" ${locked ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <p class="note">A pass puts the block back into the athlete's own hidden list at a random later spot and draws the next one.</p>
+        <div class="lab" style="margin-top:16px">Deal check · points per athlete</div>
+        <div class="bal">${loads.map((v, i) => `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b>${v.toFixed(1)}</b>points</div>`).join('')}</div>
+        <div class="dealrow"><p class="note">${locked ? 'The event is running with this deal.' : 'This is the deal that will be used. The lists stay hidden; only the totals are shown. A new deal is made when athletes, Hyrox or points change.'}</p>
+          ${locked ? '' : '<button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button>'}</div>
+      </div>
+      <div>
+        <div class="lab">Work points per block · ${src}</div>
+        <table class="bdw"><tbody>${BLOCKS.map(b => `<tr><td><span class="dot" style="background:${BLOCK_COLORS[b.key]}"></span>${b.name} <span class="sub2">${b.unit}</span></td>
+          <td class="num sub2">${def.med && def.med[b.key] ? `median ${fmt(def.med[b.key])}` : 'starting value'}</td>
+          <td class="num"><span class="step"><button data-act="bdW" data-k="${b.key}" data-d="-1" ${locked ? 'disabled' : ''}>−</button><b>${pts[b.key].toFixed(1)}</b><button data-act="bdW" data-k="${b.key}" data-d="1" ${locked ? 'disabled' : ''}>+</button></span></td>
+          <td class="num sub2">×${c[b.key]} = ${(pts[b.key] * c[b.key]).toFixed(1)}</td></tr>`).join('')}
+          <tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${T} · ${fmtNum(T / d.athletes, 1)} each</b></td></tr></tbody></table>
+        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses its starting value. Changing one block rescales the others to keep the total. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
+      </div>
+    </div></div>`;
+}
+
+/* ---------- live event ---------- */
+function bdStartState(start) {
+  const d = settings.bdDeal && settings.bdDeal.athletes === N && settings.bdDeal.hyrox === HYROX ? settings.bdDeal : null;
+  const pts = d ? d.pts : bdPoints(settings.bdRel || bdDefaults().rel, HYROX);
+  const decks = d ? d.decks.map(x => x.slice()) : bdDeal(N, HYROX, pts);
+  settings.bdDeal = null; save(KEY_SETTINGS, settings); // a deal is used once; the next event gets a fresh one
+  return { pts, passes: settings.bdPasses || 'unl', decks, dealt: decks.map(x => x.slice()), used: Array(N).fill(0), acts: [], drawn: Array(N).fill(start), hist: [], redo: [] };
+}
+const bdSnap = () => JSON.stringify({ decks: ev.bd.decks, log: ev.log, acts: ev.bd.acts, used: ev.bd.used, drawn: ev.bd.drawn, end: ev.end });
+function bdRestore(s) { const o = JSON.parse(s); Object.assign(ev.bd, { decks: o.decks, acts: o.acts, used: o.used, drawn: o.drawn }); ev.log = o.log; ev.end = o.end; }
+function bdCommit(before) { ev.bd.hist.push(before); ev.bd.redo = []; if (ev.bd.hist.length > 300) ev.bd.hist.shift(); save(KEY_EVENT, ev); }
+const bdPassLeft = (m, bd = ev.bd) => (bd.passes === 'unl' ? Infinity : Number(bd.passes) - bd.used[m]);
+
+function bdDone(m) {
+  if (!ev.start || ev.end || !ev.bd.decks[m].length) return;
+  const before = bdSnap(), now = Date.now(), b = ev.bd.decks[m].shift();
+  ev.log.push({ t: now, m, b }); ev.bd.drawn[m] = now;
+  if (ev.log.length >= TOTAL) ev.end = now;
+  bdCommit(before); render();
+  const E = enriched(), r = [...E].reverse().find(x => x.m === m);
+  bdFlash(m, `✓ ${BD_SHORT[b]} ${r ? fmt(r.split) : ''}`);
+  if (ev.end) { releaseAwake(); toast(`Finished! Team time ${fmt(ev.end - ev.start)}`); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
+}
+function bdPass(m) {
+  const dk = ev.bd.decks[m];
+  if (!ev.start || ev.end || dk.length < 2 || bdPassLeft(m) <= 0) return;
+  const before = bdSnap(), now = Date.now(), b = dk.shift();
+  dk.splice(1 + Math.floor(Math.random() * dk.length), 0, b); // anywhere after the new current card
+  ev.bd.used[m]++; ev.bd.drawn[m] = now; ev.bd.acts.push({ t: now, m, type: 'pass', b });
+  bdCommit(before); render(); bdFlash(m, `Passed ${BD_SHORT[b]}`);
+}
+function bdClaim(m, f) {
+  const src = ev.bd.decks[f];
+  if (!ev.start || ev.end || ev.bd.decks[m].length || src.length < 2) return;
+  const before = bdSnap(), now = Date.now();
+  const b = src.splice(1 + Math.floor(Math.random() * (src.length - 1)), 1)[0]; // never their current card
+  ev.bd.decks[m].unshift(b); ev.bd.drawn[m] = now; ev.bd.acts.push({ t: now, m, type: 'claim', b, from: f });
+  bdCommit(before); render(); bdFlash(m, `Claimed from ${names[f]}`);
+}
+/** Athletes whose deck differs between two snapshots (to show whose card Undo/Redo changed). */
+const bdChanged = (a, b) => { const x = JSON.parse(a).decks, y = JSON.parse(b).decks; return x.map((d, m) => (JSON.stringify(d) !== JSON.stringify(y[m]) ? m : -1)).filter(m => m >= 0); };
+function bdUndo() {
+  if (!ev.bd.hist.length) return;
+  const wasEnded = !!ev.end, now = bdSnap(), prev = ev.bd.hist.pop();
+  ev.bd.redo.push(now); bdRestore(prev);
+  save(KEY_EVENT, ev); if (wasEnded && !ev.end) keepAwake();
+  view = 'event'; render(); bdChanged(now, prev).forEach(m => bdFlash(m, 'Undone'));
+}
+function bdRedo() {
+  if (!ev.bd.redo.length) return;
+  const now = bdSnap(), next = ev.bd.redo.pop();
+  ev.bd.hist.push(now); bdRestore(next);
+  save(KEY_EVENT, ev); render(); bdChanged(now, next).forEach(m => bdFlash(m, 'Redone'));
+  if (ev.end) { releaseAwake(); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
+}
+function bdFlash(m, text) {
+  const el = $app.querySelector(`.bdcard[data-m="${m}"] .bdflash`);
+  if (!el) return;
+  el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+/** Who holds each piece of equipment: athletes whose current card needs it, earliest draw first. */
+function bdEquipState() {
+  const out = {};
+  BD_EQUIP.forEach(q => {
+    const want = ATH().filter(m => ev.bd.decks[m].length && q.keys.includes(ev.bd.decks[m][0])).sort((a, b) => ev.bd.drawn[a] - ev.bd.drawn[b]);
+    out[q.id] = { q, hold: want.slice(0, q.n), wait: want.slice(q.n) };
+  });
+  return out;
+}
+const bdMix = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h, 16), base = [38, 38, 36]; const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * a + base[i] * (1 - a))); return `rgb(${c.join(',')})`; };
+
+/** Before Start: the saved deal (made at Save, or now if there isn't one that fits). */
+function bdPreview() {
+  let d = settings.bdDeal;
+  if (!d || d.athletes !== N || d.hyrox !== HYROX) {
+    const pts = bdPoints(settings.bdRel || bdDefaults().rel, HYROX);
+    d = settings.bdDeal = { sig: '', athletes: N, hyrox: HYROX, pts, decks: bdDeal(N, HYROX, pts) };
+    save(KEY_SETTINGS, settings);
+  }
+  return { pts: d.pts, passes: settings.bdPasses || 'unl', decks: d.decks, used: Array(N).fill(0), hist: [], redo: [] };
+}
+function renderBlind() {
+  const started = !!ev.start, bd = started ? ev.bd : bdPreview(), pts = bd.pts;
+  const done = ev.log.length, ptsDone = ev.log.reduce((s, e) => s + pts[e.b], 0), T = BD_PTS_PER_HYROX * HYROX;
+  const EQ = started ? bdEquipState() : null;
+  const E = started ? enriched() : [];
+  const lastOf = m => [...E].reverse().find(r => r.m === m);
+  const dense = N >= 6, portrait = window.innerWidth < window.innerHeight;
+  // Station column (chips across the top in portrait)
+  const st = BLOCKS.map(b => {
+    const c = countFor(b.key), full = c >= b.total, q = bdEquipOf(b.key);
+    let note = '';
+    if (started && !ev.end) {
+      if (q) {
+        const s = EQ[q.id], waitHere = s.wait.filter(m => bd.decks[m][0] === b.key);
+        if (q.n === 1) {
+          if (s.hold.length) note = `<span class="${waitHere.length ? 'busy' : 'free'}">${q.label.toLowerCase()} in use · ${esc(names[s.hold[0]])}</span>`;
+          if (waitHere.length) note += `<span class="busy">waiting · ${waitHere.map(m => esc(names[m])).join(', ')}</span>`;
+        } else note = `<span class="${s.hold.length >= q.n ? 'busy' : 'free'}">${s.hold.length} of ${q.n} in use${s.wait.length ? ` · ${s.wait.length} waiting` : ''}</span>`;
+      } else {
+        const on = ATH().filter(m => bd.decks[m][0] === b.key).length;
+        if (on) note = `<span class="free">${on} on it now</span>`;
+      }
+    }
+    return { b, c, full, note };
+  });
+  const stCol = portrait
+    ? `<div class="bdchips">${st.map(x => `<span class="${x.full ? 'full' : ''}" style="--sc:${BLOCK_COLORS[x.b.key]}"><b>${BD_SHORT[x.b.key]}</b> ${x.c}/${x.b.total}</span>`).join('')}</div>`
+    : `<aside class="bdst ${dense ? 'slim' : ''}">${dense ? '' : '<h4>Team · stations</h4>'}${st.map(x => `<div class="st ${x.full ? 'full' : ''}"><div class="r"><span class="nm">${BD_SHORT[x.b.key]}${x.full ? ' <i>✓</i>' : ''}</span><span class="ct"><b>${x.c}</b>/${x.b.total}</span></div><div class="bb"><i style="width:${(x.c / x.b.total) * 100}%;background:${BLOCK_COLORS[x.b.key]}"></i></div>${dense ? '' : x.note}</div>`).join('')}</aside>`;
+  // Athlete cards (option C)
+  const cards = ATH().map(m => {
+    const dk = bd.decks[m], mine = ev.log.filter(e => e.m === m), myPts = mine.reduce((s, e) => s + pts[e.b], 0);
+    const left = bdLoad(dk, pts), tot = myPts + left, n = mine.length + dk.length;
+    const pl = bdPassLeft(m, bd), passTxt = bd.passes === 'unl' ? 'unlimited passes' : `${Math.max(0, pl)} pass${pl === 1 ? '' : 'es'} left`;
+    const head = `<div class="ch"><span class="nm">${esc(names[m])}</span><span class="meta"><b>${mine.length}</b> of ${n} blocks · <b>${tot ? Math.round((myPts / tot) * 100) : 0}%</b> of points${dense ? '' : `<br>${passTxt}`}</span></div>
+      <div class="mini"><i style="width:${tot ? (myPts / tot) * 100 : 0}%;background:${dk.length ? MEMBER_COLORS[m] : 'var(--good)'}"></i></div>`;
+    const flash = '<div class="bdflash"></div>';
+    if (!started) {
+      return `<div class="bdcard" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}<div class="bdwait"><span class="stack">${'<i></i>'.repeat(5)}</span><div><b>${dk.length} cards dealt</b><br><span class="sub2">${bdLoad(dk, pts).toFixed(1)} points · hidden until the clock starts</span></div></div>${flash}</div>`;
+    }
+    if (!dk.length) {
+      const fin = mine.length ? mine[mine.length - 1].t : null;
+      const donors = ev.end ? [] : ATH().filter(f => f !== m && bd.decks[f].length > 1);
+      return `<div class="bdcard fin" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}
+        <div class="bdfin"><div class="fh"><span class="big">✓ All done</span><span class="sub2">${fin ? `finished at ${fmt(fin - ev.start)}` : ''}${donors.length ? ' · Help out? Claim a hidden card' : ''}</span></div>
+          ${donors.length ? `<div class="claims">${donors.map(f => `<button class="claim" data-act="bdClaim" data-m="${m}" data-f="${f}"><span class="dot" style="background:${MEMBER_COLORS[f]}"></span>${esc(names[f])}<small>${bd.decks[f].length - 1} hidden · ${(bdLoad(bd.decks[f], pts)).toFixed(1)} pts left</small></button>`).join('')}</div>
+          <p class="sub2" style="margin:6px 0 0;font-size:12px">Takes a random card from their hidden deck, never the one they're on.</p>` : ''}</div>${flash}</div>`;
+    }
+    const k = dk[0], q = bdEquipOf(k);
+    let badge = 'no equipment', busy = false;
+    if (q) {
+      const s = EQ[q.id];
+      if (s.hold.includes(m)) badge = q.n === 1 ? `${q.label} · ${esc(names[m])}` : `${q.label} ${q.n - s.hold.length} of ${q.n} free`;
+      else { busy = true; badge = q.n === 1 ? `${q.label} in use · ${esc(names[s.hold[0]])}` : `${q.label} 0 of ${q.n} free`; }
+    }
+    const canPass = dk.length > 1 && pl > 0;
+    const lr = lastOf(m);
+    return `<div class="bdcard" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}
+      <div class="panel" style="background:${bdMix(BLOCK_COLORS[k], 0.22)};box-shadow:inset 0 0 0 1.5px ${bdMix(BLOCK_COLORS[k], 0.6)}">
+        <span class="sw" style="background:${BLOCK_COLORS[k]}"></span>
+        <div class="bdpb"><span class="k">Now · ${dk.length === 1 ? 'last block!' : `block ${mine.length + 1}`}</span><div class="b">${BLOCK[k].name}</div><div class="a">${BD_AMT[k]}</div></div>
+        <span class="pill ${busy ? 'busyp' : ''}">${badge}</span></div>
+      <div class="bbtns"><button class="pass ${busy && canPass ? 'hint' : ''}" data-act="bdPass" data-m="${m}" ${canPass ? '' : 'disabled'}>${!canPass ? (dk.length < 2 ? 'Pass · last card' : 'Pass · none left') : busy ? `Pass · ${q.label.toLowerCase()} busy` : 'Pass'}</button>
+        <button class="done" data-act="bdDone" data-m="${m}" ${ev.end ? 'disabled' : ''}>Done ✓</button></div>
+      <div class="foot"><span class="stack">${'<i></i>'.repeat(Math.min(5, dk.length - 1))}</span>${dk.length - 1} hidden${dense || !lr ? '' : `<span class="last">last: ${BLOCK[lr.b].name} in <b>${fmt(lr.split)}</b></span>`}</div>${flash}</div>`;
+  }).join('');
+  const cols = portrait ? 2 : N <= 2 ? 2 : N === 3 ? 3 : N === 4 ? 2 : N <= 6 ? 3 : 4;
+  const clockText = started ? fmt((ev.end || Date.now()) - ev.start) : '0:00';
+  $app.innerHTML = `<div class="bdboard ${dense ? 'dense' : ''} ${portrait ? 'port' : ''}">
+    <header class="bdtop">${HOME_BTN}
+      <div class="ttl">Hyrox Scramble · Blind Draw<small>${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</small></div>
+      ${started ? `<div id="clock" class="clock ${ev.end ? 'final' : ''}">${clockText}</div>
+        <div class="tprog"><div class="sub2"><b>${done}</b> / ${TOTAL} blocks · ${Math.round((ptsDone / T) * 100)}% of points</div><div class="bar"><i style="width:${(ptsDone / T) * 100}%"></i></div></div>`
+        : `<button class="start" data-act="start">Start</button>`}
+      <div class="actions">
+        <button class="btn ghost big" data-act="undo" ${bd.hist.length ? '' : 'disabled'}>Undo</button>
+        <button class="btn ghost big" data-act="redo" ${bd.redo.length ? '' : 'disabled'}>Redo</button>
+        <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button></div>
+    </header>
+    ${portrait ? stCol : ''}
+    <div class="bdwrap">${portrait ? '' : stCol}<main class="bdcards" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cards}</main></div>
+  </div>`;
+}
+
+/* ---------- results: the deal revealed ---------- */
+function bdRevealHTML(D) {
+  const bd = D.bd; if (!bd || !bd.dealt) return '';
+  const pts = bd.pts || bdPoints(BD_START, D.H);
+  const rows = Array.from({ length: D.N }, (_, m) => {
+    const mine = D.log.filter(e => e.m === m), acts = (bd.acts || []).filter(a => a.m === m);
+    const passes = acts.filter(a => a.type === 'pass'), claims = acts.filter(a => a.type === 'claim').map(c => ({ ...c }));
+    // Mark each done block that was claimed (the first done block of that type after the claim)
+    const marks = mine.map(e => ({ e, claim: claims.find(c => c.b === e.b && c.t <= e.t && !c._used && (c._used = true)) }));
+    const pDone = mine.reduce((s, e) => s + pts[e.b], 0);
+    return `<tr><td>${whoD(D, m)}</td><td class="num">${bdLoad(bd.dealt[m] || [], pts).toFixed(1)}</td><td class="num"><b>${pDone.toFixed(1)}</b></td>
+      <td class="num">${passes.length}</td><td class="num">${claims.length}</td>
+      <td><div class="bdseq">${marks.map(({ e, claim }) => `<span style="background:${BLOCK_COLORS[e.b]}" title="${BLOCK[e.b].name}${claim ? ` (claimed from ${esc(D.names[claim.from])})` : ''}">${BD_SHORT[e.b]}${claim ? ' ⇠' : ''}</span>`).join('')}</div>
+      ${passes.length ? `<div class="sub2" style="margin-top:4px">Passed: ${passes.map(p => `${BD_SHORT[p.b]} at ${fmt(p.t - D.start)}`).join(' · ')}</div>` : ''}
+      ${claims.length ? `<div class="sub2">Claimed: ${claims.map(c => `${BD_SHORT[c.b]} from ${esc(D.names[c.from])}`).join(' · ')}</div>` : ''}</td></tr>`;
+  }).join('');
+  return `<section class="card"><h2>Blind Draw · the deal revealed</h2>
+    <p class="hint">Each athlete's blocks in the order they did them (⇠ = claimed from a teammate). Points: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${pts[b.key].toFixed(1)}`).join(' · ')}. Passes allowed: ${bd.passes === 'unl' ? 'unlimited' : bd.passes}.</p>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Dealt pts</th><th class="num">Done pts</th><th class="num">Passes</th><th class="num">Claims</th><th>Order done</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
 /* ================= Render: event report (current event or any record) ================= */
 let reportId = null, athleteKey = null, recTab = 'events', recCat = 'scramble';
-const REC_CATS = [['scramble', 'Hyrox Scramble'], ['timer', 'Timer · individual'], ['doubles', 'Timer · doubles']];
+const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Scramble · Blind Draw'], ['timer', 'Timer · individual'], ['doubles', 'Timer · doubles']];
+const scCat = () => (recCat === 'blind' ? 'blind' : 'scramble');
 
 function renderReport(D, opts = {}) {
   const A = analyze(D), E = A.E, M = A.M;
@@ -1015,7 +1494,7 @@ function renderReport(D, opts = {}) {
   $app.innerHTML = `<div class="page results">
     <div class="rhead">
       <div><h1>${title} ${statusBadge(D)}</h1>
-        <div class="meta">${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox${D.division ? ` · ${D.division}` : ''} · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
+        <div class="meta">${D.bd ? '<b>Blind Draw</b> · ' : ''}${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox${D.division ? ` · ${D.division}` : ''} · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
       <div class="btns">
         ${back}
         ${isCurrent ? '<button class="btn" data-act="csv">Download CSV</button>' : ''}
@@ -1036,6 +1515,7 @@ function renderReport(D, opts = {}) {
     ${finished ? '' : `<p class="note" style="margin:-12px 0 22px !important">${proj} The event isn't finished. Per-Hyrox numbers are projected from ${basis} and the time so far, treating every block as equal work. They become final when the last block is logged.</p>`}
 
     ${highlights}
+    ${D.bd ? bdRevealHTML(D) : ''}
 
     <section class="card"><h2>Key numbers</h2>
       <div class="kgrid">
@@ -1412,7 +1892,7 @@ const whoP = P => `<span class="who"><i style="background:${P.color}"></i>${esc(
 /** How a finished event compares with the other recorded events (only earlier ones for records/PBs). */
 function recordContext(D) {
   if (recs.status !== 'ready') return null;
-  const G = globalStats();
+  const G = globalStats(D.eventType === 'blind' ? 'blind' : 'scramble');
   const me = G.fin.find(a => a.D.start === D.start && statusOf(a.D) === statusOf(D));
   if (!me || G.fin.length < 1) return null;
   const earlier = G.fin.filter(a => a.D.start < D.start);
@@ -1457,7 +1937,8 @@ function recordsStatusNote() {
 function renderRecords() {
   if (recs.status === 'idle') loadRecords();
   pendingCharts = [];
-  const G = globalStats(), T = recCat === 'scramble' ? null : tStatsAll(recCat);
+  const isSc = recCat === 'scramble' || recCat === 'blind';
+  const G = globalStats(scCat()), T = isSc ? null : tStatsAll(recCat);
   const tabs = [['events', 'Events'], ['leaders', 'Leaderboards'], ['athletes', 'Athletes'], ['stations', 'Stations'], ['trends', 'Trends']];
   const best = G.ranked[0];
   const bestPH = G.fin.slice().sort((x, y) => x.M.perHyrox - y.M.perHyrox)[0];
@@ -1475,7 +1956,7 @@ function renderRecords() {
   $app.innerHTML = `<div class="page results records">
     <div class="rhead">
       <div><h1>Records</h1>
-        <div class="meta">${T ? tRecMeta(T) : ''}${recCat !== 'scramble' ? '' : `${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
+        <div class="meta">${T ? tRecMeta(T) : ''}${!isSc ? '' : `${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
           return [un ? `+${un} unfinished` : '', dq ? `+${dq} DQ` : ''].filter(Boolean).map(t => ` (${t})`).join(''); })()} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}`}</div></div>
       <div class="btns">
         ${ev.start && !ev.end ? '<button class="btn ghost" data-act="back">Back to event</button>' : '<button class="btn ghost" data-act="home">← Home</button>'}
@@ -1485,13 +1966,13 @@ function renderRecords() {
     </div>
     <div class="cats">${REC_CATS.map(([k, l]) => `<button class="cat ${recCat === k ? 'on' : ''}" data-act="rcat" data-cat="${k}">${l}</button>`).join('')}</div>
     ${recordsStatusNote()}
-    ${recCat === 'scramble' && G.fin.length ? `<div class="tiles">
+    ${isSc && G.fin.length ? `<div class="tiles">
       <div class="tile hero"><div class="k">Best solo-equivalent</div><div class="v">${fmt(best.M.soloEq)}</div><div class="s">${evDate(best.D)} · ${evSetup(best.D)}</div></div>
       <div class="tile"><div class="k">Best time per Hyrox</div><div class="v">${fmt(bestPH.M.perHyrox)}</div><div class="s">${evDate(bestPH.D)} · ${evSetup(bestPH.D)}</div></div>
       <div class="tile"><div class="k">Hyrox completed</div><div class="v">${fmtNum(totHyrox, 1)}</div><div class="s">${totBlocks} blocks across ${G.fin.length} event${G.fin.length === 1 ? '' : 's'}</div></div>
       <div class="tile"><div class="k">Distance run</div><div class="v">${totRuns} km</div><div class="s">${G.athletes.length} athletes</div></div>
     </div>` : ''}
-    ${recCat === 'scramble' ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${recCat === 'blind' && !G.evs.length ? `<section class="card"><h2>Scramble · Blind Draw</h2><p class="hint">No Blind Draw events yet. Choose <b>Blind Draw</b> in Event setup. Blind Draw events are kept separate from Classic ones here, though their splits still count toward the default work points and each athlete's All events view.</p></section>` : isSc ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${body}` : tRecordsBody(T)}
   </div>`;
   pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
@@ -1600,7 +2081,7 @@ function recTrends(G) {
 
 function renderAthlete(k) {
   pendingCharts = [];
-  const G = globalStats(), P = athByKey(G, k);
+  const G = globalStats(scCat()), P = athByKey(G, k);
   if (!P) { view = 'records'; return renderRecords(); }
   const r = stats(P.runs), s = stats(P.stations), a = stats(P.all);
   const share = P.events.reduce((t, e) => t + e.share, 0) / P.events.length;
@@ -2503,9 +2984,9 @@ function tPartnerLinks(P) {
   return `<p class="hint">Doubles results are kept separate from individual records.${l.length ? ' ' + l.map(Q => `<button class="linkbtn" data-tact="openTAth" data-cat="timer" data-k="${esc(Q.key)}">${esc(Q.name)}'s individual profile →</button>`).join(' ') : ''}</p>`;
 }
 function allEventsSection(k, pre) {
-  const G = globalStats('scramble'), P = athByKey(G, k), T = tStatsAll(), Q = T.athletes.find(x => x.key === k);
+  const P = athByKey(globalStats('scramble'), k) || athByKey(globalStats('blind'), k), T = tStatsAll(), Q = T.athletes.find(x => x.key === k);
   const name = (Q || P || {}).name || '';
-  const sc = P ? P.events : [], tm = Q ? Q.fin : [];
+  const sc = ['scramble', 'blind'].flatMap(c => (athByKey(globalStats(c), k) || { events: [] }).events), tm = Q ? Q.fin : [];
   if (!sc.length || !tm.length) {
     return `<section class="card"><h2>All events</h2><p class="hint">Combines ${esc(name)}'s run pace and station times from Hyrox Scramble and the Timer. It appears once ${esc(name)} has finished ${sc.length ? 'a Timer workout' : 'a Hyrox Scramble event'} too.</p></section>`;
   }
@@ -2560,6 +3041,7 @@ function render() {
   else if (view === 'tresult') renderTResult();
   else if (view === 'trec') renderTRec();
   else if (view === 'tathlete') renderTAthlete(tAthKey);
+  else if (isBlind()) renderBlind();
   else renderEvent();
 }
 
@@ -2569,8 +3051,8 @@ $app.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'start': startEvent(); break;
     case 'press': press(+b.dataset.m, b.dataset.b, b); break;
-    case 'undo': undoLast(); break;
-    case 'redo': redoLast(); break;
+    case 'undo': if (ev.bd && ev.cfg && ev.cfg.mode === 'blind') bdUndo(); else undoLast(); break;
+    case 'redo': if (ev.bd && ev.cfg && ev.cfg.mode === 'blind') bdRedo(); else redoLast(); break;
     case 'results': view = 'results'; render(); window.scrollTo(0, 0); break;
     case 'back': view = 'event'; render(); break;
     case 'home': view = 'home'; render(); window.scrollTo(0, 0); break;
@@ -2586,19 +3068,28 @@ $app.addEventListener('click', e => {
     case 'refreshRecords': recs.status = 'ready'; loadRecords(true); render(); break;
     case 'rtab': recTab = b.dataset.tab; render(); break;
     case 'rcat': recCat = b.dataset.cat; render(); break;
-    case 'openEvent': reportId = b.dataset.id; view = 'report'; render(); window.scrollTo(0, 0); break;
+    case 'openEvent': reportId = b.dataset.id; { const D0 = allEvents().find(d => d.id === reportId); if (D0 && D0.eventType === 'blind') recCat = 'blind'; } view = 'report'; render(); window.scrollTo(0, 0); break;
     case 'openAthlete': athleteKey = b.dataset.k; view = 'athlete'; render(); window.scrollTo(0, 0); break;
     case 'saveNames': {
       captureDraftNames();
       const n = ev.start ? N : draft.athletes;
       const vals = draft.names.map((v, i) => (v || '').trim() || `Athlete ${i + 1}`);
       if (new Set(vals.slice(0, n).map(v => v.toLowerCase())).size < n) { toast('Each athlete needs a different name', true); return; }
-      settings = ev.start ? { ...settings, names: vals } : { athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, names: vals };
+      settings = ev.start ? { ...settings, names: vals } : { ...settings, athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, names: vals,
+        mode: draft.mode, bdPasses: draft.bdPasses, bdRel: draft.bdRel, bdDeal: draft.mode === 'blind' ? draft.bdDeal : settings.bdDeal };
       names = settings.names; save(KEY_SETTINGS, settings);
       applyConfig(); draft = null;
       view = setupReturn(); render(); break;
     }
     case 'cancelNames': draft = null; view = setupReturn(); render(); break;
+    case 'bdMode': captureDraftNames(); draft.mode = b.dataset.v; renderSetup(); break;
+    case 'bdPasses': captureDraftNames(); draft.bdPasses = b.dataset.v; renderSetup(); break;
+    case 'bdW': { captureDraftNames(); const d0 = { athletes: draft.athletes, hyrox: draft.hyrox }; draft.bdRel = bdAdjust(draft.bdRel || bdDefaults().rel, d0.hyrox, b.dataset.k, +b.dataset.d); renderSetup(); break; }
+    case 'bdReset': captureDraftNames(); draft.bdRel = null; renderSetup(); break;
+    case 'bdRedeal': captureDraftNames(); draft.bdDeal = null; renderSetup(); toast('Dealt again'); break;
+    case 'bdDone': bdDone(+b.dataset.m); break;
+    case 'bdPass': bdPass(+b.dataset.m); break;
+    case 'bdClaim': bdClaim(+b.dataset.m, +b.dataset.f); break;
   }
 });
 
@@ -2612,7 +3103,7 @@ $app.addEventListener('change', e => {
 });
 
 let resizeTimer;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view)) render(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view) || (view === 'event' && isBlind())) render(); }, 150); });
 window.addEventListener('beforeunload', e => { if ((ev.start && !ev.end) || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
 
 tSyncHistory();

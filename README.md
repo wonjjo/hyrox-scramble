@@ -82,6 +82,41 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 - Every stat, chart and the CSV `split` column use this adjusted split. The CSV also has `raw_split` and `logged_together` (the group size) so you can check it.
 - If the blocks in a group were different types, an even split is only an estimate for each type.
 
+## Blind Draw (Scramble mode)
+
+A second way to run Hyrox Scramble, chosen at the top of **Event setup**: **Classic** (shared pool, tap who did what) or **Blind Draw**. The team does the same blocks, but they are **dealt to the athletes at random, in equal shares of work points**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
+
+**Setup (Blind Draw):** the same Athletes, Hyrox and Division dropdowns and name boxes as Classic, plus:
+- **Passes per athlete:** None, 1, 3, 5 or **Unlimited** (default).
+- **Work points per block.** The total is always **200 points per 1× Hyrox** (400 for 2×; 100 each for 4 athletes).
+  - The defaults are each block's **median split across every finished Scramble event in Records** (Classic and Blind Draw, one copy per event), scaled to that total, so they shift as more events are recorded.
+  - A block with fewer than 4 results uses its starting value: Run 11.9, SkiErg 3.5, Sled Push 1.8, Sled Pull 3.9, BBJ 3.3, RowErg 3.0, Farmers Carry 2.0, Lunges 3.4, Wall Balls 3.2.
+  - Offline, the last weights worked out on the device are used.
+  - **− / +** change a block by 0.1 and rescale all the others in proportion, so the total stays the same. **Reset to defaults** goes back.
+  - At half multipliers, the rounded-up blocks are included and every weight shrinks slightly to keep the total exact.
+- **Deal check:** points per athlete. **This is the deal that will be used.** It's made when you change athletes, Hyrox or points, and **↻ Re-deal** shuffles again. **Save** keeps it, and **Start** uses exactly that deal. Renaming keeps the deal. Each deal is used for one event; the next event gets a fresh one.
+- **How it deals:** blocks are spread at random, then moved and swapped between the heaviest and lightest lists until the point totals match (usually within 0.1). Each list is then shuffled. Athletes may get different numbers of blocks, since a run is worth far more than a Farmers Carry lap.
+
+**Board:**
+- **Header:** Home, team clock, blocks and % of points done, Undo / Redo, •••.
+- **Station column (left):** Run, Ski, Push, Pull, BBJ, Row, Carry, Lunge, WB, each with team done/total, a progress bar and ✓ when complete. Equipment notes ("1 of 2 in use", "sled in use · DavidB", "waiting · Mxue", amber when full). With 6 or more athletes it shows counts only. In portrait it becomes chips across the top.
+- **Athlete cards:** 2×2 for 4 athletes, 3×2 for 5–6, 4×2 for 7–8 (2 columns in portrait). Each shows:
+  - name, x of n blocks, % of their points and passes left;
+  - the current block in a panel tinted with the station color, with an equipment badge;
+  - **Pass** and **Done ✓** side by side, the same size;
+  - the hidden-card count and their last split.
+  - Before Start, cards show how many cards are dealt, face down.
+- **Done** logs the block and reveals the next card, briefly showing the split.
+- **Pass** puts the current block back into the athlete's own hidden list at a random later spot and draws the next one. It's disabled on the last card or when no passes are left.
+- **Equipment** (1 sled shared by push and pull, 2 SkiErgs, 2 rowers, 2 wall ball targets): whoever drew a card needing it first holds it; later ones wait. When the equipment is taken, Pass turns amber and says why ("Pass · sled busy"). It updates on every tap. The app only knows taps, not where people stand.
+- **All done:** a finished athlete's card shows **✓ All done** and, optionally, **Claim a hidden card** from any teammate with hidden cards (their hidden count and points left are shown). A claim takes a random hidden card, never the one they're on, and it counts for the claimer.
+- **Undo / Redo** cover Done, Pass and Claim, board-wide; the changed card shows "Undone" or "Redone".
+- The team clock stops when every block is done, and the results open.
+
+**Results:** the usual Scramble report, titled **Blind Draw**, plus **the deal revealed**: for each athlete, the points dealt and done, passes, claims, and their blocks in the order done (⇠ marks a claimed block).
+
+**CSV:** the Scramble columns, plus `mode,blind-draw`, `bd_passes`, `bd_points` (points per block), one `bd_dealt` row per athlete (their dealt list), and one `bd_action` row per pass or claim (time, athlete, `pass` or `claim`, block, and who it was claimed from). The file name ends in `-blind`, for example `hyrox-scramble-2026-12-13-1100-4ath-2x-blind.csv`.
+
 ## Hyrox Timer
 
 Individual workouts on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
@@ -151,7 +186,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 
 ## Records
 
-Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Timer · individual** or **Timer · doubles**. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
+Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Scramble · Blind Draw**, **Timer · individual** or **Timer · doubles**. Blind Draw events have the same tabs and athlete profiles as Classic Scramble, but their own leaderboards and stats. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
@@ -207,7 +242,7 @@ The same tabs, tiles and result pages as Timer · individual, for teams instead 
 
 ### All events (athlete profiles)
 
-Both the Scramble and the Timer profile of an athlete show **All events** once they have finished both a Scramble event and a Timer workout (profiles link to each other):
+Both the Scramble and the Timer profile of an athlete show **All events** once they have finished both a Scramble event (Classic or Blind Draw) and a Timer workout (profiles link to each other):
 - A chart of run pace over time: Scramble 1 km run splits and Timer pace per km.
 - A table of each station **per full volume** for Scramble, Timer and both together. A Scramble station block is part of a full station (one ÷ its blocks per Hyrox, e.g. a 250 m SkiErg block is ¼), so its split is scaled up the same way as a Timer station at 25%.
 - Scramble splits come from a relay and Timer splits from a solo effort, and both include transitions, so they're shown side by side rather than ranked together.
