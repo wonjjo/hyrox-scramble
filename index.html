@@ -161,6 +161,9 @@
   .bal b { display: block; color: var(--text-primary); font-size: 20px; margin-top: 2px; }
   .setup.wide { max-width: 1080px; }
   .dealrow { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .note.warnnote { border-left-color: #f6c25b; color: var(--text-primary); }
+  .bal.stale b { color: #f6c25b; }
+  .bdsetup .sel { display: inline-flex; flex-direction: column; margin-bottom: 4px; }
   table.bdw { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.bdw td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
   table.bdw td.num { text-align: right; white-space: nowrap; }
@@ -964,7 +967,6 @@ function renderSetup() {
   const rounded = counts.filter(c => c.n !== c.exact);
   $app.innerHTML = `<div class="page"><div class="setup ${draft.mode === 'blind' ? 'wide' : ''}">
     <h1>Event setup</h1>
-    <div class="modeseg">${[['classic', 'Classic', 'Shared pool, tap who did what'], ['blind', 'Blind Draw', 'Hidden dealt lists, one block at a time']].map(([k, l, s]) => `<button class="${draft.mode === k ? 'on' : ''}" data-act="bdMode" data-v="${k}" ${locked ? 'disabled' : ''}>${l}<small>${s}</small></button>`).join('')}</div>
     <p>Choose the team size, how many Hyrox the team completes together, and the division. Names are optional: blank ones stay “Athlete 1”, “Athlete 2”… and can be filled in any time, even mid-event. Everything is saved on this device.</p>
     <div class="cfg">
       <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
@@ -977,6 +979,9 @@ function renderSetup() {
         ${locked && !d.division ? '<option selected>Not recorded</option>' : ''}
         ${DIVISIONS.map(v => `<option value="${v}" ${v === d.division ? 'selected' : ''}>${v}</option>`).join('')}
       </select></label>
+      <label class="sel"><span>Mode</span><select data-cfg="mode" ${locked ? 'disabled' : ''}>
+        <option value="classic" ${draft.mode !== 'blind' ? 'selected' : ''}>Classic</option><option value="blind" ${draft.mode === 'blind' ? 'selected' : ''}>Blind Draw</option>
+      </select></label>
       <div class="cfgsum"><b>${total}</b> blocks<br><span>${(d.hyrox / d.athletes).toFixed(2).replace(/\.?0+$/, '')} Hyrox per athlete</span></div>
     </div>
     ${locked ? '<p class="note">An event is in progress, so the athlete count, Hyrox and division are locked. Reset the event (••• menu) to change them. Names can still be edited.</p>' : ''}
@@ -986,8 +991,8 @@ function renderSetup() {
     <div class="namegrid">${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
       <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}</div>
     ${renderBdSetup(d, locked)}
-    <div class="btns"><button class="btn" data-act="saveNames">Save</button>
-    <button class="btn ghost" data-act="cancelNames">Cancel</button></div>
+    <div class="btns"><button class="btn" data-act="saveNames" ${!locked && draft.mode === 'blind' && bdDraftState(d).stale ? 'disabled title="Re-deal first"' : ''}>Save</button>
+    <button class="btn ghost" data-act="cancelNames">Cancel</button>${!locked && draft.mode === 'blind' && bdDraftState(d).stale ? '<span class="sub2" style="align-self:center">Re-deal before saving</span>' : ''}</div>
   </div></div>`;
 }
 function captureDraftNames() {
@@ -1200,13 +1205,15 @@ function bdDraftInit() {
 /** The weights, points and deal for the draft; deals again when athletes, Hyrox or points no longer match. */
 function bdDraftState(d) {
   const def = bdDefaults(), rel = draft.bdRel || def.rel, pts = bdPoints(rel, d.hyrox);
-  const sig = `${d.athletes}|${d.hyrox}|${BLOCKS.map(b => pts[b.key].toFixed(4)).join(',')}`;
+  const sig = `${d.athletes}|${d.hyrox}`;
   if (!draft.bdDeal || draft.bdDeal.sig !== sig) draft.bdDeal = { sig, athletes: d.athletes, hyrox: d.hyrox, pts, decks: bdDeal(d.athletes, d.hyrox, pts) };
-  return { def, rel, pts };
+  // Points changed since this deal: the totals are now uneven until the team deals again
+  const stale = BLOCKS.some(b => Math.abs(draft.bdDeal.pts[b.key] - pts[b.key]) > 1e-6);
+  return { def, rel, pts, stale };
 }
 function renderBdSetup(d, locked) {
   if (draft.mode !== 'blind') return '';
-  const { def, pts } = bdDraftState(d);
+  const { def, pts, stale } = bdDraftState(d);
   const c = bdCounts(d.hyrox), T = BD_PTS_PER_HYROX * d.hyrox;
   const loads = draft.bdDeal.decks.map(dk => bdLoad(dk, pts));
   const src = def.src === 'records' ? `from all records (${def.events} event${def.events === 1 ? '' : 's'})` : def.src === 'cache' ? 'from records (saved on this device)' : 'starting values';
@@ -1214,13 +1221,14 @@ function renderBdSetup(d, locked) {
     <h2>Blind Draw</h2>
     <div class="bdcol">
       <div>
-        <div class="lab">Passes per athlete</div>
-        <div class="chips2">${BD_PASS_OPTS.map(([v, l]) => `<button class="chip2 ${draft.bdPasses === v ? 'on' : ''}" data-act="bdPasses" data-v="${v}" ${locked ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <label class="sel"><span>Passes per athlete</span><select data-cfg="bdPasses" ${locked ? 'disabled' : ''}>
+          ${BD_PASS_OPTS.map(([v, l]) => `<option value="${v}" ${draft.bdPasses === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p class="note">A pass puts the block back into the athlete's own hidden list at a random later spot and draws the next one.</p>
         <div class="lab" style="margin-top:16px">Deal check · points per athlete</div>
-        <div class="bal">${loads.map((v, i) => `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b>${v.toFixed(1)}</b>points</div>`).join('')}</div>
-        <div class="dealrow"><p class="note">${locked ? 'The event is running with this deal.' : 'This is the deal that will be used. The lists stay hidden; only the totals are shown. A new deal is made when athletes, Hyrox or points change.'}</p>
-          ${locked ? '' : '<button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button>'}</div>
+        <div class="bal ${stale ? 'stale' : ''}">${loads.map((v, i) => `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b>${v.toFixed(1)}</b>points</div>`).join('')}</div>
+        <div class="dealrow">${locked ? '<p class="note">The event is running with this deal.</p>'
+          : stale ? `<p class="note warnnote"><b>Points changed, so the totals above are uneven.</b> Re-deal to balance them before saving.</p><button class="btn" data-act="bdRedeal">↻ Re-deal</button>`
+          : '<p class="note">This is the deal that will be used. The lists stay hidden; only the totals are shown. Changing athletes or Hyrox deals again automatically; after changing points, tap Re-deal.</p><button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button>'}</div>
       </div>
       <div>
         <div class="lab">Work points per block · ${src}</div>
@@ -1229,7 +1237,7 @@ function renderBdSetup(d, locked) {
           <td class="num"><span class="step"><button data-act="bdW" data-k="${b.key}" data-d="-1" ${locked ? 'disabled' : ''}>−</button><b>${pts[b.key].toFixed(1)}</b><button data-act="bdW" data-k="${b.key}" data-d="1" ${locked ? 'disabled' : ''}>+</button></span></td>
           <td class="num sub2">×${c[b.key]} = ${(pts[b.key] * c[b.key]).toFixed(1)}</td></tr>`).join('')}
           <tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${T} · ${fmtNum(T / d.athletes, 1)} each</b></td></tr></tbody></table>
-        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses its starting value. Changing one block rescales the others to keep the total. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
+        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses its starting value. Changing one block rescales the others to keep the total; then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
       </div>
     </div></div>`;
 }
@@ -3082,11 +3090,9 @@ $app.addEventListener('click', e => {
       view = setupReturn(); render(); break;
     }
     case 'cancelNames': draft = null; view = setupReturn(); render(); break;
-    case 'bdMode': captureDraftNames(); draft.mode = b.dataset.v; renderSetup(); break;
-    case 'bdPasses': captureDraftNames(); draft.bdPasses = b.dataset.v; renderSetup(); break;
     case 'bdW': { captureDraftNames(); const d0 = { athletes: draft.athletes, hyrox: draft.hyrox }; draft.bdRel = bdAdjust(draft.bdRel || bdDefaults().rel, d0.hyrox, b.dataset.k, +b.dataset.d); renderSetup(); break; }
     case 'bdReset': captureDraftNames(); draft.bdRel = null; renderSetup(); break;
-    case 'bdRedeal': captureDraftNames(); draft.bdDeal = null; renderSetup(); toast('Dealt again'); break;
+    case 'bdRedeal': captureDraftNames(); draft.bdDeal = null; renderSetup(); break;
     case 'bdDone': bdDone(+b.dataset.m); break;
     case 'bdPass': bdPass(+b.dataset.m); break;
     case 'bdClaim': bdClaim(+b.dataset.m, +b.dataset.f); break;
@@ -3098,7 +3104,7 @@ $app.addEventListener('change', e => {
   const sel = e.target.closest('select[data-cfg]');
   if (!sel || !draft) return;
   captureDraftNames();
-  draft[sel.dataset.cfg] = sel.dataset.cfg === 'division' ? sel.value : Number(sel.value);
+  draft[sel.dataset.cfg] = ['division', 'mode', 'bdPasses'].includes(sel.dataset.cfg) ? sel.value : Number(sel.value);
   renderSetup();
 });
 

@@ -84,17 +84,18 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 
 ## Blind Draw (Scramble mode)
 
-A second way to run Hyrox Scramble, chosen at the top of **Event setup**: **Classic** (shared pool, tap who did what) or **Blind Draw**. The team does the same blocks, but they are **dealt to the athletes at random, in equal shares of work points**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
+A second way to run Hyrox Scramble, chosen with the **Mode** dropdown in **Event setup** (after Athletes, Hyrox and Division): **Classic** (shared pool, tap who did what) or **Blind Draw**. The team does the same blocks, but they are **dealt to the athletes at random, in equal shares of work points**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
 
 **Setup (Blind Draw):** the same Athletes, Hyrox and Division dropdowns and name boxes as Classic, plus:
-- **Passes per athlete:** None, 1, 3, 5 or **Unlimited** (default).
+- **Passes per athlete** (dropdown): None, 1, 3, 5 or **Unlimited** (default).
 - **Work points per block.** The total is always **200 points per 1× Hyrox** (400 for 2×; 100 each for 4 athletes).
   - The defaults are each block's **median split across every finished Scramble event in Records** (Classic and Blind Draw, one copy per event), scaled to that total, so they shift as more events are recorded.
   - A block with fewer than 4 results uses its starting value: Run 11.9, SkiErg 3.5, Sled Push 1.8, Sled Pull 3.9, BBJ 3.3, RowErg 3.0, Farmers Carry 2.0, Lunges 3.4, Wall Balls 3.2.
   - Offline, the last weights worked out on the device are used.
   - **− / +** change a block by 0.1 and rescale all the others in proportion, so the total stays the same. **Reset to defaults** goes back.
+  - Changing points makes the current deal uneven: the Deal check shows the new totals in amber, and **Save is disabled until you tap ↻ Re-deal**.
   - At half multipliers, the rounded-up blocks are included and every weight shrinks slightly to keep the total exact.
-- **Deal check:** points per athlete. **This is the deal that will be used.** It's made when you change athletes, Hyrox or points, and **↻ Re-deal** shuffles again. **Save** keeps it, and **Start** uses exactly that deal. Renaming keeps the deal. Each deal is used for one event; the next event gets a fresh one.
+- **Deal check:** points per athlete. **This is the deal that will be used.** Changing athletes or Hyrox deals again automatically; after changing points you must **↻ Re-deal**, which can also be tapped any time to shuffle again. **Save** keeps it, and **Start** uses exactly that deal. Renaming keeps the deal. Each deal is used for one event; the next event gets a fresh one.
 - **How it deals:** blocks are spread at random, then moved and swapped between the heaviest and lightest lists until the point totals match (usually within 0.1). Each list is then shuffled. Athletes may get different numbers of blocks, since a run is worth far more than a Farmers Carry lap.
 
 **Board:**
