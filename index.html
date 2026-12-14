@@ -366,7 +366,7 @@
   .namechips span.unnamed { color: var(--text-muted); font-weight: 500; }
   .namechips i { width: 10px; height: 10px; border-radius: 50%; }
 
-  /* ---------- Hyrox Timer ---------- */
+  /* ---------- Hyrox Sim (internally "timer": t* functions, hyroxTimer.* storage, hyrox-timer CSVs) ---------- */
   .tpage { height: 100dvh; display: grid; grid-template-rows: auto 1fr; gap: 8px; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   .ttop { display: flex; align-items: center; justify-content: space-between; min-height: 60px; gap: 12px; }
   .ttop h1 { font-size: 22px; margin: 0; }
@@ -1142,7 +1142,7 @@ function renderHome() {
         ${(() => { const S = globalStats('blind'), b = S.ranked[0];
           return `<div class="kn"><span>Shuffle events</span><b>${S.fin.length}</b><i>${b ? `best solo-eq ${fmt(b.M.soloEq)}` : 'none finished yet'}</i></div>`; })()}
         ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Timer workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
+          return `<div class="kn"><span>Sim workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${(() => { const T = tStatsAll('doubles'), un = T.list.filter(W => W.unsaved).length;
           return `<div class="kn"><span>Doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="doubles">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
@@ -1154,12 +1154,12 @@ function renderHome() {
     <div class="evgrid">
       ${card('scramble')}
       ${card('shuffle')}
-      <section class="card home-card tool"><div class="tag">Individual</div><h2>Hyrox Timer</h2>
+      <section class="card home-card tool"><div class="tag">Individual</div><h2>Hyrox Sim</h2>
         <p class="desc">Each athlete sets up their own workout (runs, stations, volume) and runs their own clock. Up to 6 can train at once, starting at different times.</p>
         ${(() => { const run = tRunning(), fin = tb.athletes.filter(a => a.end), wait = tb.athletes.filter(a => !a.start);
           if (!tb.athletes.length) return '<div class="status">No one on the board. Add an athlete to begin.</div>';
           return `<div class="status">${run.length ? `<span class="live">● ${run.length} in progress</span> · ${run.map(a => `${esc(a.name)} <span class="tlive" data-id="${a.id}">${fmt(Date.now() - a.start)}</span>`).join(' · ')}` : 'No one running right now.'}${fin.length ? `<br>${fin.length} finished: ${fin.map(a => `${esc(a.name)} ${fmt(a.end - a.start)}`).join(' · ')}` : ''}${wait.length ? `<br>${wait.length} waiting to start: ${wait.map(a => esc(a.name)).join(', ')}` : ''}</div>`; })()}
-        <div class="btns"><button class="btn" data-tact="openTimer">Open Timer</button></div></section>
+        <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button></div></section>
     </div>
     <section class="card home-card"><div class="tag">All events</div><h2>Records</h2>${recCard}
       <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="records">Open records</button></div></section>
@@ -1599,7 +1599,7 @@ function bdRevealHTML(D) {
 
 /* ================= Render: event report (current event or any record) ================= */
 let reportId = null, athleteKey = null, recTab = 'events', recCat = 'scramble';
-const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Hyrox Shuffle'], ['timer', 'Timer · individual'], ['doubles', 'Timer · doubles']];
+const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Hyrox Shuffle'], ['timer', 'Sim · individual'], ['doubles', 'Sim · doubles']];
 const scCat = () => (recCat === 'blind' ? 'blind' : 'scramble');
 
 function renderReport(D, opts = {}) {
@@ -2284,7 +2284,7 @@ function renderAthlete(k) {
   const labels = mine.map(x => evLabel(x.D, Ds));
   $app.innerHTML = `<div class="page results records">
     <div class="rhead"><div><h1>${whoP(P)}</h1><div class="meta">${P.events.length} finished event${P.events.length === 1 ? '' : 's'} · first ${evDate(P.events[0].a.D)} · latest ${evDate(P.events[P.events.length - 1].a.D)}</div></div>
-      <div class="btns">${tStatsAll().athletes.some(Q => Q.key === k) ? `<button class="btn ghost" data-tact="openTAth" data-cat="timer" data-k="${esc(k)}">Timer profile</button>` : ''}<button class="btn ghost" data-act="backRecords">← Records</button></div></div>
+      <div class="btns">${tStatsAll().athletes.some(Q => Q.key === k) ? `<button class="btn ghost" data-tact="openTAth" data-cat="timer" data-k="${esc(k)}">Sim profile</button>` : ''}<button class="btn ghost" data-act="backRecords">← Records</button></div></div>
     <div class="tiles">
       <div class="tile hero"><div class="k">Avg run split</div><div class="v">${fmt(r.avg)}</div><div class="s">${r.n} runs · best ${r.min ? fmt(r.min.split) : '–'}</div></div>
       <div class="tile"><div class="k">Avg station split</div><div class="v">${fmt(s.avg)}</div><div class="s">${s.n} station blocks</div></div>
@@ -2513,7 +2513,7 @@ const tNotDl = l => l.filter(a => a.end && !a.dl);
 const tNamesList = l => { const n = l.map(a => esc(a.name)); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
 function tBoardMenu() {
   const fin = tb.athletes.filter(a => a.end), nd = tNotDl(fin);
-  modal(`<h2>Hyrox Timer</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p><div class="stack">
+  modal(`<h2>Hyrox Sim</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p><div class="stack">
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Records</button>
       <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs${nd.length ? ` (${nd.length} not downloaded yet)` : ''}</button>
@@ -2777,7 +2777,7 @@ function renderTimer() {
   });
   h += '</div>';
   $app.innerHTML = `<div class="tpage">
-    <div class="ttop"><div class="tleft">${HOME_BTN}<h1>Hyrox Timer <span class="sub2">· ${n ? `${n} on the board${tRunning().length ? ` · ${tRunning().length} running` : ''}` : 'add an athlete to begin'}</span></h1></div>
+    <div class="ttop"><div class="tleft">${HOME_BTN}<h1>Hyrox Sim <span class="sub2">· ${n ? `${n} on the board${tRunning().length ? ` · ${tRunning().length} running` : ''}` : 'add an athlete to begin'}</span></h1></div>
       <div class="actions"><button class="btn ghost" data-tact="add" ${n >= T_MAX ? 'disabled' : ''}>+ Athlete</button><button class="btn ghost" data-tact="addd" ${n >= T_MAX ? 'disabled' : ''}>+ Doubles</button>
         <button class="btn ghost big" data-tact="undo" ${tb.taps.length ? '' : 'disabled'}>Undo</button>
         <button class="btn ghost big" data-tact="redo" ${tb.redo.length ? '' : 'disabled'}>Redo${tb.redo.length > 1 ? ` (${tb.redo.length})` : ''}</button>
@@ -2831,14 +2831,14 @@ function tResultPage(W, btns, list) {
       ${tile('Projected full Hyrox <span class="proj" style="position:static">Est.</span>', proj ? fmt(proj.total) : '–', proj ? srcText : 'needs at least one run')}
     </div>
     ${proj ? `<section class="card"><h2>Projected full Hyrox, from parts</h2>
-      <p class="hint">Today's run pace over 8 km and today's stations scaled to full volume. Stations not done today come from ${W.team ? "the team's" : esc(W.name) + "'s"} own average in ${W.team ? 'Doubles' : 'Timer'} records (dashed orange), or a typical time when there's no history yet (dashed gray).</p>
+      <p class="hint">Today's run pace over 8 km and today's stations scaled to full volume. Stations not done today come from ${W.team ? "the team's" : esc(W.name) + "'s"} own average in ${W.team ? 'Doubles' : 'Sim'} records (dashed orange), or a typical time when there's no history yet (dashed gray).</p>
       <div class="tparts">${proj.parts.map(x => x.src === 'today' ? `<span style="background:${BLOCK_COLORS[x.b]};color:#191919">${x.label || BLOCK_SHORT[x.b]} ${x.b === 'run' ? '= ' : ''}${fmt(x.ms)}</span>`
         : `<span class="${x.src === 'avg' ? 'own' : 'typ'}">${BLOCK_SHORT[x.b]} ${fmt(x.ms)} ${x.src === 'avg' ? `your avg ×${x.n}` : 'typical'}</span>`).join('')}</div>
       <details class="defs"><summary>How this is calculated</summary><ul>
         <li><b>Hyrox volume</b> = ½ × (km run ÷ 8) + ½ × (station % ÷ 8). This workout: ${fmtNum((p.runs * p.dist) / 1000, 1)} km and ${tPlanStations(p).reduce((s, k) => s + p.st[k] * tCnt(p, k), 0)}% of stations, so ${fmtNum(M.vol)}.</li>
         <li><b>At today's rate</b> = total time ÷ volume. It's a quick, linear figure.</li>
-        <li><b>Projected full Hyrox</b> adds up the parts above. Your averages come from your other finished Timer workouts, scaled to full volume. Both figures assume no fatigue over a full Hyrox, so they're optimistic for short workouts, and short runs (such as 500 m) flatter your per-km pace.</li>
-        <li><b>vs your best</b> compares each segment with your best per full volume for that station in earlier Timer workouts (runs: pace per km at the same run distance). <b>PB</b> means faster than all of them by at least a second.</li></ul></details></section>` : ''}
+        <li><b>Projected full Hyrox</b> adds up the parts above. Your averages come from your other finished Sim workouts, scaled to full volume. Both figures assume no fatigue over a full Hyrox, so they're optimistic for short workouts, and short runs (such as 500 m) flatter your per-km pace.</li>
+        <li><b>vs your best</b> compares each segment with your best per full volume for that station in earlier Sim workouts (runs: pace per km at the same run distance). <b>PB</b> means faster than all of them by at least a second.</li></ul></details></section>` : ''}
     ${S.length ? `<section class="card"><h2>Segments</h2><p class="hint">In the order they were done. Each split runs from the previous tap (or Start), so it includes the transition.${pbs ? ` <b>${pbs} PB${pbs === 1 ? '' : 's'}</b> in this workout.` : ''}</p>
       <div class="tstrip">${S.map(r => `<span style="background:${BLOCK_COLORS[r.b]};flex:${r.split}" title="${r.b === 'run' ? 'Run ' + r.k : BLOCK[r.b].name} ${fmt(r.split)}">${r.b === 'run' ? 'R' + r.k : BLOCK_SHORT[r.b]} ${fmt(r.split)}</span>`).join('')}</div>
       <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="num">#</th><th>Segment</th><th class="num">Volume</th><th class="num">Split</th><th class="num">Per full volume</th><th class="num">vs your best</th><th class="num">Clock</th></tr></thead><tbody>${segRows}</tbody></table></div></section>` : ''}
@@ -2877,7 +2877,7 @@ function tDownload(a) {
   const blob = new Blob([tCsv(a)], { type: 'text/csv' });
   const el = document.createElement('a');
   el.href = URL.createObjectURL(blob);
-  el.download = `hyrox-${a.team ? 'doubles' : 'timer'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
+  el.download = `hyrox-sim-${a.team ? 'doubles' : 'individual'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
   document.body.appendChild(el); el.click(); el.remove();
   setTimeout(() => URL.revokeObjectURL(el.href), 2000);
   // Reminder state: a finished workout whose CSV has been downloaded (the app can't see where the file goes after that)
@@ -3069,8 +3069,8 @@ function tRecMeta(T) {
   return `${T.fin.length} finished workout${T.fin.length === 1 ? '' : 's'}${unf ? ` (+${unf} unfinished)` : ''} · ${T.athletes.length} ${T.noun[0]}${T.athletes.length === 1 ? '' : 's'}${un ? ` · ${un} on this device only` : ''}`;
 }
 function tRecordsBody(T) {
-  if (!T.list.length && T.cat === 'doubles') return `<section class="card"><h2>Timer · doubles</h2><p class="hint">No doubles workouts yet. On the Timer board, tap <b>+ Doubles team</b>. A team has one clock and one column, and its workouts are kept here, separate from the partners' individual records.</p></section>`;
-  if (!T.list.length) return `<section class="card"><h2>Timer · individual</h2><p class="hint">No Timer workouts yet. Workouts finished on the Timer board show up here straight away (on this device). Add their CSVs to <code>records/</code> to keep them for good and see them on every device.</p></section>`;
+  if (!T.list.length && T.cat === 'doubles') return `<section class="card"><h2>Sim · doubles</h2><p class="hint">No doubles workouts yet. On the Sim board, tap <b>+ Doubles team</b>. A team has one clock and one column, and its workouts are kept here, separate from the partners' individual records.</p></section>`;
+  if (!T.list.length) return `<section class="card"><h2>Sim · individual</h2><p class="hint">No Sim workouts yet. Workouts finished on the Sim board show up here straight away (on this device). Add their CSVs to <code>records/</code> to keep them for good and see them on every device.</p></section>`;
   const tabs = [['workouts', 'Workouts'], ['leaders', 'Leaderboards'], ['athletes', T.noun[2]], ['stations', 'Stations'], ['trends', 'Trends']];
   const withProj = T.fin.filter(W => tM(W).proj);
   const bestProj = withProj.slice().sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0];
@@ -3120,7 +3120,7 @@ function tRecLeaders(T) {
   const vol = T.athletes.map(P => ({ P, v: P.fin.reduce((s, W) => s + tM(W).vol, 0), n: P.fin.length })).filter(x => x.n).sort((x, y) => y.v - x.v);
   return `<div class="twocol">
       ${board('Projected full Hyrox', "Each athlete's best estimate. Stations they skipped that day come from their own averages (or typical times).", projBest, x => fmt(tM(x.W).proj.total), x => `${evDate(x.W)} · ${tPlanLabel(x.W.plan)}`)}
-      ${board('Run pace', 'Average pace per km over all Timer runs, at least 3 runs. Short runs give a faster pace than 1 km runs.', pace, x => `${fmt(x.avg)} /km`, x => `${x.n} runs · best ${fmt(x.best)} /km`)}
+      ${board('Run pace', 'Average pace per km over all Sim runs, at least 3 runs. Short runs give a faster pace than 1 km runs.', pace, x => `${fmt(x.avg)} /km`, x => `${x.n} runs · best ${fmt(x.best)} /km`)}
       ${board('Most work', 'Hyrox volume of all finished workouts.', vol, x => fmtNum(x.v, 1), x => `${x.n} workout${x.n === 1 ? '' : 's'}`)}
     </div>
     <h2 class="sech">Best times by workout</h2><p class="hint" style="font-size:14px;margin:0 0 12px">Only the exact same workout is compared (same runs, distance, stations and volume).</p>
@@ -3203,7 +3203,7 @@ function renderTAthlete(k) {
   const labels = P.fin.map(W => evLabel(W, P.fin)), sub = P.fin.map(W => tPlanLabel(W.plan));
   const inScramble = cat === 'timer' && athByKey(globalStats('scramble'), k);
   $app.innerHTML = `<div class="page results records">
-    <div class="rhead"><div><h1>${tWho(P)}</h1><div class="meta">${cat === 'doubles' ? `Doubles team${P.all.length && tDivLabel(P.all[P.all.length - 1].division) ? ` · ${tDivLabel(P.all[P.all.length - 1].division).replace('Doubles ', '')}` : ''}` : 'Hyrox Timer'} · ${P.fin.length} finished workout${P.fin.length === 1 ? '' : 's'}${P.all.length ? ` · first ${evDate(P.all[0])} · latest ${evDate(P.all[P.all.length - 1])}` : ''}</div></div>
+    <div class="rhead"><div><h1>${tWho(P)}</h1><div class="meta">${cat === 'doubles' ? `Doubles team${P.all.length && tDivLabel(P.all[P.all.length - 1].division) ? ` · ${tDivLabel(P.all[P.all.length - 1].division).replace('Doubles ', '')}` : ''}` : 'Hyrox Sim'} · ${P.fin.length} finished workout${P.fin.length === 1 ? '' : 's'}${P.all.length ? ` · first ${evDate(P.all[0])} · latest ${evDate(P.all[P.all.length - 1])}` : ''}</div></div>
       <div class="btns">${inScramble ? `<button class="btn ghost" data-act="openAthlete" data-k="${esc(k)}">Scramble profile</button>` : ''}<button class="btn ghost" data-tact="trecords" data-cat="${cat}">← Records</button></div></div>
     <div class="tiles">
       ${tile('Best projected full Hyrox <span class="proj" style="position:static">Est.</span>', bestProj ? fmt(tM(bestProj).proj.total) : '–', bestProj ? `${evDate(bestProj)} · ${tPlanLabel(bestProj.plan)}` : 'needs a workout with a run', 'hero')}
@@ -3211,7 +3211,7 @@ function renderTAthlete(k) {
       ${tile('Hyrox volume', fmtNum(P.fin.reduce((s, W) => s + tM(W).vol, 0), 1), `${P.fin.length} workout${P.fin.length === 1 ? '' : 's'} · ${fmtNum(P.fin.reduce((s, W) => s + tM(W).km, 0), 1)} km run`)}
       ${tile('Station time', fmt(P.fin.reduce((s, W) => s + tM(W).stTime, 0)), `${P.fin.reduce((s, W) => s + tM(W).sts.length, 0)} stations`)}
     </div>
-    <section class="card"><h2>Stations, per full volume</h2><p class="hint">Splits scaled to full Hyrox volume, including the transition. These averages fill in skipped stations in this athlete's projections. Rank compares averages with every ${cat === 'doubles' ? 'doubles team' : 'Timer athlete'}.</p>
+    <section class="card"><h2>Stations, per full volume</h2><p class="hint">Splits scaled to full Hyrox volume, including the transition. These averages fill in skipped stations in this athlete's projections. Rank compares averages with every ${cat === 'doubles' ? 'doubles team' : 'Sim athlete'}.</p>
       <div class="tablewrap"><table><thead><tr><th>Station</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Best</th><th class="num">Rank</th></tr></thead><tbody>${stRows}</tbody></table></div></section>
     ${P.fin.length > 1 ? `<div class="twocol">
       <section class="card"><h2>Projected full Hyrox</h2><p class="hint">Workout by workout.</p>
@@ -3248,12 +3248,12 @@ function allEventsSection(k, pre) {
   const name = (Q || P || {}).name || '';
   const sc = ['scramble', 'blind'].flatMap(c => (athByKey(globalStats(c), k) || { events: [] }).events), tm = Q ? Q.fin : [];
   if (!sc.length || !tm.length) {
-    return `<section class="card"><h2>All events</h2><p class="hint">Combines ${esc(name)}'s run pace and station times from Hyrox Scramble and the Timer. It appears once ${esc(name)} has finished ${sc.length ? 'a Timer workout' : 'a Hyrox Scramble event'} too.</p></section>`;
+    return `<section class="card"><h2>All events</h2><p class="hint">Combines ${esc(name)}'s run pace and station times from Hyrox Scramble and the Sim. It appears once ${esc(name)} has finished ${sc.length ? 'a Sim workout' : 'a Hyrox Scramble event'} too.</p></section>`;
   }
   // Scramble: a run block is 1 km; a station block is 1/perHyrox of the full station (e.g. 250 m of SkiErg = ¼)
   const pts = [
     ...sc.map(e => ({ t: e.a.D.start, tool: 'scramble', sub: `Scramble · ${evSetup(e.a.D)}`, run: avgOf(e.list.filter(r => r.b === 'run').map(r => r.split)) })),
-    ...tm.map(W => ({ t: W.start, tool: 'timer', sub: `Timer · ${tPlanLabel(W.plan)}`, run: tM(W).runPace })),
+    ...tm.map(W => ({ t: W.start, tool: 'timer', sub: `Sim · ${tPlanLabel(W.plan)}`, run: tM(W).runPace })),
   ].sort((a, b) => a.t - b.t);
   const labels = pts.map(x => new Date(x.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
   const ser = tool => pts.map(x => (x.tool === tool ? x.run : null));
@@ -3263,9 +3263,9 @@ function allEventsSection(k, pre) {
   const cell = l => (l.length ? `${fmt(avgOf(l))} <span class="sub2">×${l.length}</span>` : '<span class="muted">–</span>');
   const rows = [['Run', 'per km', scRuns, tmRuns], ...T_STATIONS.map(kk => [BLOCK[kk].name, `${T_FULL[kk]} ${T_UNIT[kk]}`, scSt(kk), tmSt(kk)])].map(([n, u, a, b]) =>
     `<tr><td>${n} <span class="sub2">${u}</span></td><td class="num">${cell(a)}</td><td class="num">${cell(b)}</td><td class="num"><b>${a.length + b.length ? fmt(avgOf([...a, ...b])) : '–'}</b></td></tr>`).join('');
-  return `<section class="card"><h2>All events</h2><p class="hint">Run pace and stations per full volume from both tools, side by side. In Scramble a station block is part of a station (a 250 m SkiErg block is ¼), so it's scaled up the same way as a Timer station. Splits include transitions in both. Leaderboards and PBs stay separate by tool.</p>
-    ${chartBox(pre + '1', { labels, sub: pts.map(x => x.sub), height: 210, connect: true, yFmt: v => fmt(v), series: [{ name: 'Scramble run (1 km)', color: AE_COLORS.scramble, values: ser('scramble') }, { name: 'Timer run pace /km', color: AE_COLORS.timer, values: ser('timer') }] })}
-    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Per full volume</th><th class="num">Scramble</th><th class="num">Timer</th><th class="num">All events</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  return `<section class="card"><h2>All events</h2><p class="hint">Run pace and stations per full volume from both tools, side by side. In Scramble a station block is part of a station (a 250 m SkiErg block is ¼), so it's scaled up the same way as a Sim station. Splits include transitions in both. Leaderboards and PBs stay separate by tool.</p>
+    ${chartBox(pre + '1', { labels, sub: pts.map(x => x.sub), height: 210, connect: true, yFmt: v => fmt(v), series: [{ name: 'Scramble run (1 km)', color: AE_COLORS.scramble, values: ser('scramble') }, { name: 'Sim run pace /km', color: AE_COLORS.timer, values: ser('timer') }] })}
+    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Per full volume</th><th class="num">Scramble</th><th class="num">Sim</th><th class="num">All events</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 /* ---------- a recorded workout's result ---------- */
