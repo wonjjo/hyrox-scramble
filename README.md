@@ -92,7 +92,7 @@ A second way to run Hyrox Scramble, chosen with the **Mode** dropdown in **Event
   - The defaults are each block's **median split across every finished Scramble event in Records** (Classic and Blind Draw, one copy per event), scaled to that total, so they shift as more events are recorded.
   - A block with fewer than 4 results uses its starting value: Run 11.9, SkiErg 3.5, Sled Push 1.8, Sled Pull 3.9, BBJ 3.3, RowErg 3.0, Farmers Carry 2.0, Lunges 3.4, Wall Balls 3.2.
   - Offline, the last weights worked out on the device are used.
-  - The points table is in a collapsed **Work points per block** section (tap to open; it shows "adjusted" when the points have been changed).
+  - Points are set in a collapsed **Work points per block** section of tiles, one per block in the same style as the block-count tiles, each with large **−** / **+** buttons (tap to open; it shows "adjusted" when the points have been changed). Setup has the same width and layout in both modes; Blind Draw only adds its section below the athletes.
   - Each block shows its default time (**median**, or **est.** for a block with too few results) and, after a change, **→ the time its points now stand for**, on the same scale. Raising one block raises its time and lowers all the others slightly, because the total is fixed.
   - **− / +** change a block by 0.1 and rescale all the others in proportion, so the total stays the same. **Reset to defaults** goes back.
   - Changing points makes the current deal uneven: the Deal check shows the new totals in amber, and **Save is disabled until you tap ↻ Re-deal**.
