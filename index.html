@@ -1142,9 +1142,9 @@ function renderHome() {
         ${(() => { const S = globalStats('blind'), b = S.ranked[0];
           return `<div class="kn"><span>Shuffle events</span><b>${S.fin.length}</b><i>${b ? `best solo-eq ${fmt(b.M.soloEq)}` : 'none finished yet'}</i></div>`; })()}
         ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Sim workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
+          return `<div class="kn"><span>Sim · individual workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${(() => { const T = tStatsAll('doubles'), un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="doubles">${un} not uploaded →</button>` : ''}</div>`; })()}
+          return `<div class="kn"><span>Sim · doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="doubles">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
       </div>`;
   }

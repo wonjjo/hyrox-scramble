@@ -42,7 +42,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
   - While an event is running: **In progress**, with Back to the event and Edit names.
   - After a finished event: **Last event** with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
 - **Hyrox Sim card:** who's running (with live clocks), who's finished and who's waiting to start, plus **Open Sim**.
-- **Records card:** counts for Scramble events, Sim workouts and doubles workouts, plus the best and latest Scramble result, and a button to open Records.
+- **Records card:** counts for Scramble events, Shuffle events, Sim · individual workouts and Sim · doubles workouts, plus the best and latest Scramble result, and a button to open Records.
 - Home is also in the ••• menu, and it's the back button from Records and from a finished event's results.
 
 **Setup** (Home → Event setup & names, or ••• menu)
