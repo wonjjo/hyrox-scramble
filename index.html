@@ -2514,7 +2514,10 @@ function tAddSheet(doubles = false, edit = null) {
   const lastKey = () => (doubles ? (st.name.trim() && st.name2.trim() ? pairKey([st.name, st.name2]) : '') : nameKey(st.name));
   const draw = () => {
     if (drawing) return; drawing = true;
+    // Keep the scroll position: the sheet is rebuilt on every change, which would otherwise jump back to the top
+    const old = scrim.querySelector('.tsheet'), top = old ? old.scrollTop : 0;
     try { drawInner(); } finally { drawing = false; }
+    const nw = scrim.querySelector('.tsheet'); if (nw) nw.scrollTop = top;
   };
   const drawInner = () => {
     const p = st.plan, pk = tPresetKey(p), last = lastPlans[lastKey()];
