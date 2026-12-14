@@ -454,10 +454,11 @@
   .ts2-opt:active { transform: scale(0.98); }
   @media (max-width: 900px) { .ts2-btngrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .sel .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .ts2-ord { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
+  .ts2-ord { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
   .ts2-ord .tsq { display: flex; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 12px; padding: 6px 10px 6px 4px; min-height: 60px; color: var(--text-primary); font-size: 17px; font-weight: 700; cursor: default; }
   .ts2-ord .grip { width: 44px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 22px; cursor: grab; touch-action: none; border-radius: 8px; flex: none; }
   .ts2-ord .grip:active { background: var(--surface-3); }
+  .ts2-ord .tsq.lift { position: relative; z-index: 5; background: var(--surface-3); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 2px var(--accent); transition: none !important; }
   .ts2-ord .no { width: 24px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; }
   .ts2-ord .sw { width: 14px; height: 32px; border-radius: 4px; flex: none; }
   .ts2-ord .lb { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
@@ -2542,9 +2543,9 @@ function tAddSheet(doubles = false, edit = null) {
       <datalist id="tNames">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       <div class="ts2-top">
         <div class="ts2-lab">Preset</div>
-        <div class="ts2-btngrid">${Object.entries(T_PRESETS).filter(([k, q]) => !q.hidden).map(([k, q]) => `<button class="ts2-opt ${pk === k ? 'on' : ''}" data-p="${k}">${q.label}<small>${tPlanText(tFreshPlan(k))}</small></button>`).join('')}
+        <div class="ts2-btngrid">${Object.entries(T_PRESETS).filter(([k, q]) => !q.hidden).map(([k, q]) => `<button class="ts2-opt ${!st.custom && pk === k ? 'on' : ''}" data-p="${k}">${q.label}<small>${tPlanText(tFreshPlan(k))}</small></button>`).join('')}
           ${last ? `<button class="ts2-opt" data-p="last">${doubles ? 'Our' : 'My'} last workout<small>${tPlanLabel(last.plan)} · ${tPlanText(last.plan)}</small></button>` : ''}
-          <span class="ts2-opt custom ${pk ? '' : 'on'}" aria-current="${pk ? 'false' : 'true'}">Custom<small>${pk ? 'change anything below' : 'your own settings'}</small></span></div>
+          <button class="ts2-opt custom ${st.custom || !pk ? 'on' : ''}" data-p="custom">Custom<small>${st.custom || !pk ? 'your own settings below' : 'start from these settings'}</small></button></div>
         <div class="ts2-lab" style="margin-top:14px">Division</div>
         <div class="ts2-btnrow">${(doubles ? T_DDIVISIONS : T_DIVISIONS).map(([k, l]) => `<button class="ts2-opt sm ${st.division === k ? 'on' : ''}" data-v="${k}">${doubles ? l.replace('Doubles ', '') : l}</button>`).join('')}</div>
       </div>
@@ -2601,7 +2602,8 @@ function tAddSheet(doubles = false, edit = null) {
   scrim.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t || t.disabled) return;
     const p = st.plan, d = t.dataset;
-    if (d.p) { if (d.p === 'last') { const l = lastPlans[lastKey()]; st.plan = JSON.parse(JSON.stringify(l.plan)); if (l.division) st.division = l.division; st.customOrder = true; } else { st.plan = tFreshPlan(d.p); st.customOrder = false; } }
+    if (d.p === 'custom') st.custom = true;
+    else if (d.p) { st.custom = false; if (d.p === 'last') { const l = lastPlans[lastKey()]; st.plan = JSON.parse(JSON.stringify(l.plan)); if (l.division) st.division = l.division; st.customOrder = true; } else { st.plan = tFreshPlan(d.p); st.customOrder = false; } }
     else if (d.r) { p.runs = Math.max(0, Math.min(16, p.runs + +d.r)); regen(); }
     else if (d.d) { p.dist = +d.d; }
     else if (d.o) { p.order = d.o; }
@@ -2634,8 +2636,56 @@ function tAddSheet(doubles = false, edit = null) {
   draw();
 }
 /** Drag-and-drop for the order chips (pointer events, so it works with touch). */
+/** Vertical Order list: drag by the handle; the row follows the finger and the others slide out of the way. */
+function tDragList(el, st, draw) {
+  let d = null;
+  const sheet = el.closest('.tsheet');
+  const rows = () => [...el.children];
+  const renumber = () => rows().forEach((c, i) => { const n = c.querySelector('.no'); if (n) n.textContent = i + 1; });
+  const place = y => {
+    // Follow the pointer, then move the row in the list when it passes another row's middle
+    const lr = el.getBoundingClientRect(), top = y - lr.top - d.off;
+    const others = rows().filter(c => c !== d.li);
+    const mid = top + d.li.offsetHeight / 2;
+    const before = others.find(c => c.offsetTop + c.offsetHeight / 2 > mid) || null;
+    if (before !== d.li.nextElementSibling) {
+      const first = new Map(others.map(c => [c, c.getBoundingClientRect().top]));
+      el.insertBefore(d.li, before);
+      others.forEach(c => { const dy = first.get(c) - c.getBoundingClientRect().top; if (!dy) return;
+        c.style.transition = 'none'; c.style.transform = `translateY(${dy}px)`;
+        requestAnimationFrame(() => { c.style.transition = 'transform 0.16s ease'; c.style.transform = ''; }); });
+      renumber();
+    }
+    d.li.style.transform = `translateY(${top - d.li.offsetTop}px)`;
+  };
+  const tick = () => { // scroll the sheet while dragging near its top or bottom
+    if (!d) return;
+    const r = sheet.getBoundingClientRect(), edge = 70;
+    const v = d.y < r.top + edge ? -Math.ceil((r.top + edge - d.y) / 6) : d.y > r.bottom - 90 - edge ? Math.ceil((d.y - (r.bottom - 90 - edge)) / 6) : 0;
+    if (v && d.moved) { sheet.scrollTop += v; place(d.y); }
+    d.raf = requestAnimationFrame(tick);
+  };
+  el.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.grip'); if (!g) return;
+    const li = g.closest('.tsq'); e.preventDefault(); g.setPointerCapture(e.pointerId);
+    d = { li, g, off: e.clientY - li.getBoundingClientRect().top, y: e.clientY, y0: e.clientY, moved: false };
+    li.classList.add('lift'); d.raf = requestAnimationFrame(tick);
+  });
+  el.addEventListener('pointermove', e => { if (!d) return; d.y = e.clientY; if (Math.abs(e.clientY - d.y0) > 6) d.moved = true; place(e.clientY); });
+  const end = () => {
+    if (!d) return;
+    cancelAnimationFrame(d.raf);
+    const now = rows().map(c => +c.dataset.i), seq = st.plan.seq;
+    d = null;
+    if (now.join() !== seq.map((_, i) => i).join()) { st.plan.seq = now.map(i => seq[i]); st.customOrder = true; }
+    draw();
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
 function tDragSeq(el, st, draw) {
   if (!el) return;
+  if (el.classList.contains('ts2-ord')) return tDragList(el, st, draw);
   let from = null, ghost = null;
   el.addEventListener('pointerdown', e => {
     const chip = e.target.closest('.tsq'); if (!chip || e.target.closest('button')) return;
