@@ -1142,7 +1142,7 @@ function renderHome() {
         ${(() => { const S = globalStats('blind'), b = S.ranked[0];
           return `<div class="kn"><span>Shuffle events</span><b>${S.fin.length}</b><i>${b ? `best solo-eq ${fmt(b.M.soloEq)}` : 'none finished yet'}</i></div>`; })()}
         ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Sim · individual workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
+          return `<div class="kn"><span>Sim · singles workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${(() => { const T = tStatsAll('doubles'), un = T.list.filter(W => W.unsaved).length;
           return `<div class="kn"><span>Sim · doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="doubles">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
@@ -1154,7 +1154,7 @@ function renderHome() {
     <div class="evgrid">
       ${card('scramble')}
       ${card('shuffle')}
-      <section class="card home-card tool"><div class="tag">Individual</div><h2>Hyrox Sim</h2>
+      <section class="card home-card tool"><div class="tag">Singles &amp; doubles</div><h2>Hyrox Sim</h2>
         <p class="desc">Each athlete sets up their own workout (runs, stations, volume) and runs their own clock. Up to 6 can train at once, starting at different times.</p>
         ${(() => { const run = tRunning(), fin = tb.athletes.filter(a => a.end), wait = tb.athletes.filter(a => !a.start);
           if (!tb.athletes.length) return '<div class="status">No one on the board. Add an athlete to begin.</div>';
@@ -1599,7 +1599,7 @@ function bdRevealHTML(D) {
 
 /* ================= Render: event report (current event or any record) ================= */
 let reportId = null, athleteKey = null, recTab = 'events', recCat = 'scramble';
-const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Hyrox Shuffle'], ['timer', 'Sim · individual'], ['doubles', 'Sim · doubles']];
+const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Hyrox Shuffle'], ['timer', 'Sim · singles'], ['doubles', 'Sim · doubles']];
 const scCat = () => (recCat === 'blind' ? 'blind' : 'scramble');
 
 function renderReport(D, opts = {}) {
@@ -2877,7 +2877,7 @@ function tDownload(a) {
   const blob = new Blob([tCsv(a)], { type: 'text/csv' });
   const el = document.createElement('a');
   el.href = URL.createObjectURL(blob);
-  el.download = `hyrox-sim-${a.team ? 'doubles' : 'individual'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
+  el.download = `hyrox-sim-${a.team ? 'doubles' : 'singles'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
   document.body.appendChild(el); el.click(); el.remove();
   setTimeout(() => URL.revokeObjectURL(el.href), 2000);
   // Reminder state: a finished workout whose CSV has been downloaded (the app can't see where the file goes after that)
@@ -3070,7 +3070,7 @@ function tRecMeta(T) {
 }
 function tRecordsBody(T) {
   if (!T.list.length && T.cat === 'doubles') return `<section class="card"><h2>Sim · doubles</h2><p class="hint">No doubles workouts yet. On the Sim board, tap <b>+ Doubles team</b>. A team has one clock and one column, and its workouts are kept here, separate from the partners' individual records.</p></section>`;
-  if (!T.list.length) return `<section class="card"><h2>Sim · individual</h2><p class="hint">No Sim workouts yet. Workouts finished on the Sim board show up here straight away (on this device). Add their CSVs to <code>records/</code> to keep them for good and see them on every device.</p></section>`;
+  if (!T.list.length) return `<section class="card"><h2>Sim · singles</h2><p class="hint">No Sim workouts yet. Workouts finished on the Sim board show up here straight away (on this device). Add their CSVs to <code>records/</code> to keep them for good and see them on every device.</p></section>`;
   const tabs = [['workouts', 'Workouts'], ['leaders', 'Leaderboards'], ['athletes', T.noun[2]], ['stations', 'Stations'], ['trends', 'Trends']];
   const withProj = T.fin.filter(W => tM(W).proj);
   const bestProj = withProj.slice().sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0];
@@ -3241,7 +3241,7 @@ function tDoublesLinks(k) {
 function tPartnerLinks(P) {
   const ind = tStatsAll('timer').athletes;
   const l = (P.team || []).map(n => ind.find(Q => Q.key === nameKey(n))).filter(Boolean);
-  return `<p class="hint">Doubles results are kept separate from individual records.${l.length ? ' ' + l.map(Q => `<button class="linkbtn" data-tact="openTAth" data-cat="timer" data-k="${esc(Q.key)}">${esc(Q.name)}'s individual profile →</button>`).join(' ') : ''}</p>`;
+  return `<p class="hint">Doubles results are kept separate from singles records.${l.length ? ' ' + l.map(Q => `<button class="linkbtn" data-tact="openTAth" data-cat="timer" data-k="${esc(Q.key)}">${esc(Q.name)}'s individual profile →</button>`).join(' ') : ''}</p>`;
 }
 function allEventsSection(k, pre) {
   const P = athByKey(globalStats('scramble'), k) || athByKey(globalStats('blind'), k), T = tStatsAll(), Q = T.athletes.find(x => x.key === k);

@@ -4,7 +4,7 @@ A small platform of Hyrox training tools, run on one touchscreen or iPad. It's h
 
 - **Hyrox Scramble** (this document): a team event where 2–8 athletes share the blocks of one or more Hyrox, with one team clock.
 - **Hyrox Shuffle**: the same team event, but each athlete is dealt an equal share of the work at random and sees only their next block (see **Hyrox Shuffle** below). It has its own Home card, setup page and Records category.
-- **Hyrox Sim**: individual workouts and **doubles teams**, each with its own clock, up to 6 on the board at once (see **Hyrox Sim** below; it was called **Hyrox Timer** until Dec 14, 2026). Individual and doubles workouts each have their own Records category; see `hyrox-platform-timer-spec.md` in the project.
+- **Hyrox Sim**: singles workouts and **doubles teams**, each with its own clock, up to 6 on the board at once (see **Hyrox Sim** below; it was called **Hyrox Timer** until Dec 14, 2026). Individual and doubles workouts each have their own Records category; see `hyrox-platform-timer-spec.md` in the project.
 
 All tools share Home and Records.
 
@@ -42,7 +42,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
   - While an event is running: **In progress**, with Back to the event and Edit names.
   - After a finished event: **Last event** with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
 - **Hyrox Sim card:** who's running (with live clocks), who's finished and who's waiting to start, plus **Open Sim**.
-- **Records card:** counts for Scramble events, Shuffle events, Sim · individual workouts and Sim · doubles workouts, plus the best and latest Scramble result, and a button to open Records.
+- **Records card:** counts for Scramble events, Shuffle events, Sim · singles workouts and Sim · doubles workouts, plus the best and latest Scramble result, and a button to open Records.
 - Home is also in the ••• menu, and it's the back button from Records and from a finished event's results.
 
 **Setup** (Home → Event setup & names, or ••• menu)
@@ -125,7 +125,7 @@ The team does the same blocks as in Scramble, but they are **dealt to the athlet
 
 ## Hyrox Sim
 
-Individual workouts on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
+Singles workouts (and doubles teams, below) on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
 
 **Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot). The window has the same look as Event setup and reads top to bottom; the summary and **Cancel / Add** stay pinned at the bottom while it scrolls.
 - **Name:** a large name box with the athlete's color dot, with suggestions from names used before.
@@ -172,7 +172,7 @@ The **4 + 4** preset (SkiErg, Sled Push, Sled Pull, RowErg) was retired; older 4
 
 **Repeated stations** count fully in Hyrox volume (two 100% SkiErgs = 200%). In the CSV a repeat is written as `SkiErg 100% x2` in `stations`. Custom workouts are compared in Records only with the same stations and repeats.
 
-**Sim CSV** (one file per athlete workout, for example `hyrox-sim-individual-2026-12-11-0602-JohnO-front4.csv`; doubles files start `hyrox-sim-doubles-`. The `event_type` stays `hyrox-timer` / `hyrox-timer-doubles`, so files from before the rename (`hyrox-timer-…`, `hyrox-doubles-…`) load the same way): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Sim** below). The app reads them back, including the workout and planned order.
+**Sim CSV** (one file per athlete workout, for example `hyrox-sim-singles-2026-12-11-0602-JohnO-front4.csv`; doubles files start `hyrox-sim-doubles-`. The `event_type` stays `hyrox-timer` / `hyrox-timer-doubles`, so files from before the rename (`hyrox-timer-…`, `hyrox-doubles-…`) load the same way): `press, athlete, block, segment, block_number, amount, volume_pct, timestamp, elapsed, elapsed_seconds, split, split_seconds, per_full_volume, per_full_volume_seconds`, then `event_type,hyrox-timer`, athlete, division, start, end, total time, workout, runs, run distance, stations with %, order (or `any`), total segments and Hyrox volume. Add them to `records/` like Scramble CSVs (see **Records → Sim** below). The app reads them back, including the workout and planned order.
 
 ## Results (event report)
 
@@ -193,7 +193,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 
 ## Records
 
-Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Hyrox Shuffle**, **Sim · individual** or **Sim · doubles**. Shuffle events have the same tabs and athlete profiles as Scramble, but their own leaderboards and stats. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
+Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Hyrox Shuffle**, **Sim · singles** or **Sim · doubles**. Shuffle events have the same tabs and athlete profiles as Scramble, but their own leaderboards and stats. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
@@ -218,7 +218,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 | **Stations** | For each block type: count, average, median and the top 3 fastest splits, plus an athletes × stations table of averages with the best in each column highlighted. |
 | **Trends** | Charts of solo-equivalent, time per Hyrox, utilization, and average run and station split (team and each athlete) by event, plus a table of each station's team average by event. |
 
-### Records → Sim · individual
+### Records → Sim · singles
 
 **Not uploaded:** Home's Sim and Doubles cards show **n not uploaded →**, which opens Records filtered to those workouts (the **Not uploaded** chip on the Workouts tab).
 
@@ -241,11 +241,11 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 
 ### Records → Sim · doubles
 
-The same tabs, tiles and result pages as Sim · individual, for teams instead of athletes:
+The same tabs, tiles and result pages as Sim · singles, for teams instead of athletes:
 - A team is identified by **both names, in either order** ("JohnO & Alex" = "Alex & JohnO").
 - Leaderboards, best times by workout, PBs, *vs your best* and projections use **the team's own history** only. Projections fill skipped stations from the team's own averages.
-- **Doubles never feed individual stats**, PBs, projections or All events. An individual profile (Scramble or Sim) only shows a link such as **Also in doubles with Alex (3 workouts) →**, and a team profile links to each partner's individual Sim profile.
-- Finished doubles workouts are kept on the device (*Not uploaded*) until their CSV is in `records/`, as for individuals.
+- **Doubles never feed singles stats**, PBs, projections or All events. A singles profile (Scramble or Sim) only shows a link such as **Also in doubles with Alex (3 workouts) →**, and a team profile links to each partner's individual Sim profile.
+- Finished doubles workouts are kept on the device (*Not uploaded*) until their CSV is in `records/`, as for singles.
 
 ### All events (athlete profiles)
 
