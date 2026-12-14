@@ -443,12 +443,13 @@
   .ts2-cfg { padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
   .ts2-top { padding: 4px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
   .ts2-lab { font-size: 14px; color: var(--text-secondary); font-weight: 600; margin: 8px 0 8px; }
-  .ts2-btngrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ts2-btngrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .ts2-btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
   .ts2-opt { background: var(--surface-2); color: var(--text-primary); border-radius: 10px; padding: 10px 12px; min-height: 54px; font-size: 17px; font-weight: 700; text-align: left; line-height: 1.15; box-shadow: inset 0 0 0 1.5px transparent; }
   .ts2-opt small { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-top: 3px; }
   .ts2-opt.on { background: rgba(217, 119, 87, 0.16); box-shadow: inset 0 0 0 2px var(--accent); }
-  .ts2-opt.custom { display: flex; flex-direction: column; justify-content: center; }
+  .ts2-opt.custom { display: flex; flex-direction: column; justify-content: center; background: transparent; box-shadow: inset 0 0 0 1.5px var(--surface-3); color: var(--text-secondary); }
+  .ts2-opt.custom.on { background: rgba(217, 119, 87, 0.16); box-shadow: inset 0 0 0 2px var(--accent); color: var(--text-primary); }
   .ts2-opt.sm { min-height: 46px; padding: 10px 16px; font-size: 16px; }
   .ts2-opt:active { transform: scale(0.98); }
   @media (max-width: 900px) { .ts2-btngrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -2542,7 +2543,7 @@ function tAddSheet(doubles = false, edit = null) {
         <div class="ts2-lab">Preset</div>
         <div class="ts2-btngrid">${Object.entries(T_PRESETS).filter(([k, q]) => !q.hidden).map(([k, q]) => `<button class="ts2-opt ${pk === k ? 'on' : ''}" data-p="${k}">${q.label}<small>${tPlanText(tFreshPlan(k))}</small></button>`).join('')}
           ${last ? `<button class="ts2-opt" data-p="last">${doubles ? 'Our' : 'My'} last workout<small>${tPlanLabel(last.plan)} · ${tPlanText(last.plan)}</small></button>` : ''}
-          ${pk ? '' : '<span class="ts2-opt on custom">Custom<small>changed below</small></span>'}</div>
+          <span class="ts2-opt custom ${pk ? '' : 'on'}" aria-current="${pk ? 'false' : 'true'}">Custom<small>${pk ? 'change anything below' : 'your own settings'}</small></span></div>
         <div class="ts2-lab" style="margin-top:14px">Division</div>
         <div class="ts2-btnrow">${(doubles ? T_DDIVISIONS : T_DIVISIONS).map(([k, l]) => `<button class="ts2-opt sm ${st.division === k ? 'on' : ''}" data-v="${k}">${doubles ? l.replace('Doubles ', '') : l}</button>`).join('')}</div>
       </div>
