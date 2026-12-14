@@ -454,14 +454,15 @@
   .ts2-opt:active { transform: scale(0.98); }
   @media (max-width: 900px) { .ts2-btngrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .sel .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .ts2-ord { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; touch-action: none; }
-  .ts2-ord .tsq { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border-radius: 10px; padding: 4px 6px 4px 10px; min-height: 46px; color: var(--text-primary); font-size: 15px; font-weight: 600; cursor: grab; }
-  .ts2-ord .grip { color: var(--text-muted); font-size: 18px; }
-  .ts2-ord .no { width: 22px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 13px; }
-  .ts2-ord .sw { width: 12px; height: 28px; border-radius: 4px; flex: none; }
-  .ts2-ord .lb { flex: 1; min-width: 0; line-height: 1.15; }
-  .ts2-ord .lb small { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
-  .ts2-ord .tsq button { width: 38px; height: 38px; border-radius: 8px; background: var(--surface-3); color: var(--text-primary); opacity: 1; font-size: 14px; padding: 0; }
+  .ts2-ord { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
+  .ts2-ord .tsq { display: flex; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 12px; padding: 6px 10px 6px 4px; min-height: 60px; color: var(--text-primary); font-size: 17px; font-weight: 700; cursor: default; }
+  .ts2-ord .grip { width: 44px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 22px; cursor: grab; touch-action: none; border-radius: 8px; flex: none; }
+  .ts2-ord .grip:active { background: var(--surface-3); }
+  .ts2-ord .no { width: 24px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; }
+  .ts2-ord .sw { width: 14px; height: 32px; border-radius: 4px; flex: none; }
+  .ts2-ord .lb { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+  .ts2-ord .lb small { display: inline; font-size: 13.5px; font-weight: 500; color: var(--text-secondary); }
+  .ts2-ord .tsq button { width: 42px; height: 42px; border-radius: 10px; background: var(--surface-3); color: var(--text-primary); opacity: 1; font-size: 16px; padding: 0; }
   .ts2-ord .tsq button:disabled { opacity: 0.3; }
   .ts2-ord .tsq.drag { opacity: 0.45; }
   .ts2-ord .tsq.over { box-shadow: inset 0 3px 0 var(--accent); }
@@ -2567,9 +2568,9 @@ function tAddSheet(doubles = false, edit = null) {
       ${p.order !== 'any' ? `<ol class="ts2-ord" id="tSeq">${(() => { let rn = 0; const cnt = {}; return p.seq.map((s2, i) => {
           const lab = s2.b === 'run' ? `Run ${++rn}` : `${BLOCK[s2.b].name}${tCnt(p, s2.b) > 1 ? ` ${(cnt[s2.b] = (cnt[s2.b] || 0) + 1)}` : ''}`;
           const amt = s2.b === 'run' ? tAmtText('run', 0, p.dist) : tAmtText(s2.b, p.st[s2.b]);
-          return `<li class="tsq" data-i="${i}"><span class="grip" aria-hidden="true">⠿</span><span class="no">${i + 1}</span><span class="sw" style="background:${BLOCK_COLORS[s2.b]}"></span><span class="lb">${lab}<small>${amt}</small></span>
+          return `<li class="tsq" data-i="${i}"><span class="grip" title="Drag to move">⠿</span><span class="no">${i + 1}</span><span class="sw" style="background:${BLOCK_COLORS[s2.b]}"></span><span class="lb">${lab}<small>${amt}</small></span>
             <button data-mv="${i}:-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>▲</button><button data-mv="${i}:1" aria-label="Move down" ${i === p.seq.length - 1 ? 'disabled' : ''}>▼</button></li>`; }).join(''); })()}</ol>
-        <p class="ts2-hint">Drag a row up or down, or use the arrows. NEXT on the board follows this order, but any segment can be tapped at any time.</p>`
+        <p class="ts2-hint">Drag a row by its ⠿ handle, or use the arrows. NEXT on the board follows this order, but any segment can be tapped at any time.</p>`
         : '<p class="ts2-hint">No planned order and no NEXT highlight. Tap segments in whatever order you do them.</p>'}
       </div></div>
       <div class="ts2-foot">
@@ -2638,6 +2639,7 @@ function tDragSeq(el, st, draw) {
   let from = null, ghost = null;
   el.addEventListener('pointerdown', e => {
     const chip = e.target.closest('.tsq'); if (!chip || e.target.closest('button')) return;
+    if (el.classList.contains('ts2-ord') && !e.target.closest('.grip')) return; // the list scrolls; only the handle drags
     from = +chip.dataset.i; chip.classList.add('drag'); el.setPointerCapture(e.pointerId); ghost = chip; e.preventDefault();
   });
   el.addEventListener('pointermove', e => {
