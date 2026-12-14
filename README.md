@@ -124,15 +124,16 @@ A second way to run Hyrox Scramble, chosen with the **Mode** dropdown in **Event
 
 Individual workouts on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
 
-**Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot):
-- **Name**, with suggestions from names used before.
-- **Preset:** Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · **Front 4** (4 × 1 km + SkiErg, Sled Push, Sled Pull, Burpee Broad Jump) · **Back 4** (4 × 1 km + RowErg, Farmers Carry, Sandbag Lunges, Wall Balls) · **Power 4** (4 × 1 km + Sled Push, Sled Pull, Sandbag Lunges, Wall Balls) · **Speed 4** (4 × 1 km + SkiErg, Burpee Broad Jump, RowErg, Farmers Carry), all stations at 100% · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device.
-- **Runs:** 0–16, at 1 km, 800, 500, 400, 250 or 200 m.
-- **Stations:** each on or off, one per row. **− / +** sets how many times a station is in the workout (×1 to ×8), for example SkiErg ×2 and Wall Balls ×2 for a 4-station workout. In the planned order, repeats alternate (Ski, Wall, Ski, Wall); drag to change it. Each repeat is its own segment and tap, and the board cell shows 0/2. Tap a station's % to cycle 100 / 75 / 50 / 25%, or use **All 100% / 75% / 50% / 25%**. The actual amount is shown; full volume is SkiErg 1000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jump 80 m, RowErg 1000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, Wall Balls 100 reps.
-- **Order:**
-  - **Planned order** starts as the standard Hyrox order, with extra runs or stations spread evenly (8 runs + 4 stations = R R S R R S…). Drag the chips to reorder, or use their ◀ ▶ arrows. Changing the number of runs or stations resets the order.
-  - **Any order** has no planned order and no NEXT highlight.
-- **Division:** Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
+**Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot). The window has the same look as Event setup and reads top to bottom; the summary and **Cancel / Add** stay pinned at the bottom while it scrolls.
+- **Name:** a large name box with the athlete's color dot, with suggestions from names used before.
+- **Preset** (buttons, all visible, each showing what's in it): Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · **Front 4** (4 × 1 km + SkiErg, Sled Push, Sled Pull, Burpee Broad Jump) · **Back 4** (4 × 1 km + RowErg, Farmers Carry, Sandbag Lunges, Wall Balls) · **Power 4** (4 × 1 km + Sled Push, Sled Pull, Sandbag Lunges, Wall Balls) · **Speed 4** (4 × 1 km + SkiErg, Burpee Broad Jump, RowErg, Farmers Carry), all stations at 100% · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device. **My last workout** appears when this athlete has one. Changing anything below switches the highlight to **Custom**.
+- **Division** (buttons): Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
+- Below a divider, the settings the preset fills in:
+  - **Runs:** **Count** (0–16) and **Distance** (1 km, 800, 500, 400, 250 or 200 m) dropdowns.
+  - **Stations:** one row per station, all the same height. A large check box turns it on or off ("not in workout" when off); a **%** dropdown sets its volume; **− / +** sets how many times it's in the workout (×1 to ×8), for example SkiErg ×2 and Wall Balls ×2 for a 4-station workout. Each repeat is its own segment and tap, and the board cell shows 0/2. **All stations** (dropdown on the heading) sets every station's %.
+  - **Order** (dropdown on the heading): **Planned** or **Any order**.
+    - Planned starts as the standard Hyrox order, with extra runs or stations spread evenly (8 runs + 4 stations = R R S R R S…), and repeats alternating (Ski, Wall, Ski, Wall). It's shown as a **vertical list**: each row has a drag handle, its number, color, name and amount, and **▲ / ▼** buttons. Drag a row up or down, or use the arrows; the dropdown then shows **Planned (custom)**. Changing runs or stations resets the order.
+    - **Any order** has no planned order and no NEXT highlight.
 - A summary shows the segments, distance, stations and **Hyrox volume**, plus **Last time with this workout** (and best, when done more than once). It's taken from this athlete's finished workouts with exactly the same setup, in `records/` or kept on this device, so removing a test run from Records (**Remove from this device…**) removes it here too.
 - **Add** puts the athlete on the board; their clock starts when you tap their **Start** button.
 

@@ -426,6 +426,76 @@
   /* Add athlete sheet */
   .tsheet { background: var(--surface-1); border-radius: 18px; width: min(1000px, 100%); max-height: 100%; overflow: auto; padding: 20px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
   .tsheet h2 { margin: 0 0 12px; font-size: 24px; }
+  .ts2 { width: min(980px, 100%); padding: 22px 26px 0; }
+  .ts2 h2 { font-size: 28px; margin-bottom: 14px; }
+  .ts2 h3 { font-size: 20px; margin: 0; }
+  .ts2-names { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 470px; }
+  .ts2-names.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; max-width: none; }
+  .ts2-names .field input { min-width: 0; width: 100%; }
+  .ts2-hint { color: var(--text-secondary); font-size: 14px; margin: 2px 0 8px; line-height: 1.4; }
+  .ts2-cfg { margin: 6px 0 4px; }
+  .ts2-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 22px 0 10px; }
+  .sel.inline { flex-direction: row; align-items: center; gap: 10px; }
+  .sel.inline select { font-size: 17px; padding: 8px 12px; min-width: 0; }
+  .ts2-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ts2-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ts2-runs { margin: 0; }
+  .ts2-cfg { padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .ts2-top { padding: 4px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .ts2-lab { font-size: 14px; color: var(--text-secondary); font-weight: 600; margin: 8px 0 8px; }
+  .ts2-btngrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ts2-btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ts2-opt { background: var(--surface-2); color: var(--text-primary); border-radius: 10px; padding: 10px 12px; min-height: 54px; font-size: 17px; font-weight: 700; text-align: left; line-height: 1.15; box-shadow: inset 0 0 0 1.5px transparent; }
+  .ts2-opt small { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-top: 3px; }
+  .ts2-opt.on { background: rgba(217, 119, 87, 0.16); box-shadow: inset 0 0 0 2px var(--accent); }
+  .ts2-opt.custom { display: flex; flex-direction: column; justify-content: center; }
+  .ts2-opt.sm { min-height: 46px; padding: 10px 16px; font-size: 16px; }
+  .ts2-opt:active { transform: scale(0.98); }
+  @media (max-width: 900px) { .ts2-btngrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .sel .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ts2-ord { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; touch-action: none; }
+  .ts2-ord .tsq { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border-radius: 10px; padding: 4px 6px 4px 10px; min-height: 46px; color: var(--text-primary); font-size: 15px; font-weight: 600; cursor: grab; }
+  .ts2-ord .grip { color: var(--text-muted); font-size: 18px; }
+  .ts2-ord .no { width: 22px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .ts2-ord .sw { width: 12px; height: 28px; border-radius: 4px; flex: none; }
+  .ts2-ord .lb { flex: 1; min-width: 0; line-height: 1.15; }
+  .ts2-ord .lb small { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+  .ts2-ord .tsq button { width: 38px; height: 38px; border-radius: 8px; background: var(--surface-3); color: var(--text-primary); opacity: 1; font-size: 14px; padding: 0; }
+  .ts2-ord .tsq button:disabled { opacity: 0.3; }
+  .ts2-ord .tsq.drag { opacity: 0.45; }
+  .ts2-ord .tsq.over { box-shadow: inset 0 3px 0 var(--accent); }
+  .ts2-tile { background: var(--surface-2); border-radius: 12px; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .ts2-tile.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--surface-3); }
+  .ts2-tg { display: flex; align-items: center; gap: 10px; background: transparent; color: var(--text-primary); text-align: left; padding: 4px 0; min-height: 44px; }
+  .ts2-tg .box { width: 32px; height: 32px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; background: var(--accent); color: #fff; }
+  .ts2-tile.off .ts2-tg .box { background: transparent; box-shadow: inset 0 0 0 2px var(--text-muted); }
+  .ts2-tg .nm { font-size: 16px; font-weight: 700; line-height: 1.15; }
+  .ts2-tg .nm small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-top: 2px; }
+  .ts2-tile.off .nm { color: var(--text-secondary); }
+  .ts2-ctl { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ts2-ctl[hidden] { display: flex; visibility: hidden; } /* keep unchecked tiles the same size */
+  .ts2-ctl select { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 9px 4px 9px 8px; font-size: 16px; font-weight: 700; font-family: inherit; width: 88px; flex: none; }
+  .ts2-step { display: inline-flex; align-items: center; gap: 2px; }
+  .ts2-step b { min-width: 26px; text-align: center; font-size: 15px; }
+  .ts2-step button { width: 42px; height: 42px; border-radius: 10px; background: var(--surface-3); color: var(--text-primary); font-size: 22px; font-weight: 700; line-height: 1; }
+  .ts2-step button:disabled { opacity: 0.35; }
+  .ts2-step button:active { background: var(--accent); }
+  .ts2-seq { gap: 6px; }
+  .ts2-seq .tsq { font-size: 14px; padding: 6px 4px; }
+  .ts2-seq .tsq button { width: 30px; height: 30px; font-size: 13px; }
+  .ts2-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 18px; margin: 18px -26px 0; padding: 14px 26px 18px; border-top: 1px solid var(--border); background: var(--surface-1); }
+  .ts2-sum { flex: 1; font-size: 15px; color: var(--text-secondary); line-height: 1.5; }
+  .ts2-sum b { color: var(--text-primary); }
+  .ts2-btns { display: flex; gap: 10px; flex: none; }
+  .ts2-btns .btn { padding: 14px 26px; font-size: 18px; }
+  /* one station per row */
+  .ts2-tiles.ts2-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ts2-tiles .ts2-tile { flex-direction: row; align-items: center; gap: 14px; padding: 6px 10px 6px 12px; min-height: 60px; }
+  .ts2-tile .ts2-tg { flex: 1; min-width: 0; padding: 0; }
+  .ts2-tg .nm { display: flex; align-items: baseline; gap: 10px; font-size: 17px; }
+  .ts2-tg .nm small { display: inline; margin: 0; font-size: 13.5px; }
+  .ts2-tile .ts2-ctl { gap: 14px; flex: none; }
+  @media (max-width: 900px) { .ts2-foot { flex-direction: column; align-items: stretch; } .ts2-btns { justify-content: flex-end; } }
   .trow2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; }
   .tfld { margin-bottom: 12px; }
   .tfld > span { display: block; font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 6px; }
@@ -2451,42 +2521,56 @@ function tAddSheet(doubles = false, edit = null) {
     drawnHasLast = !!last;
     const vol = tVolume(p), segs = tPlanTotal(p);
     const pcts = [...new Set(tPlanStations(p).map(k => p.st[k]))];
-    scrim.innerHTML = `<div class="tsheet">
+    const lastHtml = (() => { // from real workouts (records/ + finished on this device) with exactly this setup, so a removed test run disappears too
+      const k = lastKey(); if (!k) return '';
+      const sig = tPlanSig(p), l = tAllWorkouts(doubles ? 'doubles' : 'timer').filter(W => tKey(W) === k && tM(W).finished && tM(W).sig === sig);
+      if (!l.length) return '';
+      const lw = l[l.length - 1], best = Math.min(...l.map(W => tM(W).total)), d = W => new Date(W.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      return `<div>Last time with this workout: <b>${fmt(tM(lw).total)}</b> (${d(lw)})${l.length > 1 ? ` · best <b>${fmt(best)}</b> · done ${l.length}×` : ''}</div>`;
+    })();
+    const opt = (v, l, on) => `<option value="${v}" ${on ? 'selected' : ''}>${l}</option>`;
+    const nameField = (id, val, ph) => `<label class="field"><span class="dot" style="background:${st.color}"></span><input id="${id}" maxlength="16" value="${esc(val)}" placeholder="${ph}" list="tNames" autocomplete="off" autocapitalize="words"></label>`;
+    scrim.innerHTML = `<div class="tsheet ts2">
       <h2>${edit ? `Edit workout · ${esc(edit.name)}` : doubles ? 'Add doubles team' : 'Add athlete'}</h2>
-      <div class="trow2">
-        <div>
-          ${doubles ? `<div class="tpair"><div class="tfld"><span>Partner 1</span><input id="tName" maxlength="16" value="${esc(st.name)}" placeholder="Name" list="tNames" autocomplete="off" autocapitalize="words"></div>
-            <div class="tfld"><span>Partner 2</span><input id="tName2" maxlength="16" value="${esc(st.name2)}" placeholder="Name" list="tNames" autocomplete="off" autocapitalize="words"></div></div>
-            <div class="sub2" style="margin:-6px 0 10px">One clock and one tap per segment for the team. Partners share the work however they like.</div>`
-          : `<div class="tfld"><span>Name</span><input id="tName" maxlength="16" value="${esc(st.name)}" placeholder="Name" list="tNames" autocomplete="off" autocapitalize="words"></div>`}
-            <datalist id="tNames">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-          <div class="tfld"><span>Start from a preset</span><div class="tchips">
-            ${Object.entries(T_PRESETS).filter(([k, q]) => !q.hidden).map(([k, q]) => `<button class="tchip ${pk === k ? 'on' : ''}" data-p="${k}">${q.label}</button>`).join('')}
-            ${last ? `<button class="tchip" data-p="last">${doubles ? 'Our last workout' : 'Last workout'} (${tPlanLabel(last.plan)})</button>` : ''}</div></div>
-          <div class="tfld"><span>Runs</span><div class="truns"><div class="tstep"><button data-r="-1">−</button><b>${p.runs}</b><button data-r="1">+</button></div><span class="muted">×</span>
-            <div class="tchips">${T_RUN_DIST.map(d => `<button class="tchip ${p.dist === d ? 'on' : ''}" data-d="${d}">${tAmtText('run', 0, d)}</button>`).join('')}</div></div></div>
-          <div class="tfld"><span>Order</span><div class="tchips"><button class="tchip ${p.order !== 'any' ? 'on' : ''}" data-o="planned">Planned order${st.customOrder ? ' (custom)' : ''}</button><button class="tchip ${p.order === 'any' ? 'on' : ''}" data-o="any">Any order</button></div>
-            ${p.order !== 'any' ? `<div class="tseq" id="tSeq">${p.seq.map((s, i) => `<span class="tsq" data-i="${i}" style="background:${BLOCK_COLORS[s.b]}"><button data-mv="${i}:-1" aria-label="Move earlier">◀</button>${s.b === 'run' ? 'R' + (p.seq.slice(0, i + 1).filter(x => x.b === 'run').length) : BLOCK_SHORT[s.b]}<button data-mv="${i}:1" aria-label="Move later">▶</button></span>`).join('')}</div>
-            <div class="sub2" style="margin-top:4px">Drag to reorder, or use the arrows. NEXT on the board follows this order, but any segment can be tapped at any time.</div>` : `<div class="sub2" style="margin-top:6px">No planned order and no NEXT highlight. Tap segments in whatever order you do them.</div>`}</div>
-          <div class="tfld"><span>Division</span><div class="tchips">${(doubles ? T_DDIVISIONS : T_DIVISIONS).map(([k, l]) => `<button class="tchip ${st.division === k ? 'on' : ''}" data-v="${k}">${doubles ? l.replace('Doubles ', '') : l}</button>`).join('')}</div></div>
-        </div>
-        <div>
-          <div class="tfld"><span>Stations${pcts.length === 1 ? ` · all at ${pcts[0]}%` : ''} · tap a % to change it · − + to repeat a station</span>
-            <div class="tchips" style="margin-bottom:8px">${T_PCTS.map(v => `<button class="tchip ${pcts.length === 1 && pcts[0] === v ? 'on' : ''}" data-all="${v}">All ${v}%</button>`).join('')}</div>
-            <div class="tstl">${T_STATIONS.map(k => { const on = !!p.st[k], c = tCnt(p, k); return `<div class="tst ${on ? '' : 'off'}"><button class="ttg" data-tg="${k}">${on ? '✓' : ''}</button><span class="tnm">${BLOCK[k].name}</span>
-              <button class="tpc" data-pc="${k}" ${on ? '' : 'disabled'}>${on ? p.st[k] + '%' : '—'}</button>
-              <span class="tcn" ${on ? '' : 'style="visibility:hidden"'}><button data-cn="${k}:-1" ${on && c > 1 ? '' : 'disabled'} aria-label="Fewer">−</button><b>×${on ? c : 0}</b><button data-cn="${k}:1" ${on && c < T_MAX_CNT ? '' : 'disabled'} aria-label="More">+</button></span>
-              <span class="tam">${on ? `${c > 1 ? c + ' × ' : ''}${tAmtText(k, p.st[k])}` : 'off'}</span></div>`; }).join('')}</div></div>
-          <div class="tsum"><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tStCount(p)} station${tStCount(p) === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work
-            ${(() => { // from real workouts (records/ + finished on this device) with exactly this setup, so a removed test run disappears too
-              const k = lastKey(); if (!k) return '';
-              const sig = tPlanSig(p), l = tAllWorkouts(doubles ? 'doubles' : 'timer').filter(W => tKey(W) === k && tM(W).finished && tM(W).sig === sig);
-              if (!l.length) return '';
-              const lw = l[l.length - 1], best = Math.min(...l.map(W => tM(W).total)), d = W => new Date(W.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-              return `<br>Last time with this workout: <b>${fmt(tM(lw).total)}</b> (${d(lw)})${l.length > 1 ? ` · best <b>${fmt(best)}</b> · done ${l.length}×` : ''}`;
-            })()}</div>
-          <div class="tbtns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs ? '' : 'disabled'}>${edit ? 'Save' : 'Add'}</button></div>
-        </div>
+      <div class="ts2-names ${doubles ? 'two' : ''}">${doubles ? nameField('tName', st.name, 'Partner 1') + nameField('tName2', st.name2, 'Partner 2') : nameField('tName', st.name, 'Name')}</div>
+      ${doubles ? '<p class="ts2-hint">One clock and one tap per segment for the team. Partners share the work however they like.</p>' : ''}
+      <datalist id="tNames">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="ts2-top">
+        <div class="ts2-lab">Preset</div>
+        <div class="ts2-btngrid">${Object.entries(T_PRESETS).filter(([k, q]) => !q.hidden).map(([k, q]) => `<button class="ts2-opt ${pk === k ? 'on' : ''}" data-p="${k}">${q.label}<small>${tPlanText(tFreshPlan(k))}</small></button>`).join('')}
+          ${last ? `<button class="ts2-opt" data-p="last">${doubles ? 'Our' : 'My'} last workout<small>${tPlanLabel(last.plan)} · ${tPlanText(last.plan)}</small></button>` : ''}
+          ${pk ? '' : '<span class="ts2-opt on custom">Custom<small>changed below</small></span>'}</div>
+        <div class="ts2-lab" style="margin-top:14px">Division</div>
+        <div class="ts2-btnrow">${(doubles ? T_DDIVISIONS : T_DIVISIONS).map(([k, l]) => `<button class="ts2-opt sm ${st.division === k ? 'on' : ''}" data-v="${k}">${doubles ? l.replace('Doubles ', '') : l}</button>`).join('')}</div>
+      </div>
+      <div class="ts2-body"><div class="ts2-left">
+      <div class="ts2-head"><h3>Runs</h3></div>
+      <div class="cfg ts2-runs">
+        <label class="sel"><span>Count</span><select data-ts="runs">${Array.from({ length: 17 }, (_, n) => opt(n, n, p.runs === n)).join('')}</select></label>
+        <label class="sel"><span>Distance</span><select data-ts="dist">${T_RUN_DIST.map(d => opt(d, tAmtText('run', 0, d), p.dist === d)).join('')}</select></label>
+      </div>
+      <div class="ts2-head"><h3>Stations</h3>
+        <label class="sel inline"><span>All stations</span><select data-ts="all">${opt('', pcts.length === 1 ? 'Mixed' : 'Mixed', pcts.length !== 1)}${T_PCTS.map(v => opt(v, v + '%', pcts.length === 1 && pcts[0] === v)).join('')}</select></label></div>
+      <div class="ts2-tiles">${T_STATIONS.map(k => { const on = !!p.st[k], c = tCnt(p, k); return `<div class="ts2-tile ${on ? '' : 'off'}">
+          <button class="ts2-tg" data-tg="${k}" aria-pressed="${on}"><span class="box">${on ? '✓' : ''}</span><span class="nm">${BLOCK[k].name}<small>${on ? `${c > 1 ? c + ' × ' : ''}${tAmtText(k, p.st[k])}` : 'not in workout'}</small></span></button>
+          <div class="ts2-ctl" ${on ? '' : 'hidden'}>
+            <select data-tsp="${k}" aria-label="${BLOCK[k].name} volume">${T_PCTS.map(v => opt(v, v + '%', p.st[k] === v)).join('')}</select>
+            <span class="ts2-step"><button data-cn="${k}:-1" ${on && c > 1 ? '' : 'disabled'} aria-label="Fewer">−</button><b>×${on ? c : 1}</b><button data-cn="${k}:1" ${on && c < T_MAX_CNT ? '' : 'disabled'} aria-label="More">+</button></span>
+          </div></div>`; }).join('')}</div>
+      </div><div class="ts2-right">
+      <div class="ts2-head"><h3>Order</h3>
+        <label class="sel inline"><span class="sr">Order</span><select data-ts="order">${opt('planned', `Planned${st.customOrder ? ' (custom)' : ''}`, p.order !== 'any')}${opt('any', 'Any order', p.order === 'any')}</select></label></div>
+      ${p.order !== 'any' ? `<ol class="ts2-ord" id="tSeq">${(() => { let rn = 0; const cnt = {}; return p.seq.map((s2, i) => {
+          const lab = s2.b === 'run' ? `Run ${++rn}` : `${BLOCK[s2.b].name}${tCnt(p, s2.b) > 1 ? ` ${(cnt[s2.b] = (cnt[s2.b] || 0) + 1)}` : ''}`;
+          const amt = s2.b === 'run' ? tAmtText('run', 0, p.dist) : tAmtText(s2.b, p.st[s2.b]);
+          return `<li class="tsq" data-i="${i}"><span class="grip" aria-hidden="true">⠿</span><span class="no">${i + 1}</span><span class="sw" style="background:${BLOCK_COLORS[s2.b]}"></span><span class="lb">${lab}<small>${amt}</small></span>
+            <button data-mv="${i}:-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>▲</button><button data-mv="${i}:1" aria-label="Move down" ${i === p.seq.length - 1 ? 'disabled' : ''}>▼</button></li>`; }).join(''); })()}</ol>
+        <p class="ts2-hint">Drag a row up or down, or use the arrows. NEXT on the board follows this order, but any segment can be tapped at any time.</p>`
+        : '<p class="ts2-hint">No planned order and no NEXT highlight. Tap segments in whatever order you do them.</p>'}
+      </div></div>
+      <div class="ts2-foot">
+        <div class="ts2-sum"><div><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tStCount(p)} station${tStCount(p) === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work</div>${lastHtml}</div>
+        <div class="ts2-btns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs ? '' : 'disabled'}>${edit ? 'Save' : 'Add'}</button></div>
       </div></div>`;
     // Redraw on a finished name only when it changes what's offered (the "Last workout" preset for a known name or pair)
     [['#tName', 'name'], ['#tName2', 'name2']].forEach(([sel, f]) => {
@@ -2496,6 +2580,19 @@ function tAddSheet(doubles = false, edit = null) {
     });
     tDragSeq(scrim.querySelector('#tSeq'), st, draw);
   };
+  scrim.addEventListener('change', e => {
+    const sel = e.target.closest('select'); if (!sel) return;
+    const p = st.plan, v = sel.value, k = sel.dataset.ts;
+    if (sel.dataset.tsp) p.st[sel.dataset.tsp] = +v;
+    else if (k === 'preset') { if (!v) return; if (v === 'last') { const l = lastPlans[lastKey()]; st.plan = JSON.parse(JSON.stringify(l.plan)); if (l.division) st.division = l.division; st.customOrder = true; } else { st.plan = tFreshPlan(v); st.customOrder = false; } }
+    else if (k === 'runs') { p.runs = +v; regen(); }
+    else if (k === 'dist') p.dist = +v;
+    else if (k === 'div') st.division = v;
+    else if (k === 'order') p.order = v;
+    else if (k === 'all') { if (!v) return; T_STATIONS.forEach(x => { if (p.st[x]) p.st[x] = +v; }); }
+    else return;
+    draw();
+  });
   scrim.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t || t.disabled) return;
     const p = st.plan, d = t.dataset;
