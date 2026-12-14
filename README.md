@@ -3,6 +3,7 @@
 A small platform of Hyrox training tools, run on one touchscreen or iPad. It's hosted on GitHub Pages at **`https://wonjjo.github.io/hyrox-training/`** and has no backend.
 
 - **Hyrox Scramble** (this document): a team event where 2–8 athletes share the blocks of one or more Hyrox, with one team clock.
+- **Hyrox Shuffle**: the same team event, but each athlete is dealt an equal share of the work at random and sees only their next block (see **Hyrox Shuffle** below). It has its own Home card, setup page and Records category.
 - **Hyrox Timer**: individual workouts and **doubles teams**, each with its own clock, up to 6 on the board at once (see **Hyrox Timer** below). Individual and doubles workouts each have their own Records category; see `hyrox-platform-timer-spec.md` in the project.
 
 All tools share Home and Records.
@@ -82,17 +83,19 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 - Every stat, chart and the CSV `split` column use this adjusted split. The CSV also has `raw_split` and `logged_together` (the group size) so you can check it.
 - If the blocks in a group were different types, an even split is only an estimate for each type.
 
-## Blind Draw (Scramble mode)
+## Hyrox Shuffle
 
-A second way to run Hyrox Scramble, chosen with the **Mode** dropdown in **Event setup** (after Athletes, Hyrox and Division): **Classic** (shared pool, tap who did what) or **Blind Draw**. The team does the same blocks, but they are **dealt to the athletes at random, in equal shares of work points**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
+A separate team event with its own card on Home (next to Hyrox Scramble) and its own **Hyrox Shuffle setup** page. It used to be Scramble's **Blind Draw** mode. Scramble and Shuffle keep separate setups, names and events on the device, so one can be set up or even running while the other is too; each Home card shows its own status and buttons. A Blind Draw event or setup saved before the change moves to Shuffle automatically.
 
-**Setup (Blind Draw):** the same Athletes, Hyrox and Division dropdowns and name boxes as Classic, plus:
+The team does the same blocks as in Scramble, but they are **dealt to the athletes at random, in equal shares of work points**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
+
+**Setup:** the same Athletes, Hyrox and Division dropdowns and name boxes as Scramble, plus a **The deal** section:
 - **Passes per athlete** (dropdown): None, 1, 3, 5 or **Unlimited** (default).
 - **Work points per block.** The total is always **200 points per 1× Hyrox** (400 for 2×; 100 each for 4 athletes).
-  - The defaults are each block's **median split across every finished Scramble event in Records** (Classic and Blind Draw, one copy per event), scaled to that total, so they shift as more events are recorded.
+  - The defaults are each block's **median split across every finished Scramble event in Records** (Scramble and Shuffle, one copy per event), scaled to that total, so they shift as more events are recorded.
   - A block with fewer than 4 results uses its starting value: Run 11.9, SkiErg 3.5, Sled Push 1.8, Sled Pull 3.9, BBJ 3.3, RowErg 3.0, Farmers Carry 2.0, Lunges 3.4, Wall Balls 3.2.
   - Offline, the last weights worked out on the device are used.
-  - Points are set in a collapsed **Work points per block** section of tiles, one per block in the same style as the block-count tiles, each with large **−** / **+** buttons (tap to open; it shows "adjusted" when the points have been changed). Setup has the same width and layout in both modes; Blind Draw only adds its section below the athletes.
+  - Points are set in a collapsed **Work points per block** section of tiles, one per block in the same style as the block-count tiles, each with large **−** / **+** buttons (tap to open; it shows "adjusted" when the points have been changed). Setup has the same width and layout as Scramble's; Shuffle only adds its section below the athletes.
   - Each block shows its default time (**median**, or **est.** for a block with too few results) and, after a change, **→ the time its points now stand for**, on the same scale. Raising one block raises its time and lowers all the others slightly, because the total is fixed.
   - **− / +** change a block by 0.1 and rescale all the others in proportion, so the total stays the same. **Reset to defaults** goes back.
   - Changing points makes the current deal uneven: the Deal check shows the new totals in amber, and **Save is disabled until you tap ↻ Re-deal**.
@@ -116,9 +119,9 @@ A second way to run Hyrox Scramble, chosen with the **Mode** dropdown in **Event
 - **Undo / Redo** cover Done, Pass and Claim, board-wide; the changed card shows "Undone" or "Redone".
 - The team clock stops when every block is done, and the results open.
 
-**Results:** the usual Scramble report, titled **Blind Draw**, plus **the deal revealed**: for each athlete, the points dealt and done, passes, claims, and their blocks in the order done (⇠ marks a claimed block).
+**Results:** the usual Scramble report, labelled **Hyrox Shuffle**, plus **the deal revealed**: for each athlete, the points dealt and done, passes, claims, and their blocks in the order done (⇠ marks a claimed block).
 
-**CSV:** the Scramble columns, plus `mode,blind-draw`, `bd_passes`, `bd_points` (points per block), one `bd_dealt` row per athlete (their dealt list), and one `bd_action` row per pass or claim (time, athlete, `pass` or `claim`, block, and who it was claimed from). The file name ends in `-blind`, for example `hyrox-scramble-2026-12-13-1100-4ath-2x-blind.csv`.
+**CSV:** the Scramble columns with `event_type,hyrox-shuffle`, plus `bd_passes`, `bd_points` (points per block), one `bd_dealt` row per athlete (their dealt list), and one `bd_action` row per pass or claim (time, athlete, `pass` or `claim`, block, and who it was claimed from). The file name starts with `hyrox-shuffle`, for example `hyrox-shuffle-2026-12-14-1100-4ath-2x.csv`. Older files with `mode,blind-draw` (and `-blind` names) still load as Shuffle events.
 
 ## Hyrox Timer
 
@@ -190,7 +193,7 @@ The device keeps only the current event. The CSV is the permanent record, so dow
 
 ## Records
 
-Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Scramble · Blind Draw**, **Timer · individual** or **Timer · doubles**. Blind Draw events have the same tabs and athlete profiles as Classic Scramble, but their own leaderboards and stats. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
+Records collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Hyrox Shuffle**, **Timer · individual** or **Timer · doubles**. Shuffle events have the same tabs and athlete profiles as Scramble, but their own leaderboards and stats. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from **••• → Records**, or from the **Records** button on the results page.
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
@@ -246,7 +249,7 @@ The same tabs, tiles and result pages as Timer · individual, for teams instead 
 
 ### All events (athlete profiles)
 
-Both the Scramble and the Timer profile of an athlete show **All events** once they have finished both a Scramble event (Classic or Blind Draw) and a Timer workout (profiles link to each other):
+Both the Scramble and the Timer profile of an athlete show **All events** once they have finished both a Scramble or Shuffle event and a Timer workout (profiles link to each other):
 - A chart of run pace over time: Scramble 1 km run splits and Timer pace per km.
 - A table of each station **per full volume** for Scramble, Timer and both together. A Scramble station block is part of a full station (one ÷ its blocks per Hyrox, e.g. a 250 m SkiErg block is ¼), so its split is scaled up the same way as a Timer station at 25%.
 - Scramble splits come from a relay and Timer splits from a solo effort, and both include transitions, so they're shown side by side rather than ranked together.

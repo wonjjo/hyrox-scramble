@@ -647,23 +647,56 @@ const fmtX = h => (Number.isInteger(h) ? h : h.toFixed(1)) + '×';
 
 /* ================= Storage ================= */
 const KEY_NAMES = 'hyroxScramble.names.v1';       // legacy (names only)
-const KEY_SETTINGS = 'hyroxScramble.settings.v1'; // { athletes, hyrox, names[8] }
-const KEY_EVENT = 'hyroxScramble.event.v1';
+// Hyrox Scramble and Hyrox Shuffle each keep their own setup and their own event, so one can run without touching the other.
+const KINDS = {
+  scramble: { settings: 'hyroxScramble.settings.v1', event: 'hyroxScramble.event.v1', name: 'Hyrox Scramble', mode: 'classic' },
+  shuffle: { settings: 'hyroxShuffle.settings.v1', event: 'hyroxShuffle.event.v1', name: 'Hyrox Shuffle', mode: 'blind' },
+};
+let KIND = 'scramble';
+let KEY_SETTINGS = KINDS.scramble.settings; // { athletes, hyrox, division, names[8], … }
+let KEY_EVENT = KINDS.scramble.event;
 function load(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Could not save — storage unavailable', true); } }
 function freshEvent() { return { start: null, end: null, log: [], redo: [], cfg: null }; }
 const padNames = list => Array.from({ length: MAX_ATHLETES }, (_, i) => (list && list[i]) || `Athlete ${i + 1}`);
 
-let settings = load(KEY_SETTINGS);
-const firstRun = !settings && !load(KEY_NAMES);
-if (!settings) settings = { athletes: 4, hyrox: 2, division: 'Open', names: padNames(load(KEY_NAMES)) };
-if (!DIVISIONS.includes(settings.division)) settings.division = 'Open';
-settings.names = padNames(settings.names);
-let names = settings.names;
-let ev = load(KEY_EVENT) || freshEvent();
+const firstRun = !load(KINDS.scramble.settings) && !load(KEY_NAMES);
+/* One-time move: Blind Draw used to be a mode of Scramble. Its event and its setup now belong to Hyrox Shuffle. */
+(function migrateShuffle() {
+  const sS = load(KINDS.scramble.settings), sE = load(KINDS.scramble.event);
+  if (sE && sE.cfg && sE.cfg.mode === 'blind' && !load(KINDS.shuffle.event)) { save(KINDS.shuffle.event, sE); save(KINDS.scramble.event, freshEvent()); }
+  if (!load(KINDS.shuffle.settings) && sS) save(KINDS.shuffle.settings, { ...sS, mode: 'blind' });
+  if (sS && sS.mode === 'blind') save(KINDS.scramble.settings, { ...sS, mode: 'classic', bdDeal: null });
+})();
+let settings, names, ev;
+/** Make Scramble or Shuffle the active event: its setup, names and event become the working state. */
+function useKind(k) {
+  KIND = KINDS[k] ? k : 'scramble';
+  KEY_SETTINGS = KINDS[KIND].settings; KEY_EVENT = KINDS[KIND].event;
+  settings = load(KEY_SETTINGS) || { athletes: 4, hyrox: 2, division: 'Open', names: padNames(load(KEY_NAMES)) };
+  if (!DIVISIONS.includes(settings.division)) settings.division = 'Open';
+  settings.names = padNames(settings.names);
+  settings.mode = KINDS[KIND].mode;
+  names = settings.names;
+  ev = load(KEY_EVENT) || freshEvent();
+  if (typeof N !== 'undefined') applyConfig();
+}
+/** Run fn with the other event active, then put the active one back exactly as it was in memory (unsaved changes included). */
+function withKind(k, fn) {
+  if (k === KIND) return fn();
+  const keep = { KIND, settings, names, ev };
+  useKind(k);
+  try { return fn(); } finally {
+    KIND = keep.KIND; KEY_SETTINGS = KINDS[KIND].settings; KEY_EVENT = KINDS[KIND].event;
+    settings = keep.settings; names = keep.names; ev = keep.ev; applyConfig();
+  }
+}
+const kindRunning = k => { const e = load(KINDS[k].event); return !!(e && e.start && !e.end); };
+const anyEventRunning = () => kindRunning('scramble') || kindRunning('shuffle');
+useKind(kindRunning('shuffle') && !kindRunning('scramble') ? 'shuffle' : 'scramble');
 
 // Active configuration: the event's own (frozen at Start) once it has started, else the saved settings.
-let N, HYROX, TOTAL, DIVISION;
+var N, HYROX, TOTAL, DIVISION;
 function applyConfig() {
   const c = ev.start ? (ev.cfg || { athletes: 4, hyrox: 2 }) : settings;
   N = c.athletes; HYROX = c.hyrox;
@@ -726,7 +759,7 @@ async function keepAwake() {
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* not supported or denied */ }
 }
 function releaseAwake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((ev.start && !ev.end) || (typeof tRunning === 'function' && tRunning().length))) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (anyEventRunning() || (typeof tRunning === 'function' && tRunning().length))) keepAwake(); });
 
 /* ================= Actions ================= */
 function startEvent() {
@@ -805,7 +838,7 @@ function resetEvent() {
 }
 
 function openMenu() {
-  modal(`<h2>Menu</h2><p>Hyrox Scramble${isBlind() ? ' · Blind Draw' : ''} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
+  modal(`<h2>Menu</h2><p>${KINDS[KIND].name} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Records</button>
@@ -934,7 +967,7 @@ function csvFor(D) {
       fmt(r.elapsed, true), sec(r.elapsed), fmt(r.split, true), sec(r.split), fmt(r.rawSplit, true), sec(r.rawSplit), r.batch]);
   });
   rows.push([]);
-  rows.push(['event_type', 'hyrox-scramble']);
+  rows.push(['event_type', D.bd ? 'hyrox-shuffle' : 'hyrox-scramble']);
   rows.push(['event_start', new Date(D.start).toISOString()]);
   rows.push(['event_end', D.end ? new Date(D.end).toISOString() : 'not finished']);
   rows.push(['team_time', D.end ? fmt(D.end - D.start, true) : '', D.end ? sec(D.end - D.start) : '']);
@@ -945,7 +978,6 @@ function csvFor(D) {
   rows.push(['blocks_per_type', BLOCKS.map(b => `${b.name} ${D.totals[b.key]}`).join('; ')]);
   rows.push(['athlete_names', D.names.join('; ')]);
   if (D.bd) {
-    rows.push(['mode', 'blind-draw']);
     rows.push(['bd_passes', D.bd.passes === 'unl' ? 'unlimited' : D.bd.passes]);
     rows.push(['bd_points', BLOCKS.map(b => `${b.name} ${D.bd.pts[b.key].toFixed(3)}`).join('; ')]);
     (D.bd.dealt || []).forEach((dk, m) => rows.push(['bd_dealt', D.names[m], dk.map(k => BLOCK[k].name).join('; ')]));
@@ -975,7 +1007,7 @@ function downloadCSV() {
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `hyrox-scramble-${stamp}-${D.N}ath-${D.H}x${D.bd ? '-blind' : ''}.csv`;
+  a.download = `${D.bd ? 'hyrox-shuffle' : 'hyrox-scramble'}-${stamp}-${D.N}ath-${D.H}x.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -1036,7 +1068,8 @@ function parseRecord(text, file) {
   if (bad >= 0) throw new Error(`unreadable row ${bad + 2}`);
   log.sort((a, b) => a.t - b.t);
   const et = ((kv.event_type || [])[0] || 'hyrox-scramble').trim().toLowerCase();
-  const blindMode = ((kv.mode || [])[0] || '').trim().toLowerCase() === 'blind-draw';
+  // Hyrox Shuffle; files from when it was Scramble's Blind Draw mode say mode,blind-draw instead
+  const blindMode = et === 'hyrox-shuffle' || ((kv.mode || [])[0] || '').trim().toLowerCase() === 'blind-draw';
   const eventType = et === 'hyrox-timer' ? 'timer' : et === 'hyrox-timer-doubles' ? 'doubles' : blindMode ? 'blind' : 'scramble'; // files from before event_type are Scramble
   let bd = null;
   if (blindMode) {
@@ -1060,14 +1093,14 @@ function renderSetup() {
   if (!draft) draft = { athletes: settings.athletes, hyrox: settings.hyrox, division: settings.division, names: [...names] };
   bdDraftInit();
   const locked = !!ev.start; // athlete count and Hyrox are frozen once an event starts
-  if (locked) draft.mode = isBlind() ? 'blind' : 'classic';
+  draft.mode = KINDS[KIND].mode; // the event decides the mode
   const d = locked ? { ...draft, athletes: N, hyrox: HYROX, division: DIVISION } : draft;
   const counts = BLOCKS.map(b => ({ b, n: blocksFor(b, d.hyrox), exact: b.perHyrox * d.hyrox }));
   const total = counts.reduce((s, c) => s + c.n, 0);
   const rounded = counts.filter(c => c.n !== c.exact);
   $app.innerHTML = `<div class="page"><div class="setup">
-    <h1>Event setup</h1>
-    <p>Choose the team size, how many Hyrox the team completes together, and the division. Names are optional: blank ones stay “Athlete 1”, “Athlete 2”… and can be filled in any time, even mid-event. Everything is saved on this device.</p>
+    <h1>${KINDS[KIND].name} setup</h1>
+    <p>${KIND === 'shuffle' ? 'Every athlete is dealt an equal share of the work at random, hidden until it is drawn. ' : ''}Choose the team size, how many Hyrox the team completes together, and the division. Names are optional: blank ones stay “Athlete 1”, “Athlete 2”… and can be filled in any time, even mid-event. Everything is saved on this device.</p>
     <div class="cfg">
       <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
         ${Array.from({ length: MAX_ATHLETES - MIN_ATHLETES + 1 }, (_, i) => i + MIN_ATHLETES).map(n => `<option value="${n}" ${n === d.athletes ? 'selected' : ''}>${n}</option>`).join('')}
@@ -1078,9 +1111,6 @@ function renderSetup() {
       <label class="sel"><span>Division</span><select data-cfg="division" ${locked ? 'disabled' : ''}>
         ${locked && !d.division ? '<option selected>Not recorded</option>' : ''}
         ${DIVISIONS.map(v => `<option value="${v}" ${v === d.division ? 'selected' : ''}>${v}</option>`).join('')}
-      </select></label>
-      <label class="sel"><span>Mode</span><select data-cfg="mode" ${locked ? 'disabled' : ''}>
-        <option value="classic" ${draft.mode !== 'blind' ? 'selected' : ''}>Classic</option><option value="blind" ${draft.mode === 'blind' ? 'selected' : ''}>Blind Draw</option>
       </select></label>
       <div class="cfgsum"><b>${total}</b> blocks<br><span>${(d.hyrox / d.athletes).toFixed(2).replace(/\.?0+$/, '')} Hyrox per athlete</span></div>
     </div>
@@ -1103,18 +1133,14 @@ function captureDraftNames() {
 const setupReturn = () => (ev.start && !ev.end ? 'event' : 'home');
 function renderHome() {
   if (recs.status === 'idle') loadRecords();
-  const running = ev.start && !ev.end, finished = ev.start && ev.end;
-  // Setup shown: the running event's own, otherwise the saved settings for the next event.
-  const c = running ? { athletes: N, hyrox: HYROX, division: DIVISION } : settings;
-  const blocks = BLOCKS.reduce((t, b) => t + blocksFor(b, c.hyrox), 0);
-  const nm = Array.from({ length: c.athletes }, (_, i) => names[i]);
-  const named = nm.filter((n, i) => n !== `Athlete ${i + 1}`).length;
   // Records summary across tools
   let recCard = `<p class="hint">Loading records…</p>`;
   if (recs.status === 'ready') {
     const G = globalStats('scramble'), best = G.ranked[0];
     recCard = `<div class="kgrid">
         <div class="kn"><span>Scramble events</span><b>${G.fin.length}</b><i>${best ? `best solo-eq ${fmt(best.M.soloEq)}` : 'none finished yet'}</i></div>
+        ${(() => { const S = globalStats('blind'), b = S.ranked[0];
+          return `<div class="kn"><span>Shuffle events</span><b>${S.fin.length}</b><i>${b ? `best solo-eq ${fmt(b.M.soloEq)}` : 'none finished yet'}</i></div>`; })()}
         ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
           return `<div class="kn"><span>Timer workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
         ${(() => { const T = tStatsAll('doubles'), un = T.list.filter(W => W.unsaved).length;
@@ -1122,27 +1148,12 @@ function renderHome() {
         ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
       </div>`;
   }
-  // Hyrox Scramble card: status + actions for the team event
-  let scStatus, scBtns;
-  if (running) {
-    scStatus = `<div class="status"><span class="live">● In progress${isBlind() ? ' · Blind Draw' : ''}</span> · started ${evTime({ start: ev.start })} · ${ev.log.length}/${TOTAL} blocks</div>`;
-    scBtns = `<button class="btn" data-act="goEvent">Back to the event</button><button class="btn ghost" data-act="goSetup">Edit names</button>`;
-  } else {
-    scStatus = `<div class="status">Next: <b>${settings.mode === 'blind' ? 'Blind Draw · ' : ''}${c.athletes} athletes · ${fmtX(c.hyrox)} · ${c.division} · ${blocks} blocks</b></div>
-      <div class="namechips">${nm.map((n, i) => `<span class="${n === `Athlete ${i + 1}` ? 'unnamed' : ''}"><i style="background:${MEMBER_COLORS[i]}"></i>${esc(n)}</span>`).join('')}</div>
-      ${named < c.athletes ? `<p class="hint" style="margin:8px 0 0">${named ? `${c.athletes - named} not named yet.` : 'No names yet.'} Names are optional.</p>` : ''}
-      ${finished ? `<div class="status" style="margin-top:12px">Last event: <b>${evDate({ start: ev.start })} · team time ${fmt(ev.end - ev.start)}</b>
-        <div class="minibtns"><button class="btn ghost" data-act="results">View results</button><button class="btn ghost" data-act="csv">Download CSV</button></div></div>` : ''}`;
-    scBtns = `${finished ? `<button class="btn" data-act="newEvent">Start a new event…</button>` : `<button class="btn" data-act="goEvent">Open event screen</button>`}
-      <button class="btn ghost" data-act="goSetup">Setup &amp; names</button>`;
-  }
+  const card = k => withKind(k, teamCard);
   $app.innerHTML = `<div class="page home">
     <div class="rhead"><div><h1>Hyrox Training</h1><div class="meta">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
     <div class="evgrid">
-      <section class="card home-card tool"><div class="tag">Team event</div><h2>Hyrox Scramble</h2>
-        <p class="desc">2–8 athletes share the blocks of one or more Hyrox and work in parallel. One team clock.</p>
-        ${scStatus}
-        <div class="btns">${scBtns}</div></section>
+      ${card('scramble')}
+      ${card('shuffle')}
       <section class="card home-card tool"><div class="tag">Individual</div><h2>Hyrox Timer</h2>
         <p class="desc">Each athlete sets up their own workout (runs, stations, volume) and runs their own clock. Up to 6 can train at once, starting at different times.</p>
         ${(() => { const run = tRunning(), fin = tb.athletes.filter(a => a.end), wait = tb.athletes.filter(a => !a.start);
@@ -1154,7 +1165,34 @@ function renderHome() {
       <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="records">Open records</button></div></section>
   </div>`;
 }
-
+/** Home card for the active team event (Scramble or Shuffle): its status and actions. Buttons carry data-kind. */
+function teamCard() {
+  const running = ev.start && !ev.end, finished = ev.start && ev.end;
+  const c = running ? { athletes: N, hyrox: HYROX, division: DIVISION } : settings;
+  const blocks = BLOCKS.reduce((t, b) => t + blocksFor(b, c.hyrox), 0);
+  const nm = Array.from({ length: c.athletes }, (_, i) => names[i]);
+  const named = nm.filter((n, i) => n !== `Athlete ${i + 1}`).length;
+  const K = ` data-kind="${KIND}"`;
+  let scStatus, scBtns;
+  if (running) {
+    scStatus = `<div class="status"><span class="live">● In progress</span> · started ${evTime({ start: ev.start })} · ${ev.log.length}/${TOTAL} blocks</div>`;
+    scBtns = `<button class="btn" data-act="goEvent"${K}>Back to the event</button><button class="btn ghost" data-act="goSetup"${K}>Edit names</button>`;
+  } else {
+    scStatus = `<div class="status">Next: <b>${c.athletes} athletes · ${fmtX(c.hyrox)} · ${c.division} · ${blocks} blocks</b></div>
+      <div class="namechips">${nm.map((n, i) => `<span class="${n === `Athlete ${i + 1}` ? 'unnamed' : ''}"><i style="background:${MEMBER_COLORS[i]}"></i>${esc(n)}</span>`).join('')}</div>
+      ${named < c.athletes ? `<p class="hint" style="margin:8px 0 0">${named ? `${c.athletes - named} not named yet.` : 'No names yet.'} Names are optional.</p>` : ''}
+      ${finished ? `<div class="status" style="margin-top:12px">Last event: <b>${evDate({ start: ev.start })} · team time ${fmt(ev.end - ev.start)}</b>
+        <div class="minibtns"><button class="btn ghost" data-act="results"${K}>View results</button><button class="btn ghost" data-act="csv"${K}>Download CSV</button></div></div>` : ''}`;
+    scBtns = `${finished ? `<button class="btn" data-act="newEvent"${K}>Start a new event…</button>` : `<button class="btn" data-act="goEvent"${K}>Open event screen</button>`}
+      <button class="btn ghost" data-act="goSetup"${K}>Setup &amp; names</button>`;
+  }
+  return `<section class="card home-card tool"><div class="tag">Team event</div><h2>${KINDS[KIND].name}</h2>
+        <p class="desc">${KIND === 'shuffle'
+          ? 'Each athlete is dealt an equal share of the work at random and sees only their next block. Pass to come back to a block later; finish early and claim someone else\'s.'
+          : '2–8 athletes share the blocks of one or more Hyrox and work in parallel. One team clock.'}</p>
+        ${scStatus}
+        <div class="btns">${scBtns}</div></section>`;
+}
 /* ================= Render: event ================= */
 function lastLine() {
   if (!ev.log.length) return 'Tap your name when you finish a block';
@@ -1198,7 +1236,7 @@ setInterval(() => {
 }, 250);
 
 /* =====================================================================
- * BLIND DRAW (a Hyrox Scramble mode)
+ * HYROX SHUFFLE (formerly Scramble's Blind Draw mode; internally still 'blind')
  * Blocks are dealt to athletes at random in equal shares of work points. Each athlete's
  * list (deck) stays hidden: only the current card (deck[0]) is shown; Done reveals the next.
  * ev.cfg.mode === 'blind' marks a Blind Draw event; ev.bd holds its live state.
@@ -1327,7 +1365,7 @@ function renderBdSetup(d, locked) {
   };
   const custom = !!draft.bdRel;
   return `<div class="bdsetup">
-    <h2>Blind Draw</h2>
+    <h2>The deal</h2>
     <div class="bdcol">
       <div>
         <label class="sel"><span>Passes per athlete</span><select data-cfg="bdPasses" ${locked ? 'disabled' : ''}>
@@ -1351,7 +1389,7 @@ function renderBdSetup(d, locked) {
           <div class="pt-s"><button data-act="bdW" data-k="${b.key}" data-d="-1" ${locked ? 'disabled' : ''} aria-label="Fewer points">−</button><b>${pts[b.key].toFixed(1)}</b><button data-act="bdW" data-k="${b.key}" data-d="1" ${locked ? 'disabled' : ''} aria-label="More points">+</button></div>
         </div>`).join('')}</div>
         <div class="ptotal"><span>Total</span><b>${T} points · ${fmtNum(T / d.athletes, 1)} each</b></div>
-        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses an estimate from its starting value (est.). After − / +, <span class="adjt">→ time</span> is the time those points stand for, on the same scale as the medians; changing one block rescales the others to keep the total. Then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
+        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble and Shuffle event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses an estimate from its starting value (est.). After − / +, <span class="adjt">→ time</span> is the time those points stand for, on the same scale as the medians; changing one block rescales the others to keep the total. Then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
       </div>
     </details></div>`;
 }
@@ -1524,7 +1562,7 @@ function renderBlind() {
   const clockText = started ? fmt((ev.end || Date.now()) - ev.start) : '0:00';
   $app.innerHTML = `<div class="bdboard ${dense ? 'dense' : ''} ${portrait ? 'port' : ''}">
     <header class="bdtop">${HOME_BTN}
-      <div class="ttl">Hyrox Scramble · Blind Draw<small>${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</small></div>
+      <div class="ttl">Hyrox Shuffle<small>${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</small></div>
       ${started ? `<div id="clock" class="clock ${ev.end ? 'final' : ''}">${clockText}</div>
         <div class="tprog"><div class="sub2"><b>${done}</b> / ${TOTAL} blocks · ${Math.round((ptsDone / T) * 100)}% of points</div><div class="bar"><i style="width:${(ptsDone / T) * 100}%"></i></div></div>`
         : `<button class="start" data-act="start">Start</button>`}
@@ -1554,14 +1592,14 @@ function bdRevealHTML(D) {
       ${passes.length ? `<div class="sub2" style="margin-top:4px">Passed: ${passes.map(p => `${BD_SHORT[p.b]} at ${fmt(p.t - D.start)}`).join(' · ')}</div>` : ''}
       ${claims.length ? `<div class="sub2">Claimed: ${claims.map(c => `${BD_SHORT[c.b]} from ${esc(D.names[c.from])}`).join(' · ')}</div>` : ''}</td></tr>`;
   }).join('');
-  return `<section class="card"><h2>Blind Draw · the deal revealed</h2>
+  return `<section class="card"><h2>Hyrox Shuffle · the deal revealed</h2>
     <p class="hint">Each athlete's blocks in the order they did them (⇠ = claimed from a teammate). Points: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${pts[b.key].toFixed(1)}`).join(' · ')}. Passes allowed: ${bd.passes === 'unl' ? 'unlimited' : bd.passes}.</p>
     <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Dealt pts</th><th class="num">Done pts</th><th class="num">Passes</th><th class="num">Claims</th><th>Order done</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 /* ================= Render: event report (current event or any record) ================= */
 let reportId = null, athleteKey = null, recTab = 'events', recCat = 'scramble';
-const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Scramble · Blind Draw'], ['timer', 'Timer · individual'], ['doubles', 'Timer · doubles']];
+const REC_CATS = [['scramble', 'Hyrox Scramble'], ['blind', 'Hyrox Shuffle'], ['timer', 'Timer · individual'], ['doubles', 'Timer · doubles']];
 const scCat = () => (recCat === 'blind' ? 'blind' : 'scramble');
 
 function renderReport(D, opts = {}) {
@@ -1634,7 +1672,7 @@ function renderReport(D, opts = {}) {
   $app.innerHTML = `<div class="page results">
     <div class="rhead">
       <div><h1>${title} ${statusBadge(D)}</h1>
-        <div class="meta">${D.bd ? '<b>Blind Draw</b> · ' : ''}${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox${D.division ? ` · ${D.division}` : ''} · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
+        <div class="meta"><b>${D.bd ? 'Hyrox Shuffle' : 'Hyrox Scramble'}</b> · ${new Date(D.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · ${evTime(D)} · ${evSetup(D)} Hyrox${D.division ? ` · ${D.division}` : ''} · ${D.TOTAL} blocks${finished ? '' : ` · in progress, ${E.length}/${D.TOTAL} blocks`}${D.file ? ` · <a href="${RECORDS_DIR}${encodeURIComponent(D.file)}" class="lnk">${esc(D.file)}</a>` : D.source === 'local' ? ' · opened on this device' : ''}</div></div>
       <div class="btns">
         ${back}
         ${isCurrent ? '<button class="btn" data-act="csv">Download CSV</button>' : ''}
@@ -1996,7 +2034,9 @@ function allEvents() {
   const map = new Map();
   // The same event can be recorded more than once with different statuses (e.g. a DQ log and an adjusted copy).
   [...recs.list, ...recs.local].forEach(D => { const k = `${D.start}|${statusOf(D)}`; if (!map.has(k)) map.set(k, D); });
-  if (ev.start && ev.end && ![...map.values()].some(D => D.start === ev.start)) map.set(`${ev.start}|current`, Object.assign(currentData(), { unsaved: true }));
+  Object.keys(KINDS).forEach(k => withKind(k, () => {
+    if (ev.start && ev.end && ![...map.values()].some(D => D.start === ev.start)) map.set(`${ev.start}|current-${k}`, Object.assign(currentData(), { unsaved: true, id: 'current-' + k }));
+  }));
   return [...map.values()].sort((a, b) => a.start - b.start);
 }
 
@@ -2112,7 +2152,7 @@ function renderRecords() {
       <div class="tile"><div class="k">Hyrox completed</div><div class="v">${fmtNum(totHyrox, 1)}</div><div class="s">${totBlocks} blocks across ${G.fin.length} event${G.fin.length === 1 ? '' : 's'}</div></div>
       <div class="tile"><div class="k">Distance run</div><div class="v">${totRuns} km</div><div class="s">${G.athletes.length} athletes</div></div>
     </div>` : ''}
-    ${recCat === 'blind' && !G.evs.length ? `<section class="card"><h2>Scramble · Blind Draw</h2><p class="hint">No Blind Draw events yet. Choose <b>Blind Draw</b> in Event setup. Blind Draw events are kept separate from Classic ones here, though their splits still count toward the default work points and each athlete's All events view.</p></section>` : isSc ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${recCat === 'blind' && !G.evs.length ? `<section class="card"><h2>Hyrox Shuffle</h2><p class="hint">No Shuffle events yet. Start one from <b>Hyrox Shuffle</b> on the home page. Shuffle events are kept separate from Scramble ones here, though their splits still count toward the default work points and each athlete's All events view.</p></section>` : isSc ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${body}` : tRecordsBody(T)}
   </div>`;
   pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
@@ -2388,7 +2428,7 @@ function tSegments(a) {
 }
 
 /* ---------- actions ---------- */
-function tKeepAwake() { if (tRunning().length) keepAwake(); else if (!(ev.start && !ev.end)) releaseAwake(); }
+function tKeepAwake() { if (tRunning().length) keepAwake(); else if (!anyEventRunning()) releaseAwake(); }
 function tStart(id) { const a = tAth(id); if (!a || a.start) return; a.start = Date.now(); tSave(); tKeepAwake(); render(); }
 function tTap(id, b) {
   const a = tAth(id); if (!a || !a.start || a.end) return;
@@ -3268,6 +3308,7 @@ function render() {
 $app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  if (b.dataset.kind && b.dataset.kind !== KIND) useKind(b.dataset.kind); // a home-card button picks Scramble or Shuffle
   switch (b.dataset.act) {
     case 'start': startEvent(); break;
     case 'press': press(+b.dataset.m, b.dataset.b, b); break;
@@ -3288,7 +3329,7 @@ $app.addEventListener('click', e => {
     case 'refreshRecords': recs.status = 'ready'; loadRecords(true); render(); break;
     case 'rtab': recTab = b.dataset.tab; render(); break;
     case 'rcat': recCat = b.dataset.cat; render(); break;
-    case 'openEvent': reportId = b.dataset.id; { const D0 = allEvents().find(d => d.id === reportId); if (D0 && D0.eventType === 'blind') recCat = 'blind'; } view = 'report'; render(); window.scrollTo(0, 0); break;
+    case 'openEvent': reportId = b.dataset.id; if (/^current-/.test(reportId)) { useKind(reportId.slice(8)); view = 'results'; render(); window.scrollTo(0, 0); break; } { const D0 = allEvents().find(d => d.id === reportId); if (D0 && D0.eventType === 'blind') recCat = 'blind'; } view = 'report'; render(); window.scrollTo(0, 0); break;
     case 'openAthlete': athleteKey = b.dataset.k; view = 'athlete'; render(); window.scrollTo(0, 0); break;
     case 'saveNames': {
       captureDraftNames();
@@ -3319,16 +3360,16 @@ $app.addEventListener('change', e => {
   const sel = e.target.closest('select[data-cfg]');
   if (!sel || !draft) return;
   captureDraftNames();
-  draft[sel.dataset.cfg] = ['division', 'mode', 'bdPasses'].includes(sel.dataset.cfg) ? sel.value : Number(sel.value);
+  draft[sel.dataset.cfg] = ['division', 'bdPasses'].includes(sel.dataset.cfg) ? sel.value : Number(sel.value);
   renderSetup();
 });
 
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view) || (view === 'event' && isBlind())) render(); }, 150); });
-window.addEventListener('beforeunload', e => { if ((ev.start && !ev.end) || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (anyEventRunning() || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
 
 tSyncHistory();
-if ((ev.start && !ev.end) || tRunning().length) keepAwake();
+if (anyEventRunning() || tRunning().length) keepAwake();
 render();
 </script>
 </body>
