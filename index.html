@@ -983,7 +983,8 @@ function csvFor(D) {
   rows.push(['athlete_names', D.names.join('; ')]);
   if (D.bd) {
     rows.push(['bd_passes', D.bd.passes === 'unl' ? 'unlimited' : D.bd.passes]);
-    rows.push(['bd_points', BLOCKS.map(b => `${b.name} ${D.bd.pts[b.key].toFixed(3)}`).join('; ')]);
+    if (bdIsTime(D.bd.pts)) rows.push(['bd_times_sec', BLOCKS.map(b => `${b.name} ${(D.bd.pts[b.key] / 1000).toFixed(0)}`).join('; ')]);
+    else rows.push(['bd_points', BLOCKS.map(b => `${b.name} ${D.bd.pts[b.key].toFixed(3)}`).join('; ')]);
     (D.bd.dealt || []).forEach((dk, m) => rows.push(['bd_dealt', D.names[m], dk.map(k => BLOCK[k].name).join('; ')]));
     (D.bd.acts || []).forEach(a => rows.push(['bd_action', new Date(a.t).toISOString(), D.names[a.m], a.type, BLOCK[a.b].name, a.from != null ? D.names[a.from] : '']));
   }
@@ -1080,6 +1081,7 @@ function parseRecord(text, file) {
     const idx = n => nm.findIndex(x => nameKey(x) === nameKey(n || ''));
     const pts = Object.fromEntries(BLOCKS.map(b => [b.key, BD_START[b.key]]));
     ((kv.bd_points || [])[0] || '').split(';').forEach(x => { const m = x.trim().match(/^(.*\S)\s+([\d.]+)$/); const k = m && BLOCK_BY_NAME[m[1].toLowerCase()]; if (k) pts[k] = +m[2]; });
+    ((kv.bd_times_sec || [])[0] || '').split(';').forEach(x => { const m = x.trim().match(/^(.*\S)\s+([\d.]+)$/); const k = m && BLOCK_BY_NAME[m[1].toLowerCase()]; if (k) pts[k] = +m[2] * 1000; });
     const dealt = Array.from({ length: N }, () => []);
     bdDealtRows.forEach(r => { const m = idx(r[0]); if (m >= 0) dealt[m] = (r[1] || '').split(';').map(x => BLOCK_BY_NAME[x.trim().toLowerCase()]).filter(Boolean); });
     const acts = bdActRows.map(r => ({ t: Date.parse(r[0]), m: idx(r[1]), type: (r[2] || '').trim(), b: BLOCK_BY_NAME[(r[3] || '').trim().toLowerCase()], ...(r[4] ? { from: idx(r[4]) } : {}) })).filter(a => !isNaN(a.t) && a.m >= 0 && a.b);
@@ -1245,8 +1247,15 @@ setInterval(() => {
  * list (deck) stays hidden: only the current card (deck[0]) is shown; Done reveals the next.
  * ev.cfg.mode === 'blind' marks a Blind Draw event; ev.bd holds its live state.
  * ===================================================================== */
-const BD_PTS_PER_HYROX = 200;
-const BD_START = { run: 11.9, ski: 3.5, push: 1.8, pull: 3.9, bbj: 3.3, row: 3.0, farmer: 2.0, lunge: 3.4, wall: 3.2 }; // Dec 9 event medians, scaled
+const BD_PTS_PER_HYROX = 200; // only for events dealt with the old points scheme (before Dec 15, 2026)
+const BD_START = { run: 11.9, ski: 3.5, push: 1.8, pull: 3.9, bbj: 3.3, row: 3.0, farmer: 2.0, lunge: 3.4, wall: 3.2 }; // Dec 9 event medians, scaled (relative)
+const BD_START_MS = Object.fromEntries(Object.entries(BD_START).map(([k, v]) => [k, Math.round((v / BD_START.run) * 300) * 1000])); // a 5:00 run, others in proportion
+const BD_STEP_MS = 5000; // − / + step for a block time
+/** Old events and CSVs stored points per block; new ones store a time (ms) per block. Percentages work the same for both. */
+const bdIsTime = pts => !!pts && pts.run > 1000;
+const bdTotal = (pts, H) => BLOCKS.reduce((s, b) => s + blocksFor(b, H) * pts[b.key], 0);
+const bdPct = (v, total) => (total ? (v / total) * 100 : 0);
+const bdAmt = (v, pts) => (bdIsTime(pts) ? `~${fmt(v)}` : `${v.toFixed(1)} pts`);
 const BD_MIN_RESULTS = 4;
 const KEY_BDW = 'hyroxScramble.bdWeights.v1';
 const BD_PASS_OPTS = [['0', 'None'], ['1', '1'], ['3', '3'], ['5', '5'], ['unl', 'Unlimited']];
@@ -1288,29 +1297,30 @@ function bdDefaults() {
     }
   }
   const c = load(KEY_BDW);
-  return c ? { ...c, src: 'cache' } : { rel: { ...BD_START }, med: {}, events: 0, src: 'start' };
+  return c ? { ...c, src: 'cache' } : { rel: { ...BD_START_MS }, med: {}, events: 0, src: 'start' };
 }
-/** Points per block for an event: relative weights scaled so the event totals exactly 200 × Hyrox. */
+/** Default block times (ms, whole seconds): the medians from records, or the starting estimates. */
+function bdDefTimes() {
+  const def = bdDefaults(), rel = def.src === 'start' || !bdIsTime(def.rel) ? BD_START_MS : def.rel;
+  return { def, t: Object.fromEntries(BLOCKS.map(b => [b.key, Math.max(1000, Math.round(rel[b.key] / 1000) * 1000)])) };
+}
+/** Block times: the defaults, with the team's own changes (setup draft, or saved settings) on top. */
+function bdTimes(own = settings.bdTimes) {
+  const { def, t } = bdDefTimes();
+  return { def, defT: t, t: own ? { ...t, ...own } : t };
+}
+/** (Old scheme) points per block: relative weights scaled so the event totals exactly 200 × Hyrox. */
 function bdPoints(rel, H) {
   const c = bdCounts(H), T = BD_PTS_PER_HYROX * H;
   const raw = BLOCKS.reduce((s, b) => s + c[b.key] * rel[b.key], 0);
   return Object.fromEntries(BLOCKS.map(b => [b.key, (rel[b.key] * T) / raw]));
 }
-/** − / + on one block: change it by 0.1 and rescale the others so the total stays fixed. */
-function bdAdjust(rel, H, k, dir) {
-  const c = bdCounts(H), T = BD_PTS_PER_HYROX * H, p = bdPoints(rel, H);
-  const othersMin = BLOCKS.filter(b => b.key !== k).reduce((s, b) => s + c[b.key] * 0.1, 0);
-  const nk = Math.min(Math.max(0.1, Math.round((p[k] + 0.1 * dir) * 10) / 10), (T - othersMin) / c[k]);
-  const oldO = T - c[k] * p[k], newO = T - c[k] * nk;
-  const out = {};
-  BLOCKS.forEach(b => { out[b.key] = b.key === k ? nk : Math.max(0.1, (p[b.key] * newO) / oldO); });
-  return out;
-}
-/** Deal the blocks: random, then balanced by points (moves and swaps between the heaviest and lightest decks). */
+/** Deal the blocks: random, then balanced by estimated time (moves and swaps between the heaviest and lightest decks). */
 function bdDeal(n, H, pts) {
   const items = [];
   BLOCKS.forEach(b => { for (let i = 0; i < blocksFor(b, H); i++) items.push(b.key); });
   let best = null;
+  const tol = (items.reduce((s, k) => s + pts[k], 0) / n) * 0.0004; // close enough: within 0.04% of a share
   for (let attempt = 0; attempt < 8; attempt++) {
     const decks = Array.from({ length: n }, () => []);
     bdShuffle(items.slice()).forEach((k, i) => decks[i % n].push(k));
@@ -1319,7 +1329,7 @@ function bdDeal(n, H, pts) {
       let hi = 0, lo = 0;
       load.forEach((v, i) => { if (v > load[hi]) hi = i; if (v < load[lo]) lo = i; });
       const gap = load[hi] - load[lo];
-      if (gap < 0.05) break;
+      if (gap < tol) break;
       const ai = Math.floor(Math.random() * decks[hi].length), a = decks[hi][ai];
       const bi = Math.random() < 0.3 ? -1 : Math.floor(Math.random() * decks[lo].length), bk = bi < 0 ? null : decks[lo][bi];
       const delta = pts[a] - (bk ? pts[bk] : 0);
@@ -1330,7 +1340,7 @@ function bdDeal(n, H, pts) {
     }
     const spread = Math.max(...load) - Math.min(...load);
     if (!best || spread < best.spread) best = { spread, decks };
-    if (spread < 0.05) break;
+    if (spread < tol) break;
   }
   best.decks.forEach(bdShuffle);
   return best.decks;
@@ -1341,33 +1351,31 @@ const bdLoad = (deck, pts) => deck.reduce((s, k) => s + pts[k], 0);
 function bdDraftInit() {
   if (draft.mode === undefined) draft.mode = settings.mode === 'blind' ? 'blind' : 'classic';
   if (draft.bdPasses === undefined) draft.bdPasses = settings.bdPasses || 'unl';
-  if (draft.bdRel === undefined) draft.bdRel = settings.bdRel || null;
+  if (draft.bdTimes === undefined) draft.bdTimes = settings.bdTimes || null; // only the blocks the team changed
   if (draft.bdDeal === undefined) draft.bdDeal = settings.bdDeal || null;
 }
-/** The weights, points and deal for the draft; deals again when athletes, Hyrox or points no longer match. */
+/** The block times and deal for the draft; deals again when athletes or Hyrox no longer match (or the deal is from the old points scheme). */
 function bdDraftState(d) {
-  const def = bdDefaults(), rel = draft.bdRel || def.rel, pts = bdPoints(rel, d.hyrox);
+  const { def, defT, t: pts } = bdTimes(draft.bdTimes);
   const sig = `${d.athletes}|${d.hyrox}`;
-  if (!draft.bdDeal || draft.bdDeal.sig !== sig) draft.bdDeal = { sig, athletes: d.athletes, hyrox: d.hyrox, pts, decks: bdDeal(d.athletes, d.hyrox, pts) };
+  if (!draft.bdDeal || draft.bdDeal.sig !== sig || !bdIsTime(draft.bdDeal.pts)) draft.bdDeal = { sig, athletes: d.athletes, hyrox: d.hyrox, pts, decks: bdDeal(d.athletes, d.hyrox, pts) };
   // Points changed since this deal: the totals are now uneven until the team deals again
   const stale = BLOCKS.some(b => Math.abs(draft.bdDeal.pts[b.key] - pts[b.key]) > 1e-6);
-  return { def, rel, pts, stale };
+  return { def, defT, pts, stale };
 }
 function renderBdSetup(d, locked) {
   if (draft.mode !== 'blind') return '';
-  const { def, pts, stale } = bdDraftState(d);
-  const c = bdCounts(d.hyrox), T = BD_PTS_PER_HYROX * d.hyrox;
+  const { def, defT, pts, stale } = bdDraftState(d);
+  const c = bdCounts(d.hyrox), total = bdTotal(pts, d.hyrox), share = 100 / d.athletes;
   const loads = draft.bdDeal.decks.map(dk => bdLoad(dk, pts));
-  const src = def.src === 'records' ? `from all records (${def.events} event${def.events === 1 ? '' : 's'})` : def.src === 'cache' ? 'from records (saved on this device)' : 'starting values';
-  // Time context: the default median (or estimate) for each block, and the time the current points imply
-  const hasTimes = def.src !== 'start', defPts = bdPoints(def.rel, d.hyrox);
-  const timeCell = k => {
-    if (!hasTimes) return '<span class="sub2">starting value</span>';
-    const base = def.rel[k], measured = def.med && def.med[k], adj = (base * pts[k]) / defPts[k];
-    const changed = Math.abs(adj - base) >= 500;
-    return `<span class="sub2">${measured ? 'median' : 'est.'} ${fmt(base)}</span>${changed ? ` <span class="adjt">→ ${fmt(adj)}</span>` : ''}`;
+  const src = def.src === 'records' ? `medians from all records (${def.events} event${def.events === 1 ? '' : 's'})` : def.src === 'cache' ? 'medians from records (saved on this device)' : 'starting estimates';
+  const custom = !!(draft.bdTimes && Object.keys(draft.bdTimes).length);
+  const defCell = k => {
+    const changed = pts[k] !== defT[k];
+    const lab = def.src === 'start' ? 'est.' : def.med && def.med[k] ? 'median' : 'est.';
+    return `<span class="sub2">${lab} ${fmt(defT[k])}</span>${changed ? ` <span class="adjt">adjusted</span>` : ''}`;
   };
-  const custom = !!draft.bdRel;
+  const off = v => Math.abs(v - share) >= 0.5;
   return `<div class="bdsetup">
     <h2>The deal</h2>
     <div class="bdcol">
@@ -1377,23 +1385,23 @@ function renderBdSetup(d, locked) {
         <p class="note">A pass puts the block back into the athlete's own hidden list at a random later spot and draws the next one.</p>
       </div>
       <div>
-        <div class="lab">Deal check · points per athlete</div>
-        <div class="bal ${stale ? 'stale' : ''}">${loads.map((v, i) => `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b>${v.toFixed(1)}</b>points</div>`).join('')}</div>
+        <div class="lab">Deal check · share of the work per athlete (aim ${fmtNum(share, 1)}%)</div>
+        <div class="bal ${stale ? 'stale' : ''}">${loads.map((v, i) => { const p = bdPct(v, total); return `<div><span><i style="background:${MEMBER_COLORS[i]}"></i>${esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`)}</span><b class="${stale && off(p) ? 'adjt' : ''}">${p.toFixed(1)}%</b>~${fmt(v)}</div>`; }).join('')}</div>
         <div class="dealrow">${locked ? '<p class="note">The event is running with this deal.</p>'
-          : stale ? `<p class="note warnnote"><b>Points changed, so the totals above are uneven.</b> Re-deal to balance them before saving.</p><button class="btn" data-act="bdRedeal">↻ Re-deal</button>`
-          : '<p class="note">This is the deal that will be used. The lists stay hidden; only the totals are shown. Changing athletes or Hyrox deals again automatically; after changing points, tap Re-deal.</p><div class="dealbtns"><button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button><button class="btn ghost" data-act="bdPeek">View the deal…</button></div>'}</div>
+          : stale ? `<p class="note warnnote"><b>Block times changed, so the shares above are uneven.</b> Re-deal to balance them before saving.</p><button class="btn" data-act="bdRedeal">↻ Re-deal</button>`
+          : '<p class="note">This is the deal that will be used. The lists stay hidden; only each athlete\'s share is shown. Changing athletes or Hyrox deals again automatically; after changing block times, tap Re-deal.</p><div class="dealbtns"><button class="btn ghost" data-act="bdRedeal">↻ Re-deal</button><button class="btn ghost" data-act="bdPeek">View the deal…</button></div>'}</div>
       </div>
     </div>
     <details class="bdwdet" id="bdwdet" ${draft.bdOpen ? 'open' : ''}>
-      <summary><span class="lab" style="margin:0">Work points per block</span><span class="sub2">${custom ? '<b class="adjt">adjusted</b> · ' : ''}${src} · ${T} points total</span></summary>
+      <summary><span class="lab" style="margin:0">Block times &amp; weights</span><span class="sub2">${custom ? '<b class="adjt">adjusted</b> · ' : ''}${src}</span></summary>
       <div class="bdwbody">
         <div class="ptiles">${BLOCKS.map(b => `<div class="ptile">
-          <div class="pt-h"><span><span class="dot" style="background:${BLOCK_COLORS[b.key]}"></span>${b.name}<small>${b.unit} · ×${c[b.key]} = ${(pts[b.key] * c[b.key]).toFixed(1)}</small></span></div>
-          <div class="pt-t">${timeCell(b.key)}</div>
-          <div class="pt-s"><button data-act="bdW" data-k="${b.key}" data-d="-1" ${locked ? 'disabled' : ''} aria-label="Fewer points">−</button><b>${pts[b.key].toFixed(1)}</b><button data-act="bdW" data-k="${b.key}" data-d="1" ${locked ? 'disabled' : ''} aria-label="More points">+</button></div>
+          <div class="pt-h"><span><span class="dot" style="background:${BLOCK_COLORS[b.key]}"></span>${b.name}<small>${b.unit} · ×${c[b.key]} · <b>${bdPct(c[b.key] * pts[b.key], total).toFixed(1)}%</b> of the work</small></span></div>
+          <div class="pt-t">${defCell(b.key)}</div>
+          <div class="pt-s"><button data-act="bdW" data-k="${b.key}" data-d="-1" ${locked || pts[b.key] <= BD_STEP_MS ? 'disabled' : ''} aria-label="Less time">−</button><b>${fmt(pts[b.key])}</b><button data-act="bdW" data-k="${b.key}" data-d="1" ${locked ? 'disabled' : ''} aria-label="More time">+</button></div>
         </div>`).join('')}</div>
-        <div class="ptotal"><span>Total</span><b>${T} points · ${fmtNum(T / d.athletes, 1)} each</b></div>
-        <p class="note">The total is always ${BD_PTS_PER_HYROX} points per 1× Hyrox. Defaults are each block's median time across every finished Scramble and Shuffle event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses an estimate from its starting value (est.). After − / +, <span class="adjt">→ time</span> is the time those points stand for, on the same scale as the medians; changing one block rescales the others to keep the total. Then Re-deal. ${draft.bdRel && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
+        <div class="ptotal"><span>Total</span><b>~${fmt(total)} of work · ~${fmt(total / d.athletes)} each</b></div>
+        <p class="note">Each block's time is how long one block is expected to take; − / + change it by ${BD_STEP_MS / 1000} s without touching the others. A block's weight is its share of the total time (time × number of blocks). The deal splits the blocks so each athlete gets as close as possible to an equal share of the total time. Defaults are each block's median time across every finished Scramble and Shuffle event, so they shift as more events are recorded; a block with fewer than ${BD_MIN_RESULTS} results uses an estimate (est.). After changing a time, Re-deal. ${custom && !locked ? '<button class="linkish" data-act="bdReset">Reset to defaults</button>' : ''}</p>
       </div>
     </details></div>`;
 }
@@ -1401,11 +1409,11 @@ function renderBdSetup(d, locked) {
 /** The hidden lists, for the organizer: block counts per athlete, then each list in draw order. Asks first. */
 function bdPeek() {
   captureDraftNames();
-  const d = { athletes: draft.athletes, hyrox: draft.hyrox }, { pts } = bdDraftState(d), decks = draft.bdDeal.decks;
+  const d = { athletes: draft.athletes, hyrox: draft.hyrox }, { pts } = bdDraftState(d), decks = draft.bdDeal.decks, total = bdTotal(pts, d.hyrox);
   const nm = i => esc((draft.names[i] || '').trim() || `Athlete ${i + 1}`);
-  const show = () => modal(`<h2>The deal</h2><p class="sub2" style="margin:-4px 0 12px">Block counts per athlete, then each hidden list in the order it will be drawn. Points: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${pts[b.key].toFixed(1)}`).join(' · ')}.</p>
-    <div class="tablewrap"><table class="peek"><thead><tr><th>Athlete</th>${BLOCKS.map(b => `<th class="num">${BD_SHORT[b.key]}</th>`).join('')}<th class="num">Blocks</th><th class="num">Points</th></tr></thead><tbody>
-      ${decks.map((dk, i) => `<tr><td><span class="who"><i style="background:${MEMBER_COLORS[i]}"></i>${nm(i)}</span></td>${BLOCKS.map(b => { const c = dk.filter(k => k === b.key).length; return `<td class="num${c ? '' : ' muted'}">${c || '–'}</td>`; }).join('')}<td class="num">${dk.length}</td><td class="num"><b>${bdLoad(dk, pts).toFixed(1)}</b></td></tr>`).join('')}
+  const show = () => modal(`<h2>The deal</h2><p class="sub2" style="margin:-4px 0 12px">Block counts per athlete, then each hidden list in the order it will be drawn. Block times: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${fmt(pts[b.key])}`).join(' · ')}.</p>
+    <div class="tablewrap"><table class="peek"><thead><tr><th>Athlete</th>${BLOCKS.map(b => `<th class="num">${BD_SHORT[b.key]}</th>`).join('')}<th class="num">Blocks</th><th class="num">Share</th></tr></thead><tbody>
+      ${decks.map((dk, i) => `<tr><td><span class="who"><i style="background:${MEMBER_COLORS[i]}"></i>${nm(i)}</span></td>${BLOCKS.map(b => { const c = dk.filter(k => k === b.key).length; return `<td class="num${c ? '' : ' muted'}">${c || '–'}</td>`; }).join('')}<td class="num">${dk.length}</td><td class="num"><b>${bdPct(bdLoad(dk, pts), total).toFixed(1)}%</b></td></tr>`).join('')}
     </tbody></table></div>
     <div class="peekorder">${decks.map((dk, i) => `<div><b>${nm(i)}</b><div class="bdseq">${dk.map(k => `<span style="background:${BLOCK_COLORS[k]}">${BD_SHORT[k]}</span>`).join('')}</div></div>`).join('')}</div>
     <div class="btns"><button class="btn" data-x="c">Close</button></div>`, (root, close) => {
@@ -1418,8 +1426,8 @@ function bdPeek() {
 
 /* ---------- live event ---------- */
 function bdStartState(start) {
-  const d = settings.bdDeal && settings.bdDeal.athletes === N && settings.bdDeal.hyrox === HYROX ? settings.bdDeal : null;
-  const pts = d ? d.pts : bdPoints(settings.bdRel || bdDefaults().rel, HYROX);
+  const d = settings.bdDeal && settings.bdDeal.athletes === N && settings.bdDeal.hyrox === HYROX && bdIsTime(settings.bdDeal.pts) ? settings.bdDeal : null;
+  const pts = d ? d.pts : bdTimes().t;
   const decks = d ? d.decks.map(x => x.slice()) : bdDeal(N, HYROX, pts);
   settings.bdDeal = null; save(KEY_SETTINGS, settings); // a deal is used once; the next event gets a fresh one
   return { pts, passes: settings.bdPasses || 'unl', decks, dealt: decks.map(x => x.slice()), used: Array(N).fill(0), acts: [], drawn: Array(N).fill(start), hist: [], redo: [] };
@@ -1490,8 +1498,8 @@ const bdMix = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h, 16),
 /** Before Start: the saved deal (made at Save, or now if there isn't one that fits). */
 function bdPreview() {
   let d = settings.bdDeal;
-  if (!d || d.athletes !== N || d.hyrox !== HYROX) {
-    const pts = bdPoints(settings.bdRel || bdDefaults().rel, HYROX);
+  if (!d || d.athletes !== N || d.hyrox !== HYROX || !bdIsTime(d.pts)) {
+    const pts = bdTimes().t;
     d = settings.bdDeal = { sig: '', athletes: N, hyrox: HYROX, pts, decks: bdDeal(N, HYROX, pts) };
     save(KEY_SETTINGS, settings);
   }
@@ -1499,7 +1507,7 @@ function bdPreview() {
 }
 function renderBlind() {
   const started = !!ev.start, bd = started ? ev.bd : bdPreview(), pts = bd.pts;
-  const done = ev.log.length, ptsDone = ev.log.reduce((s, e) => s + pts[e.b], 0), T = BD_PTS_PER_HYROX * HYROX;
+  const done = ev.log.length, ptsDone = ev.log.reduce((s, e) => s + pts[e.b], 0), T = bdTotal(pts, HYROX);
   const EQ = started ? bdEquipState() : null;
   const E = started ? enriched() : [];
   const lastOf = m => [...E].reverse().find(r => r.m === m);
@@ -1530,18 +1538,18 @@ function renderBlind() {
     const dk = bd.decks[m], mine = ev.log.filter(e => e.m === m), myPts = mine.reduce((s, e) => s + pts[e.b], 0);
     const left = bdLoad(dk, pts), tot = myPts + left, n = mine.length + dk.length;
     const pl = bdPassLeft(m, bd), passTxt = bd.passes === 'unl' ? 'unlimited passes' : `${Math.max(0, pl)} pass${pl === 1 ? '' : 'es'} left`;
-    const head = `<div class="ch"><span class="nm">${esc(names[m])}</span><span class="meta"><b>${mine.length}</b> of ${n} blocks · <b>${tot ? Math.round((myPts / tot) * 100) : 0}%</b> of points${dense ? '' : `<br>${passTxt}`}</span></div>
+    const head = `<div class="ch"><span class="nm">${esc(names[m])}</span><span class="meta"><b>${mine.length}</b> of ${n} blocks · <b>${tot ? Math.round((myPts / tot) * 100) : 0}%</b> of their work${dense ? '' : `<br>${passTxt}`}</span></div>
       <div class="mini"><i style="width:${tot ? (myPts / tot) * 100 : 0}%;background:${dk.length ? MEMBER_COLORS[m] : 'var(--good)'}"></i></div>`;
     const flash = '<div class="bdflash"></div>';
     if (!started) {
-      return `<div class="bdcard" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}<div class="bdwait"><span class="stack">${'<i></i>'.repeat(5)}</span><div><b>${dk.length} cards dealt</b><br><span class="sub2">${bdLoad(dk, pts).toFixed(1)} points · hidden until the clock starts</span></div></div>${flash}</div>`;
+      return `<div class="bdcard" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}<div class="bdwait"><span class="stack">${'<i></i>'.repeat(5)}</span><div><b>${dk.length} cards dealt</b><br><span class="sub2">${bdPct(bdLoad(dk, pts), bdTotal(pts, HYROX)).toFixed(1)}% of the work · hidden until the clock starts</span></div></div>${flash}</div>`;
     }
     if (!dk.length) {
       const fin = mine.length ? mine[mine.length - 1].t : null;
       const donors = ev.end ? [] : ATH().filter(f => f !== m && bd.decks[f].length > 1);
       return `<div class="bdcard fin" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}
         <div class="bdfin"><div class="fh"><span class="big">✓ All done</span><span class="sub2">${fin ? `finished at ${fmt(fin - ev.start)}` : ''}${donors.length ? ' · Help out? Claim a hidden card' : ''}</span></div>
-          ${donors.length ? `<div class="claims">${donors.map(f => `<button class="claim" data-act="bdClaim" data-m="${m}" data-f="${f}"><span class="dot" style="background:${MEMBER_COLORS[f]}"></span>${esc(names[f])}<small>${bd.decks[f].length - 1} hidden · ${(bdLoad(bd.decks[f], pts)).toFixed(1)} pts left</small></button>`).join('')}</div>
+          ${donors.length ? `<div class="claims">${donors.map(f => `<button class="claim" data-act="bdClaim" data-m="${m}" data-f="${f}"><span class="dot" style="background:${MEMBER_COLORS[f]}"></span>${esc(names[f])}<small>${bd.decks[f].length - 1} hidden · ${bdAmt(bdLoad(bd.decks[f], pts), pts)} left</small></button>`).join('')}</div>
           <p class="sub2" style="margin:6px 0 0;font-size:12px">Takes a random card from their hidden deck, never the one they're on.</p>` : ''}</div>${flash}</div>`;
     }
     const k = dk[0], q = bdEquipOf(k);
@@ -1568,7 +1576,7 @@ function renderBlind() {
     <header class="bdtop">${HOME_BTN}
       <div class="ttl">Hyrox Shuffle<small>${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</small></div>
       ${started ? `<div id="clock" class="clock ${ev.end ? 'final' : ''}">${clockText}</div>
-        <div class="tprog"><div class="sub2"><b>${done}</b> / ${TOTAL} blocks · ${Math.round((ptsDone / T) * 100)}% of points</div><div class="bar"><i style="width:${(ptsDone / T) * 100}%"></i></div></div>`
+        <div class="tprog"><div class="sub2"><b>${done}</b> / ${TOTAL} blocks · ${Math.round((ptsDone / T) * 100)}% of the work</div><div class="bar"><i style="width:${(ptsDone / T) * 100}%"></i></div></div>`
         : `<button class="start" data-act="start">Start</button>`}
       <div class="actions">
         <button class="btn ghost big" data-act="undo" ${bd.hist.length ? '' : 'disabled'}>Undo</button>
@@ -1583,22 +1591,22 @@ function renderBlind() {
 /* ---------- results: the deal revealed ---------- */
 function bdRevealHTML(D) {
   const bd = D.bd; if (!bd || !bd.dealt) return '';
-  const pts = bd.pts || bdPoints(BD_START, D.H);
+  const pts = bd.pts || bdPoints(BD_START, D.H), total = bdTotal(pts, D.H);
   const rows = Array.from({ length: D.N }, (_, m) => {
     const mine = D.log.filter(e => e.m === m), acts = (bd.acts || []).filter(a => a.m === m);
     const passes = acts.filter(a => a.type === 'pass'), claims = acts.filter(a => a.type === 'claim').map(c => ({ ...c }));
     // Mark each done block that was claimed (the first done block of that type after the claim)
     const marks = mine.map(e => ({ e, claim: claims.find(c => c.b === e.b && c.t <= e.t && !c._used && (c._used = true)) }));
     const pDone = mine.reduce((s, e) => s + pts[e.b], 0);
-    return `<tr><td>${whoD(D, m)}</td><td class="num">${bdLoad(bd.dealt[m] || [], pts).toFixed(1)}</td><td class="num"><b>${pDone.toFixed(1)}</b></td>
+    return `<tr><td>${whoD(D, m)}</td><td class="num">${bdPct(bdLoad(bd.dealt[m] || [], pts), total).toFixed(1)}%</td><td class="num"><b>${bdPct(pDone, total).toFixed(1)}%</b></td>
       <td class="num">${passes.length}</td><td class="num">${claims.length}</td>
       <td><div class="bdseq">${marks.map(({ e, claim }) => `<span style="background:${BLOCK_COLORS[e.b]}" title="${BLOCK[e.b].name}${claim ? ` (claimed from ${esc(D.names[claim.from])})` : ''}">${BD_SHORT[e.b]}${claim ? ' ⇠' : ''}</span>`).join('')}</div>
       ${passes.length ? `<div class="sub2" style="margin-top:4px">Passed: ${passes.map(p => `${BD_SHORT[p.b]} at ${fmt(p.t - D.start)}`).join(' · ')}</div>` : ''}
       ${claims.length ? `<div class="sub2">Claimed: ${claims.map(c => `${BD_SHORT[c.b]} from ${esc(D.names[c.from])}`).join(' · ')}</div>` : ''}</td></tr>`;
   }).join('');
   return `<section class="card"><h2>Hyrox Shuffle · the deal revealed</h2>
-    <p class="hint">Each athlete's blocks in the order they did them (⇠ = claimed from a teammate). Points: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${pts[b.key].toFixed(1)}`).join(' · ')}. Passes allowed: ${bd.passes === 'unl' ? 'unlimited' : bd.passes}.</p>
-    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Dealt pts</th><th class="num">Done pts</th><th class="num">Passes</th><th class="num">Claims</th><th>Order done</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <p class="hint">Each athlete's blocks in the order they did them (⇠ = claimed from a teammate). ${bdIsTime(pts) ? 'Block times used for the deal' : 'Work points used for the deal'}: ${BLOCKS.map(b => `${BD_SHORT[b.key]} ${bdIsTime(pts) ? fmt(pts[b.key]) : pts[b.key].toFixed(1)}`).join(' · ')}. Shares are of the total estimated work. Passes allowed: ${bd.passes === 'unl' ? 'unlimited' : bd.passes}.</p>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Dealt share</th><th class="num">Done share</th><th class="num">Passes</th><th class="num">Claims</th><th>Order done</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 /* ================= Render: event report (current event or any record) ================= */
@@ -3341,14 +3349,14 @@ $app.addEventListener('click', e => {
       const vals = draft.names.map((v, i) => (v || '').trim() || `Athlete ${i + 1}`);
       if (new Set(vals.slice(0, n).map(v => v.toLowerCase())).size < n) { toast('Each athlete needs a different name', true); return; }
       settings = ev.start ? { ...settings, names: vals } : { ...settings, athletes: draft.athletes, hyrox: draft.hyrox, division: draft.division, names: vals,
-        mode: draft.mode, bdPasses: draft.bdPasses, bdRel: draft.bdRel, bdDeal: draft.mode === 'blind' ? draft.bdDeal : settings.bdDeal };
+        mode: draft.mode, bdPasses: draft.bdPasses, bdTimes: draft.bdTimes, bdDeal: draft.mode === 'blind' ? draft.bdDeal : settings.bdDeal };
       names = settings.names; save(KEY_SETTINGS, settings);
       applyConfig(); draft = null;
       view = setupReturn(); render(); break;
     }
     case 'cancelNames': draft = null; view = setupReturn(); render(); break;
-    case 'bdW': { captureDraftNames(); const d0 = { athletes: draft.athletes, hyrox: draft.hyrox }; draft.bdRel = bdAdjust(draft.bdRel || bdDefaults().rel, d0.hyrox, b.dataset.k, +b.dataset.d); renderSetup(); break; }
-    case 'bdReset': captureDraftNames(); draft.bdRel = null; renderSetup(); break;
+    case 'bdW': { captureDraftNames(); const k = b.dataset.k, cur = bdTimes(draft.bdTimes).t[k]; draft.bdTimes = { ...(draft.bdTimes || {}), [k]: Math.max(BD_STEP_MS, cur + BD_STEP_MS * +b.dataset.d) }; const dflt = bdDefTimes().t; if (draft.bdTimes[k] === dflt[k]) delete draft.bdTimes[k]; if (!Object.keys(draft.bdTimes).length) draft.bdTimes = null; renderSetup(); break; }
+    case 'bdReset': captureDraftNames(); draft.bdTimes = null; renderSetup(); break;
     case 'bdRedeal': captureDraftNames(); draft.bdDeal = null; renderSetup(); break;
     case 'bdPeek': bdPeek(); break;
     case 'bdDone': bdDone(+b.dataset.m); break;

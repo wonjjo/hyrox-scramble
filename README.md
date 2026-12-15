@@ -87,43 +87,41 @@ Sometimes an athlete finishes several blocks and logs them one after another. Ea
 
 A separate team event with its own card on Home (next to Hyrox Scramble) and its own **Hyrox Shuffle setup** page. It used to be Scramble's **Blind Draw** mode. Scramble and Shuffle keep separate setups, names and events on the device, so one can be set up or even running while the other is too; each Home card shows its own status and buttons. A Blind Draw event or setup saved before the change moves to Shuffle automatically.
 
-The team does the same blocks as in Scramble, but they are **dealt to the athletes at random, in equal shares of work points**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
+The team does the same blocks as in Scramble, but they are **dealt to the athletes at random, in equal shares of the estimated work time**. Each athlete's list stays hidden: only their current block shows, and **Done** reveals the next.
 
 **Setup:** the same Athletes, Hyrox and Division dropdowns and name boxes as Scramble, plus a **The deal** section:
 - **Passes per athlete** (dropdown): None, 1, 3, 5 or **Unlimited** (default).
-- **Work points per block.** The total is always **200 points per 1× Hyrox** (400 for 2×; 100 each for 4 athletes).
-  - The defaults are each block's **median split across every finished Scramble event in Records** (Scramble and Shuffle, one copy per event), scaled to that total, so they shift as more events are recorded.
-  - A block with fewer than 4 results uses its starting value: Run 11.9, SkiErg 3.5, Sled Push 1.8, Sled Pull 3.9, BBJ 3.3, RowErg 3.0, Farmers Carry 2.0, Lunges 3.4, Wall Balls 3.2.
-  - Offline, the last weights worked out on the device are used.
-  - Points are set in a collapsed **Work points per block** section of tiles, one per block in the same style as the block-count tiles, each with large **−** / **+** buttons (tap to open; it shows "adjusted" when the points have been changed). Setup has the same width and layout as Scramble's; Shuffle only adds its section below the athletes.
-  - Each block shows its default time (**median**, or **est.** for a block with too few results) and, after a change, **→ the time its points now stand for**, on the same scale. Raising one block raises its time and lowers all the others slightly, because the total is fixed.
-  - **− / +** change a block by 0.1 and rescale all the others in proportion, so the total stays the same. **Reset to defaults** goes back.
-  - Changing points makes the current deal uneven: the Deal check shows the new totals in amber, and **Save is disabled until you tap ↻ Re-deal**.
-  - At half multipliers, the rounded-up blocks are included and every weight shrinks slightly to keep the total exact.
-- **Deal check:** points per athlete. **This is the deal that will be used.** Changing athletes or Hyrox deals again automatically; after changing points you must **↻ Re-deal**, which can also be tapped any time to shuffle again. **View the deal…** (after a confirm, since it spoils the surprise) shows each athlete's block counts per station, block total and points, and their hidden list in draw order (passes during the event can change that order). Re-deal if someone saw their list. **Save** keeps it, and **Start** uses exactly that deal. Renaming keeps the deal. Each deal is used for one event; the next event gets a fresh one.
-- **How it deals:** blocks are spread at random, then moved and swapped between the heaviest and lightest lists until the point totals match (usually within 0.1). Each list is then shuffled. Athletes may get different numbers of blocks, since a run is worth far more than a Farmers Carry lap.
+- **Block times & weights** (collapsed section; tap to open; it shows "adjusted" when a time has been changed). One tile per block, in the same style as the block-count tiles:
+  - **The block's time**, how long one block is expected to take, with large **−** / **+** buttons that change it by **5 s**. Changing one block's time doesn't touch any other block.
+  - The default under it: each block's **median split across every finished Scramble and Shuffle event in Records** (one copy per event), so it shifts as more events are recorded; **est.** for a block with fewer than 4 results (estimated from the starting proportions, scaled to the measured blocks; with no records at all, a 5:00 run and the rest in proportion). Offline, the last medians worked out on the device are used. A changed block is marked **adjusted**.
+  - **Its weight: the % of the work**, which is just that block type's share of the total time (time × number of blocks ÷ total).
+  - **Total:** the estimated total work time and the time per athlete. **Reset to defaults** goes back to the medians.
+  - Changing a time makes the current deal uneven: the Deal check turns amber, and **Save is disabled until you tap ↻ Re-deal**.
+  - Before Dec 15, 2026 this was a fixed total of 200 work points per Hyrox; point changes saved in setup from then are dropped (back to the median times).
+- **Deal check:** each athlete's **share of the work in %** (aiming for 100 ÷ athletes, for example 25% with 4) and their estimated time. **This is the deal that will be used.** Changing athletes or Hyrox deals again automatically; after changing a time you must **↻ Re-deal**, which can also be tapped any time to shuffle again. **View the deal…** (after a confirm, since it spoils the surprise) shows each athlete's block counts per station, block total and share, and their hidden list in draw order (passes during the event can change that order). Re-deal if someone saw their list. **Save** keeps it, and **Start** uses exactly that deal. Renaming keeps the deal. Each deal is used for one event; the next one gets a fresh deal.
+- **How it deals:** blocks are spread at random, then moved and swapped between the heaviest and lightest lists until the estimated times match (usually within 0.02 percentage points of an equal share; 8 athletes at 1× can be a few tenths off, as there are few blocks each). Each list is then shuffled. Athletes may get different numbers of blocks, since a run takes far longer than a Farmers Carry lap.
 
 **Board:**
-- **Header:** Home, team clock, blocks and % of points done, Undo / Redo, •••.
+- **Header:** Home, team clock, blocks and % of the work done, Undo / Redo, •••.
 - **Station column (left):** Run, Ski, Push, Pull, BBJ, Row, Carry, Lunge, WB, each with team done/total, a progress bar and ✓ when complete. Equipment notes ("1 of 2 in use", "sled in use · DavidB", "waiting · Mxue", amber when full). With 6 or more athletes it shows counts only. In portrait it becomes chips across the top.
 - **Athlete cards:** 2×2 for 4 athletes, 3×2 for 5–6, 4×2 for 7–8 (2 columns in portrait). Each shows:
-  - name, x of n blocks, % of their points and passes left;
+  - name, x of n blocks, % of their own work done and passes left;
   - the current block in a panel tinted with the station color, with an equipment badge;
   - **Pass** and **Done ✓** side by side, the same size;
   - the hidden-card count and their last split.
-  - Before Start, cards show how many cards are dealt, face down.
+  - Before Start, cards show how many cards are dealt, face down, and that athlete's share of the work.
 - **Done** logs the block and reveals the next card, briefly showing the split.
 - **Pass** puts the current block back into the athlete's own hidden list at a random later spot and draws the next one. It's disabled on the last card or when no passes are left.
 - **Equipment** (1 sled shared by push and pull, 2 SkiErgs, 2 rowers, 2 wall ball targets): whoever drew a card needing it first holds it; later ones wait. When the equipment is taken, Pass turns amber and says why ("Pass · sled busy"). It updates on every tap. The app only knows taps, not where people stand.
-- **All done:** a finished athlete's card shows **✓ All done** and, optionally, **Claim a hidden card** from any teammate with hidden cards (their hidden count and points left are shown). A claim takes a random hidden card, never the one they're on, and it counts for the claimer.
+- **All done:** a finished athlete's card shows **✓ All done** and, optionally, **Claim a hidden card** from any teammate with hidden cards (their hidden count and estimated time left are shown). A claim takes a random hidden card, never the one they're on, and it counts for the claimer.
 - **Undo / Redo** cover Done, Pass and Claim, board-wide; the changed card shows "Undone" or "Redone".
 - The team clock stops when every block is done, and the results open.
 
 **Splits:** each block is timed from the moment its card was revealed (the athlete's previous Done, Pass or Claim, or Start) to Done. Time spent on a passed card, or waiting before a claim, isn't counted, and Scramble's back-to-back batching rule doesn't apply. This also applies when reading older Shuffle CSVs, since their passes and claims are in the log.
 
-**Results:** the usual Scramble report, labelled **Hyrox Shuffle**, plus **the deal revealed**: for each athlete, the points dealt and done, passes, claims, and their blocks in the order done (⇠ marks a claimed block).
+**Results:** the usual Scramble report, labelled **Hyrox Shuffle**, plus **the deal revealed**: for each athlete, the share of the work dealt and done (%), the block times used for the deal, passes, claims, and their blocks in the order done (⇠ marks a claimed block).
 
-**CSV:** the Scramble columns with `event_type,hyrox-shuffle`, plus `bd_passes`, `bd_points` (points per block), one `bd_dealt` row per athlete (their dealt list), and one `bd_action` row per pass or claim (time, athlete, `pass` or `claim`, block, and who it was claimed from). The file name starts with `hyrox-shuffle`, for example `hyrox-shuffle-2026-12-14-1100-4ath-2x.csv`. Older files with `mode,blind-draw` (and `-blind` names) still load as Shuffle events.
+**CSV:** the Scramble columns with `event_type,hyrox-shuffle`, plus `bd_passes`, `bd_times_sec` (the block times used for the deal, in seconds; older files have `bd_points`, which still load and show as shares), one `bd_dealt` row per athlete (their dealt list), and one `bd_action` row per pass or claim (time, athlete, `pass` or `claim`, block, and who it was claimed from). The file name starts with `hyrox-shuffle`, for example `hyrox-shuffle-2026-12-14-1100-4ath-2x.csv`. Older files with `mode,blind-draw` (and `-blind` names) still load as Shuffle events.
 
 ## Hyrox Sim
 
