@@ -876,18 +876,22 @@ function currentData() {
  * Batched taps: when an athlete finishes several blocks and logs them back to back
  * (each tap less than BATCH_MS after their previous one), the whole stretch, from the
  * tap before the batch to the last tap in it, is divided evenly across those blocks.
+ * Hyrox Shuffle: a block is timed from the moment its card was revealed: the athlete's
+ * previous Done, Pass or Claim (or Start). No batching, since a card can't be done before it's shown.
  */
 function enrichedFor(D) {
   const prev = Array(D.N).fill(D.start), hasPrev = Array(D.N).fill(false);
   const cur = Array(D.N).fill(null);
   const typeCount = {};
+  const acts = D.bd ? (D.bd.acts || []).filter(a => a.type === 'pass' || a.type === 'claim') : null;
   const out = D.log.map((e, i) => {
     typeCount[e.b] = (typeCount[e.b] || 0) + 1;
+    if (acts) acts.forEach(a => { if (a.m === e.m && a.t <= e.t && a.t > prev[e.m]) prev[e.m] = a.t; }); // card revealed by a Pass or Claim
     const raw = e.t - prev[e.m];
     const r = { n: i + 1, t: e.t, m: e.m, b: e.b, typeNo: typeCount[e.b],
       elapsed: e.t - D.start,   // tap time, ms since Start
       rawSplit: raw, prevT: prev[e.m] };
-    if (hasPrev[e.m] && raw < BATCH_MS) cur[e.m].push(r); else cur[e.m] = [r];
+    if (!D.bd && hasPrev[e.m] && raw < BATCH_MS) cur[e.m].push(r); else cur[e.m] = [r];
     r.group = cur[e.m];
     prev[e.m] = e.t; hasPrev[e.m] = true;
     return r;

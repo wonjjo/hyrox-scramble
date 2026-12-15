@@ -119,6 +119,8 @@ The team does the same blocks as in Scramble, but they are **dealt to the athlet
 - **Undo / Redo** cover Done, Pass and Claim, board-wide; the changed card shows "Undone" or "Redone".
 - The team clock stops when every block is done, and the results open.
 
+**Splits:** each block is timed from the moment its card was revealed (the athlete's previous Done, Pass or Claim, or Start) to Done. Time spent on a passed card, or waiting before a claim, isn't counted, and Scramble's back-to-back batching rule doesn't apply. This also applies when reading older Shuffle CSVs, since their passes and claims are in the log.
+
 **Results:** the usual Scramble report, labelled **Hyrox Shuffle**, plus **the deal revealed**: for each athlete, the points dealt and done, passes, claims, and their blocks in the order done (⇠ marks a claimed block).
 
 **CSV:** the Scramble columns with `event_type,hyrox-shuffle`, plus `bd_passes`, `bd_points` (points per block), one `bd_dealt` row per athlete (their dealt list), and one `bd_action` row per pass or claim (time, athlete, `pass` or `claim`, block, and who it was claimed from). The file name starts with `hyrox-shuffle`, for example `hyrox-shuffle-2026-12-14-1100-4ath-2x.csv`. Older files with `mode,blind-draw` (and `-blind` names) still load as Shuffle events.
