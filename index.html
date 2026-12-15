@@ -343,19 +343,43 @@
 
   /* ---------- Home ---------- */
   .home { max-width: 980px; }
-  .evgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; align-items: stretch; }
-  .evgrid .card { margin: 0; display: flex; flex-direction: column; }
-  .evgrid .btns { margin-top: auto !important; padding-top: 14px; }
+  .evgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; align-items: stretch; }
+  .evgrid .card { margin: 0; display: flex; flex-direction: column; border-top: 4px solid var(--ec, var(--surface-3)); padding: 18px; }
+  .evgrid .grow { flex: 1; }
+  .evgrid .card > h2 { font-size: 22px; margin: 4px 0 6px; }
+  .evgrid .btns { flex-direction: column; gap: 8px !important; margin-top: 12px !important; }
+  .evgrid .btns .btn { text-align: center; font-size: 17px; padding: 12px 16px; }
+  .evgrid .namechips { gap: 6px; }
+  .evgrid .namechips span { font-size: 14px; padding: 5px 11px; gap: 6px; }
+  .evgrid .namechips i { width: 9px; height: 9px; }
+  .evgrid .status .clk { font-variant-numeric: tabular-nums; }
+  .edsec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--surface-3); }
+  .edsec .lab { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 8px; }
+  .ed2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ed2 .kn { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-height: 104px; box-sizing: border-box; min-width: 0; }
+  .ed2 .kn span { display: block; font-size: 13px; color: var(--text-secondary); }
+  .ed2 .kn b { display: block; font-size: 24px; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .ed2 .kn i { font-style: normal; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .edbtn { display: block; width: 100%; margin-top: 8px; text-align: center; font-size: 15px !important; padding: 10px 14px !important; }
+  .edbtn .nu { display: inline-block; margin: 0 4px; vertical-align: 1px; font-style: normal; font-size: 12px; font-weight: 700; color: #f2b33d; background: rgba(242, 179, 61, 0.14); border-radius: 6px; padding: 2px 7px; }
+  /* Portrait / narrow: cards stack; each card's Event Data sits to the right */
+  @media (max-width: 900px) {
+    .evgrid { grid-template-columns: 1fr; }
+    .evgrid .card { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; }
+    .evgrid .card > * { grid-column: 1; }
+    .evgrid .card > .edsec { grid-column: 2; grid-row: 1 / span 5; margin-top: 0; padding: 0 0 0 18px; border-top: 0; border-left: 1px solid var(--surface-3); align-self: stretch; }
+  }
+  @media (max-width: 560px) { .evgrid .card { display: flex; } .evgrid .card > .edsec { margin-top: 14px; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--surface-3); } }
   .home .tag { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
   .home h2 { font-size: 24px !important; margin: 2px 0 6px !important; }
   .home .desc { color: var(--text-secondary); margin: 0 0 12px; line-height: 1.45; font-size: 15px; }
-  .home .status { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 15px; color: var(--text-secondary); margin-bottom: 10px; }
+  .home .status { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 15px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.45; }
+  .page.home { max-width: 1100px; }
   .home .status b { color: var(--text-primary); }
   .home .live { color: var(--good); font-weight: 700; }
   .home .minibtns { display: flex; gap: 8px; margin-top: 8px; }
   .home .minibtns .btn { padding: 8px 14px; font-size: 15px; }
   .home .tool.soon h2 { color: var(--text-secondary); }
-  @media (max-width: 820px) { .evgrid { grid-template-columns: 1fr; } }
   @media (max-width: 820px) { .homebtn, .brand .homebtn { padding-left: 11px; padding-right: 11px; } .homebtn span { display: none; } }
   .home-card .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
   .home-card .btn { font-size: 18px; padding: 14px 24px; }
@@ -841,7 +865,7 @@ function openMenu() {
   modal(`<h2>Menu</h2><p>${KINDS[KIND].name} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="home">Home</button>
-      <button class="btn ghost" data-x="records">Records</button>
+      <button class="btn ghost" data-x="records">Event Data</button>
       <button class="btn ghost" data-x="names">Event setup &amp; names</button>
       <button class="btn ghost" data-x="csv" ${ev.log.length ? '' : 'disabled'}>Download CSV log</button>
       <button class="btn ghost" data-x="reset" style="color:var(--danger)">Reset event…</button>
@@ -1137,38 +1161,59 @@ function captureDraftNames() {
 
 /* ================= Render: home ================= */
 const setupReturn = () => (ev.start && !ev.end ? 'event' : 'home');
+/* Event colors on Home: a thin top edge on each card */
+const EV_COLORS = { scramble: '#d97757', shuffle: '#9b86f2', sim: '#2fb5a0' };
+const shortDate = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+/** One Event Data sub-block. */
+const edBlock = (label, big, sub) => `<div class="kn"><span>${label}</span><b>${big}</b><i>${sub}</i></div>`;
+/** The Event Data section at the bottom of a Home card: two blocks and a button to that event's data. */
+function edSection(blocks, label, act, unsaved) {
+  return `<div class="edsec"><div class="lab">Event Data</div><div class="ed2">${blocks}</div>
+    <button class="btn ghost edbtn" ${act}>${label}${unsaved ? ` <em class="nu">${unsaved} not uploaded</em>` : ''} ›</button></div>`;
+}
+function teamEventData(cat) {
+  const name = cat === 'blind' ? 'Shuffle' : 'Scramble';
+  if (recs.status !== 'ready') return edSection(edBlock('Events', '…', 'loading') + edBlock('Latest', '…', 'loading'), `${name} data`, `data-act="records" data-cat="${cat}"`, 0);
+  const G = globalStats(cat), best = G.ranked[0], last = G.fin[G.fin.length - 1];
+  const un = allEvents().filter(D => (D.eventType || 'scramble') === cat && D.unsaved).length;
+  return edSection(edBlock('Events', G.fin.length, best ? `best solo-eq ${fmt(best.M.soloEq)}` : 'none finished yet')
+    + edBlock('Latest', last ? fmt(last.M.teamTime) : '–', last ? `${shortDate(last.D.start)} · ${last.D.N} ath · ${fmtX(last.D.H)}` : 'no events yet'),
+    `${name} data`, `data-act="records" data-cat="${cat}"`, un);
+}
+function simEventData() {
+  if (recs.status !== 'ready') return edSection(edBlock('Singles', '…', 'loading') + edBlock('Doubles', '…', 'loading'), 'Sim data', 'data-act="records" data-cat="timer"', 0);
+  const T = tStatsAll(), D2 = tStatsAll('doubles');
+  const bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0];
+  const bd = D2.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0];
+  const u1 = T.list.filter(W => W.unsaved).length, u2 = D2.list.filter(W => W.unsaved).length;
+  // With workouts not uploaded, the button opens them (singles first); otherwise Sim · singles
+  const act = u1 ? 'data-tact="unsaved" data-cat="timer"' : u2 ? 'data-tact="unsaved" data-cat="doubles"' : 'data-act="records" data-cat="timer"';
+  return edSection(edBlock('Singles', T.fin.length, bp ? `best proj. ${fmt(tM(bp).proj.total)} · ${esc(bp.name)}` : 'none finished yet')
+    + edBlock('Doubles', D2.fin.length, bd ? `best proj. ${fmt(tM(bd).proj.total)} · ${esc(bd.name)}` : D2.fin.length ? `${D2.athletes.length} team${D2.athletes.length === 1 ? '' : 's'}` : 'none finished yet'),
+    'Sim data', act, u1 + u2);
+}
+function simCard() {
+  const run = tRunning(), fin = tb.athletes.filter(a => a.end), wait = tb.athletes.filter(a => !a.start);
+  const status = !tb.athletes.length ? '<div class="status">No one on the board. Add an athlete to begin.</div>'
+    : `<div class="status">${run.length ? `<span class="live">● ${run.length} in progress</span>` : 'No one running right now.'}
+      ${run.map(a => `<br><b>${esc(a.name)}</b> <b class="tlive clk" data-id="${a.id}">${fmt(Date.now() - a.start)}</b> · ${esc(tPlanLabel(a.plan))}`).join('')}
+      ${fin.length ? `<br>Finished: ${fin.map(a => `${esc(a.name)} ${fmt(a.end - a.start)}`).join(' · ')}` : ''}
+      ${wait.length ? `<br>Waiting: ${wait.map(a => esc(a.name)).join(', ')}` : ''}</div>`;
+  return `<section class="card home-card tool" style="--ec:${EV_COLORS.sim}"><div class="tag">Singles &amp; doubles</div><h2>Hyrox Sim</h2>
+    <p class="desc">Your own workout and your own clock. Up to 6 at once.</p>
+    <div class="grow">${status}</div>
+    <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button><button class="btn ghost" data-tact="homeAdd">+ Add athlete</button></div>
+    ${simEventData()}</section>`;
+}
 function renderHome() {
   if (recs.status === 'idle') loadRecords();
-  // Records summary across tools
-  let recCard = `<p class="hint">Loading records…</p>`;
-  if (recs.status === 'ready') {
-    const G = globalStats('scramble'), best = G.ranked[0];
-    recCard = `<div class="kgrid">
-        <div class="kn"><span>Scramble events</span><b>${G.fin.length}</b><i>${best ? `best solo-eq ${fmt(best.M.soloEq)}` : 'none finished yet'}</i></div>
-        ${(() => { const S = globalStats('blind'), b = S.ranked[0];
-          return `<div class="kn"><span>Shuffle events</span><b>${S.fin.length}</b><i>${b ? `best solo-eq ${fmt(b.M.soloEq)}` : 'none finished yet'}</i></div>`; })()}
-        ${(() => { const T = tStatsAll(), bp = T.fin.filter(W => tM(W).proj).sort((x, y) => tM(x).proj.total - tM(y).proj.total)[0], un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Sim · singles workouts</span><b>${T.fin.length}</b><i>${bp ? `best projected ${fmt(tM(bp).proj.total)} (${esc(bp.name)})` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="timer">${un} not uploaded →</button>` : ''}</div>`; })()}
-        ${(() => { const T = tStatsAll('doubles'), un = T.list.filter(W => W.unsaved).length;
-          return `<div class="kn"><span>Sim · doubles workouts</span><b>${T.fin.length}</b><i>${T.fin.length ? `${T.athletes.length} team${T.athletes.length === 1 ? '' : 's'}` : 'none finished yet'}</i>${un ? `<button class="tunsaved" data-tact="unsaved" data-cat="doubles">${un} not uploaded →</button>` : ''}</div>`; })()}
-        ${G.fin.length ? `<div class="kn"><span>Latest Scramble</span><b>${fmt(G.fin[G.fin.length - 1].M.teamTime)}</b><i>${evDate(G.fin[G.fin.length - 1].D)} · ${evSetup(G.fin[G.fin.length - 1].D)}</i></div>` : ''}
-      </div>`;
-  }
-  const card = k => withKind(k, teamCard);
   $app.innerHTML = `<div class="page home">
     <div class="rhead"><div><h1>Hyrox Training</h1><div class="meta">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
     <div class="evgrid">
-      ${card('scramble')}
-      ${card('shuffle')}
-      <section class="card home-card tool"><div class="tag">Singles &amp; doubles</div><h2>Hyrox Sim</h2>
-        <p class="desc">Each athlete sets up their own workout (runs, stations, volume) and runs their own clock. Up to 6 can train at once, starting at different times.</p>
-        ${(() => { const run = tRunning(), fin = tb.athletes.filter(a => a.end), wait = tb.athletes.filter(a => !a.start);
-          if (!tb.athletes.length) return '<div class="status">No one on the board. Add an athlete to begin.</div>';
-          return `<div class="status">${run.length ? `<span class="live">● ${run.length} in progress</span> · ${run.map(a => `${esc(a.name)} <span class="tlive" data-id="${a.id}">${fmt(Date.now() - a.start)}</span>`).join(' · ')}` : 'No one running right now.'}${fin.length ? `<br>${fin.length} finished: ${fin.map(a => `${esc(a.name)} ${fmt(a.end - a.start)}`).join(' · ')}` : ''}${wait.length ? `<br>${wait.length} waiting to start: ${wait.map(a => esc(a.name)).join(', ')}` : ''}</div>`; })()}
-        <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button></div></section>
+      ${withKind('scramble', teamCard)}
+      ${withKind('shuffle', teamCard)}
+      ${simCard()}
     </div>
-    <section class="card home-card"><div class="tag">All events</div><h2>Records</h2>${recCard}
-      <div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="records">Open records</button></div></section>
   </div>`;
 }
 /** Home card for the active team event (Scramble or Shuffle): its status and actions. Buttons carry data-kind. */
@@ -1180,11 +1225,14 @@ function teamCard() {
   const named = nm.filter((n, i) => n !== `Athlete ${i + 1}`).length;
   const K = ` data-kind="${KIND}"`;
   let scStatus, scBtns;
+  const cat = KIND === 'shuffle' ? 'blind' : 'scramble';
   if (running) {
     scStatus = `<div class="status"><span class="live">● In progress</span> · started ${evTime({ start: ev.start })} · ${ev.log.length}/${TOTAL} blocks</div>`;
     scBtns = `<button class="btn" data-act="goEvent"${K}>Back to the event</button><button class="btn ghost" data-act="goSetup"${K}>Edit names</button>`;
   } else {
-    scStatus = `<div class="status">Next: <b>${c.athletes} athletes · ${fmtX(c.hyrox)} · ${c.division} · ${blocks} blocks</b></div>
+    const dealt = KIND === 'shuffle' && settings.bdDeal && settings.bdDeal.athletes === c.athletes && settings.bdDeal.hyrox === c.hyrox;
+    const passes = (BD_PASS_OPTS.find(o => o[0] === (settings.bdPasses || 'unl')) || [0, 'Unlimited'])[1].toLowerCase();
+    scStatus = `<div class="status">Next: <b>${c.athletes} athletes · ${fmtX(c.hyrox)} · ${c.division} · ${blocks} blocks</b>${KIND === 'shuffle' ? `<br>${dealt ? `Deal ready · ${fmtNum(100 / c.athletes, 1)}% each` : 'Dealt at Start'} · ${passes === 'none' ? 'no' : passes} passes` : ''}</div>
       <div class="namechips">${nm.map((n, i) => `<span class="${n === `Athlete ${i + 1}` ? 'unnamed' : ''}"><i style="background:${MEMBER_COLORS[i]}"></i>${esc(n)}</span>`).join('')}</div>
       ${named < c.athletes ? `<p class="hint" style="margin:8px 0 0">${named ? `${c.athletes - named} not named yet.` : 'No names yet.'} Names are optional.</p>` : ''}
       ${finished ? `<div class="status" style="margin-top:12px">Last event: <b>${evDate({ start: ev.start })} · team time ${fmt(ev.end - ev.start)}</b>
@@ -1192,12 +1240,11 @@ function teamCard() {
     scBtns = `${finished ? `<button class="btn" data-act="newEvent"${K}>Start a new event…</button>` : `<button class="btn" data-act="goEvent"${K}>Open event screen</button>`}
       <button class="btn ghost" data-act="goSetup"${K}>Setup &amp; names</button>`;
   }
-  return `<section class="card home-card tool"><div class="tag">Team event</div><h2>${KINDS[KIND].name}</h2>
-        <p class="desc">${KIND === 'shuffle'
-          ? 'Each athlete is dealt an equal share of the work at random and sees only their next block. Pass to come back to a block later; finish early and claim someone else\'s.'
-          : '2–8 athletes share the blocks of one or more Hyrox and work in parallel. One team clock.'}</p>
-        ${scStatus}
-        <div class="btns">${scBtns}</div></section>`;
+  return `<section class="card home-card tool" style="--ec:${EV_COLORS[KIND]}"><div class="tag">Team event</div><h2>${KINDS[KIND].name}</h2>
+        <p class="desc">${KIND === 'shuffle' ? 'Equal shares dealt at random, revealed one block at a time.' : 'Share one pool of blocks, work in parallel, one team clock.'}</p>
+        <div class="grow">${scStatus}</div>
+        <div class="btns">${scBtns}</div>
+        ${teamEventData(cat)}</section>`;
 }
 /* ================= Render: event ================= */
 function lastLine() {
@@ -1642,7 +1689,7 @@ function renderReport(D, opts = {}) {
       return `<li><span class="badge">PB</span> ${esc(D.names[x.m])}, ${BLOCK[x.b].name}: <b>${a}</b> <span class="sub2">(was ${b}, ${p < 1 ? p.toFixed(1) : Math.round(p)}% faster)</span></li>`; };
     ctx.pbs.slice(0, 6).forEach(x => items.push(pb(x)));
     const more = ctx.pbs.length > 6 ? `<details class="defs"><summary>${ctx.pbs.length - 6} more personal bests</summary><ul class="hl" style="margin-top:8px">${ctx.pbs.slice(6).map(pb).join('')}</ul></details>` : '';
-    if (items.length) highlights = `<section class="card"><h2>Highlights</h2><p class="hint">Compared with the ${ctx.of - 1} other finished event${ctx.of === 2 ? '' : 's'} in Records. Records and PBs count only events before this one. PBs are listed biggest improvement first.</p><ul class="hl">${items.join('')}</ul>${more}</section>`;
+    if (items.length) highlights = `<section class="card"><h2>Highlights</h2><p class="hint">Compared with the ${ctx.of - 1} other finished event${ctx.of === 2 ? '' : 's'} in Event Data. Records and PBs count only events before this one. PBs are listed biggest improvement first.</p><ul class="hl">${items.join('')}</ul>${more}</section>`;
   }
 
   const memberRows = byM.map((list, i) => {
@@ -1678,7 +1725,7 @@ function renderReport(D, opts = {}) {
   const isCurrent = D.source === 'current';
   const title = isCurrent ? (finished ? 'Results' : 'Results so far') : 'Event report';
   const back = opts.back === 'records' || !isCurrent
-    ? `<button class="btn ghost" data-act="backRecords">← Records</button>`
+    ? `<button class="btn ghost" data-act="backRecords">← Event Data</button>`
     : finished ? `<button class="btn ghost" data-act="home">← Home</button>` : `<button class="btn ghost" data-act="back">Back to event</button>`;
 
   $app.innerHTML = `<div class="page results">
@@ -1688,7 +1735,7 @@ function renderReport(D, opts = {}) {
       <div class="btns">
         ${back}
         ${isCurrent ? '<button class="btn" data-act="csv">Download CSV</button>' : ''}
-        ${isCurrent && opts.back !== 'records' ? '<button class="btn ghost" data-act="records">Records</button>' : ''}
+        ${isCurrent && opts.back !== 'records' ? '<button class="btn ghost" data-act="records">Event Data</button>' : ''}
         ${isCurrent ? '<button class="btn ghost" data-act="menu">•••</button>' : ''}
       </div>
     </div>
@@ -2116,11 +2163,11 @@ function chartBox(id, cfg) { pendingCharts.push([id, cfg]); return `<div class="
 const pct = v => v == null ? '–' : `${Math.round(v * 100)}%`;
 
 function recordsStatusNote() {
-  if (recs.status !== 'ready') return `<p class="note">Loading records…</p>`;
+  if (recs.status !== 'ready') return `<p class="note">Loading event data…</p>`;
   const out = [];
   if (recs.note === 'nolist') out.push(repoFromLocation()
     ? `Couldn't list the <code>records/</code> folder. GitHub's API may be rate-limited; try Refresh in a few minutes, or add <code>records/index.json</code> listing the file names.`
-    : `Records load from the <code>records/</code> folder when the app runs on GitHub Pages. Here, use <b>Open CSV files</b> to preview events on this device.`);
+    : `Event Data loads from the <code>records/</code> folder when the app runs on GitHub Pages. Here, use <b>Open CSV files</b> to preview events on this device.`);
   else if (!recs.list.length && recCat === 'scramble') out.push(`No records yet. Add the CSV from each finished event to the <code>records/</code> folder in the GitHub repo.`);
   if (recs.errors.length) out.push(`Some files couldn't be read: ${recs.errors.map(esc).join('; ')}`);
   return out.map(t => `<p class="note">${t}</p>`).join('');
@@ -2147,7 +2194,7 @@ function renderRecords() {
 
   $app.innerHTML = `<div class="page results records">
     <div class="rhead">
-      <div><h1>Records</h1>
+      <div><h1>Event Data</h1>
         <div class="meta">${T ? tRecMeta(T) : ''}${!isSc ? '' : `${G.fin.length} finished event${G.fin.length === 1 ? '' : 's'}${(() => { const dq = G.evs.filter(a => statusOf(a.D) === 'dq').length, un = G.evs.length - G.fin.length - dq;
           return [un ? `+${un} unfinished` : '', dq ? `+${dq} DQ` : ''].filter(Boolean).map(t => ` (${t})`).join(''); })()} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}`}</div></div>
       <div class="btns">
@@ -2296,14 +2343,14 @@ function renderAthlete(k) {
   const labels = mine.map(x => evLabel(x.D, Ds));
   $app.innerHTML = `<div class="page results records">
     <div class="rhead"><div><h1>${whoP(P)}</h1><div class="meta">${P.events.length} finished event${P.events.length === 1 ? '' : 's'} · first ${evDate(P.events[0].a.D)} · latest ${evDate(P.events[P.events.length - 1].a.D)}</div></div>
-      <div class="btns">${tStatsAll().athletes.some(Q => Q.key === k) ? `<button class="btn ghost" data-tact="openTAth" data-cat="timer" data-k="${esc(k)}">Sim profile</button>` : ''}<button class="btn ghost" data-act="backRecords">← Records</button></div></div>
+      <div class="btns">${tStatsAll().athletes.some(Q => Q.key === k) ? `<button class="btn ghost" data-tact="openTAth" data-cat="timer" data-k="${esc(k)}">Sim profile</button>` : ''}<button class="btn ghost" data-act="backRecords">← Event Data</button></div></div>
     <div class="tiles">
       <div class="tile hero"><div class="k">Avg run split</div><div class="v">${fmt(r.avg)}</div><div class="s">${r.n} runs · best ${r.min ? fmt(r.min.split) : '–'}</div></div>
       <div class="tile"><div class="k">Avg station split</div><div class="v">${fmt(s.avg)}</div><div class="s">${s.n} station blocks</div></div>
       <div class="tile"><div class="k">Work done</div><div class="v">${fmtNum(a.n / BLOCKS_PER_HYROX)}</div><div class="s">Hyrox · ${a.n} blocks · ${fmt(a.sum)} working</div></div>
       <div class="tile"><div class="k">Load</div><div class="v">${share.toFixed(2)}×</div><div class="s">of an even share, on average</div></div>
     </div>
-    <section class="card"><h2>Stations</h2><p class="hint">Splits include transition. Rank compares this athlete's average with every athlete in Records.</p>
+    <section class="card"><h2>Stations</h2><p class="hint">Splits include transition. Rank compares this athlete's average with every athlete in Event Data.</p>
       <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Blocks</th><th class="num">Avg</th><th class="num">Best</th><th class="num">Slowest</th><th class="num">Rank</th></tr></thead><tbody>${stRows}</tbody></table></div></section>
     ${mine.length > 1 ? `<div class="twocol">
       <section class="card"><h2>Run trend</h2><p class="hint">Average run split in each event.</p>
@@ -2473,7 +2520,7 @@ function tFlash(id, b, text) {
 }
 function tRemove(id) {
   const a = tAth(id);
-  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${a.end ? ` Their finished workout stays in Records on this device.${a.dl ? '' : " <b>Its CSV hasn't been downloaded yet.</b>"}` : tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
+  confirmModal(`Remove ${esc(a.name)}?`, `This removes ${esc(a.name)} and their taps from the board.${a.end ? ` Their finished workout stays in Event Data on this device.${a.dl ? '' : " <b>Its CSV hasn't been downloaded yet.</b>"}` : tTaps(a).length ? ' Download their CSV first if you want to keep this workout.' : ''}`, 'Remove', () => {
     tb.athletes = tb.athletes.filter(x => x.id !== id); tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
     tSave(); tKeepAwake(); render();
   }, true);
@@ -2527,7 +2574,7 @@ function tBoardMenu() {
   const fin = tb.athletes.filter(a => a.end), nd = tNotDl(fin);
   modal(`<h2>Hyrox Sim</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p><div class="stack">
       <button class="btn ghost" data-x="home">Home</button>
-      <button class="btn ghost" data-x="records">Records</button>
+      <button class="btn ghost" data-x="records">Event Data</button>
       <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs${nd.length ? ` (${nd.length} not downloaded yet)` : ''}</button>
       <button class="btn ghost" data-x="clr" ${fin.length ? '' : 'disabled'}>Clear finished athletes (${fin.length})…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
@@ -2535,7 +2582,7 @@ function tBoardMenu() {
     on('home', () => { view = 'home'; render(); });
     on('records', () => { recCat = 'timer'; view = 'records'; render(); });
     on('all', () => tb.athletes.filter(a => tTaps(a).length).forEach((a, i) => setTimeout(() => tDownload(a), i * 400)));
-    on('clr', () => confirmModal('Clear finished athletes?', `${nd.length ? `<b>${tNamesList(nd)}${nd.length === 1 ? "'s CSV hasn't" : "'s CSVs haven't"} been downloaded.</b> ` : ''}Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Their results stay in Records on this device; add their CSVs to <code>records/</code> to keep them for good.`, 'Clear', () => {
+    on('clr', () => confirmModal('Clear finished athletes?', `${nd.length ? `<b>${tNamesList(nd)}${nd.length === 1 ? "'s CSV hasn't" : "'s CSVs haven't"} been downloaded.</b> ` : ''}Removes ${fin.map(a => esc(a.name)).join(', ')} from the board. Their results stay in Event Data on this device; add their CSVs to <code>records/</code> to keep them for good.`, 'Clear', () => {
       const ids = new Set(fin.map(a => a.id));
       tb.athletes = tb.athletes.filter(a => !ids.has(a.id)); tb.taps = tb.taps.filter(x => !ids.has(x.a)); tb.redo = tb.redo.filter(x => !ids.has(x.a));
       tSave(); render();
@@ -2929,6 +2976,7 @@ $app.addEventListener('click', e => {
     case 'toBoard': view = 'timer'; render(); break;
     case 'csv': tDownload(tAth(id)); break;
     case 'openTimer': view = 'timer'; render(); window.scrollTo(0, 0); break;
+    case 'homeAdd': view = 'timer'; render(); window.scrollTo(0, 0); tAddSheet(); break;
     case 'trtab': tRecTab = b.dataset.tab; render(); break;
     case 'tfilter': tRecFilter = b.dataset.f; render(); break;
     case 'unsaved': recCat = b.dataset.cat; tRecTab = 'workouts'; tRecFilter = 'unsaved'; view = 'records'; render(); window.scrollTo(0, 0); break;
@@ -3216,7 +3264,7 @@ function renderTAthlete(k) {
   const inScramble = cat === 'timer' && athByKey(globalStats('scramble'), k);
   $app.innerHTML = `<div class="page results records">
     <div class="rhead"><div><h1>${tWho(P)}</h1><div class="meta">${cat === 'doubles' ? `Doubles team${P.all.length && tDivLabel(P.all[P.all.length - 1].division) ? ` · ${tDivLabel(P.all[P.all.length - 1].division).replace('Doubles ', '')}` : ''}` : 'Hyrox Sim'} · ${P.fin.length} finished workout${P.fin.length === 1 ? '' : 's'}${P.all.length ? ` · first ${evDate(P.all[0])} · latest ${evDate(P.all[P.all.length - 1])}` : ''}</div></div>
-      <div class="btns">${inScramble ? `<button class="btn ghost" data-act="openAthlete" data-k="${esc(k)}">Scramble profile</button>` : ''}<button class="btn ghost" data-tact="trecords" data-cat="${cat}">← Records</button></div></div>
+      <div class="btns">${inScramble ? `<button class="btn ghost" data-act="openAthlete" data-k="${esc(k)}">Scramble profile</button>` : ''}<button class="btn ghost" data-tact="trecords" data-cat="${cat}">← Event Data</button></div></div>
     <div class="tiles">
       ${tile('Best projected full Hyrox <span class="proj" style="position:static">Est.</span>', bestProj ? fmt(tM(bestProj).proj.total) : '–', bestProj ? `${evDate(bestProj)} · ${tPlanLabel(bestProj.plan)}` : 'needs a workout with a run', 'hero')}
       ${tile('Avg run pace', runs.length ? `${fmt(avgOf(runs.map(r => r.perFull)))} /km` : '–', runs.length ? `${runs.length} runs · best ${fmt(Math.min(...runs.map(r => r.perFull)))} /km` : 'no runs yet')}
@@ -3285,7 +3333,7 @@ function renderTRec() {
   const W = tFindRec(tRecId), list = W ? tAllWorkouts(W.eventType) : [];
   if (!W) { view = tBack === 'tathlete' ? 'tathlete' : 'records'; return render(); }
   const onBoard = W.boardId && tAth(W.boardId);
-  const btns = `<button class="btn ghost" data-tact="trecBack">← ${tBack === 'tathlete' ? esc(W.name) : 'Records'}</button>
+  const btns = `<button class="btn ghost" data-tact="trecBack">← ${tBack === 'tathlete' ? esc(W.name) : 'Event Data'}</button>
     ${W.source === 'device' ? `<button class="btn" data-tact="tcsvRec">Download CSV</button>${onBoard ? '' : '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>'}` : ''}`;
   tResultPage(W, btns, list);
 }
@@ -3332,11 +3380,11 @@ $app.addEventListener('click', e => {
     case 'goEvent': view = 'event'; render(); break;
     case 'goSetup': draft = null; view = 'setup'; render(); window.scrollTo(0, 0); break;
     case 'newEvent': confirmModal('Start a new event?',
-        'This clears the finished event from this device. Download its CSV first if it isn\'t in Records yet. Setup and names are kept.',
+        'This clears the finished event from this device. Download its CSV first if it isn\'t in Event Data yet. Setup and names are kept.',
         'Clear and continue', () => { ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = 'event'; render(); }, true); break;
     case 'menu': openMenu(); break;
     case 'csv': downloadCSV(); break;
-    case 'records': view = 'records'; render(); window.scrollTo(0, 0); break;
+    case 'records': if (b.dataset.cat) { recCat = b.dataset.cat; recTab = 'events'; tRecTab = 'workouts'; tRecFilter = 'all'; } view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'backRecords': view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'refreshRecords': recs.status = 'ready'; loadRecords(true); render(); break;
     case 'rtab': recTab = b.dataset.tab; render(); break;
