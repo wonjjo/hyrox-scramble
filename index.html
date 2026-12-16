@@ -212,6 +212,7 @@
   .bdtop .start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); } /* centered on the screen */
   .bdtop .start:active { transform: translate(-50%, -50%) scale(0.97); }
   .bdtop .start ~ .actions { margin-left: auto; }
+  .bdboard:not(.port) .bdtop.pre { min-height: 70px; margin-bottom: 7px; } /* room for Start, with the same gap below it as on Scramble */
   .bdtop .tprog { width: 190px; font-size: 13px; }
   .bdtop .tprog b { color: var(--text-primary); font-size: 16px; }
   .bdtop .bar { height: 8px; border-radius: 5px; background: var(--surface-3); overflow: hidden; margin-top: 6px; }
@@ -1635,7 +1636,7 @@ function renderBlind() {
   const cols = portrait ? 2 : N <= 2 ? 2 : N === 3 ? 3 : N === 4 ? 2 : N <= 6 ? 3 : 4;
   const clockText = started ? fmt((ev.end || Date.now()) - ev.start) : '0:00';
   $app.innerHTML = `<div class="bdboard ${dense ? 'dense' : ''} ${portrait ? 'port' : ''}">
-    <header class="bdtop">${HOME_BTN}
+    <header class="bdtop ${started ? '' : 'pre'}">${HOME_BTN}
       <div class="ttl">Hyrox Shuffle<small>${N} athletes · ${fmtX(HYROX)} Hyrox · ${TOTAL} blocks</small></div>
       ${started ? `<div id="clock" class="clock ${ev.end ? 'final' : ''}">${clockText}</div>
         <div class="tprog"><div class="sub2"><b>${done}</b> / ${TOTAL} blocks · ${Math.round((ptsDone / T) * 100)}% of the work</div><div class="bar"><i style="width:${(ptsDone / T) * 100}%"></i></div></div>`
