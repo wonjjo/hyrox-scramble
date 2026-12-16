@@ -91,7 +91,7 @@
   .row .meta { font-size: 16px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 14px; border-left: 1px solid var(--surface-3); line-height: 1.2; }
   .mbtn { background: var(--c); color: #fff; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
   .mbtn:active { filter: brightness(0.82); }
-  .mbtn:disabled { background: var(--surface-2); color: var(--text-muted); }
+  .mbtn:disabled { background: color-mix(in srgb, var(--c) 35%, #262624); color: var(--text-primary); } /* before Start: tinted, like Sim before an athlete starts */
   .mbtn.flash { animation: flash 1s ease-out; }
   @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
   /* Name and tap-count share one cell; on a tap the count shows, then fades back to the name with the color */
@@ -102,7 +102,7 @@
   .mbtn .nm { display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 3px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
   .mbtn .nm b { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .mbtn .nm small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .mbtn.z .nm b { opacity: 0.55; }
+  .mbtn.z:not(:disabled) .nm b { opacity: 0.55; } /* before Start every count is 0: shown full, like Sim */
   .mbtn:disabled .nm { text-shadow: none; }
   .n-mid .mbtn .nm b { font-size: 24px; } .n-dense .mbtn .nm b { font-size: 21px; } .n-dense .mbtn .nm small { font-size: 9px; }
   /* Athlete headers above the button columns (same grid as the rows) */
@@ -443,12 +443,13 @@
   .tunsaved { display: block; margin-top: 4px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; padding: 0; text-align: left; }
   .tresbtn { background: rgba(10, 172, 35, 0.18); color: var(--good); border-radius: 8px; font-size: 13px; font-weight: 700; padding: 5px 8px; text-align: left; }
   .tlab { background: var(--surface-1); border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 21px; font-weight: 700; line-height: 1.05; min-width: 0; }
-  .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: var(--c); color: #191919; position: relative; min-width: 0; text-align: left; }
+  .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: var(--c); color: #fff; position: relative; min-width: 0; text-align: left; } /* white lettering, like Scramble */
+  .tcell:not(.wait):not(.done):not(.off) > span:not(.tfl) { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
   .tcell > span { grid-row: 1; }
   .tct { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .tct small { font-size: 16px; font-weight: 600; opacity: 0.7; }
   .tvol { font-size: 13px; font-weight: 700; opacity: 0.75; text-align: right; grid-column: 2; }
-  .tfl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .tfl { color: #191919; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
   .tcell.flash { animation: flash 1s ease-out; }
   .tcell.flash .tfl { animation: ctOut 1s ease-out; }
   .tcell.flash .tct, .tcell.flash .tvol { animation: nmIn 1s ease-out; }
