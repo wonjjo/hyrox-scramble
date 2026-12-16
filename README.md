@@ -38,7 +38,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 
 **Home** ("Hyrox Training") is the start page and picks the tool. It opens every time, except when a Scramble event is running; then the app goes straight back to the event screen. Three cards sit side by side in landscape (each with a thin colored top edge: Scramble orange, Shuffle purple, Sim teal); in portrait they stack, with each card's Event Data to the right. There is no separate Records card: each event card ends with its own **Event Data** section.
 - **Hyrox Scramble and Hyrox Shuffle cards:**
-  - Next event: the setup (athletes, Hyrox, division, blocks) and names entered so far, with **Open event screen** and **Setup & names**. Shuffle also shows whether the deal is ready (and each share) and the passes.
+  - Next event: the setup (athletes, Hyrox, division, blocks) and names entered so far, with **Open event screen** and **Setup & names**. **Add** (save) or **Cancel** in setup goes to that event's screen, ready to Start (or back to the running event). After a finished event it goes Home instead, where **Start a new event…** is. Shuffle also shows whether the deal is ready (and each share) and the passes.
   - While an event is running: **In progress**, with Back to the event and Edit names.
   - After a finished event: **Last event** with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
 - **Hyrox Sim card:** who's running (one line each, with a live clock and the workout), who's finished and who's waiting, plus **Open Sim** and **+ Add athletes** (opens Sim with the Add athletes window).

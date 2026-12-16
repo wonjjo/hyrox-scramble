@@ -1171,7 +1171,9 @@ function captureDraftNames() {
 }
 
 /* ================= Render: home ================= */
-const setupReturn = () => (ev.start && !ev.end ? 'event' : 'home');
+// Setup always returns to the event screen (ready to Start, or the running event). After a finished event, the screen would
+// still show that finished event, so it goes Home instead, where Start a new event… is.
+const setupReturn = () => (ev.start && ev.end ? 'home' : 'event');
 /* Event colors on Home: a thin top edge on each card */
 const EV_COLORS = { scramble: '#d97757', shuffle: '#9b86f2', sim: '#2fb5a0' };
 const shortDate = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
