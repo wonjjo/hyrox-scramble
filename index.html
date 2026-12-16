@@ -201,12 +201,17 @@
   .linkish { background: transparent; color: var(--accent); font-weight: 700; padding: 0; font-size: inherit; }
   /* Blind Draw board */
   .bdboard { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 12px 16px 14px; gap: 10px; }
-  .bdtop { display: flex; align-items: center; gap: 14px; }
+  .bdtop { display: flex; align-items: center; gap: 14px; position: relative; }
+  .bdtop .homebtn { padding: 16px 22px; font-size: 21px; font-weight: 700; gap: 9px; justify-content: center; }
+  .bdtop .homebtn svg { width: 24px; height: 24px; }
+  .bdtop .homebtn, .bdtop .actions .btn.big { min-height: 58px; }
   .bdtop .ttl { font-size: 22px; font-weight: 700; line-height: 1.15; }
   .bdtop .ttl small { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
   .bdtop .clock { margin-left: auto; font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .bdtop .clock.final { color: var(--good); }
-  .bdtop .start { margin-left: auto; }
+  .bdtop .start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); } /* centered on the screen */
+  .bdtop .start:active { transform: translate(-50%, -50%) scale(0.97); }
+  .bdtop .start ~ .actions { margin-left: auto; }
   .bdtop .tprog { width: 190px; font-size: 13px; }
   .bdtop .tprog b { color: var(--text-primary); font-size: 16px; }
   .bdtop .bar { height: 8px; border-radius: 5px; background: var(--surface-3); overflow: hidden; margin-top: 6px; }
@@ -282,6 +287,8 @@
   .bdboard.dense .pill { right: 10px; top: 8px; font-size: 11px; }
   .bdboard.dense .bbtns button { font-size: 16px; }
   .bdboard.port .bdtop { flex-wrap: wrap; }
+  .bdboard.port .bdtop .start { position: static; transform: none; order: 10; flex: 0 0 100%; max-width: 360px; margin: 6px auto 4px; } /* own centered row: the header is too narrow */
+  .bdboard.port .bdtop .start:active { transform: scale(0.97); }
   .bdboard.port .homebtn span { display: none; }
   .bdboard.port .bdtop .ttl { font-size: 18px; }
   .bdboard.port .bdtop .clock { font-size: 40px; }
@@ -2647,7 +2654,6 @@ function tAddSheet(doubles = false, edit = null) {
       <div class="ts2-title"><h2>${edit ? `Edit workout · ${esc(edit.name)}` : 'Add athletes'}</h2>
         ${edit ? '' : `<div class="ts2-seg" role="group" aria-label="Singles or doubles"><button class="${doubles ? '' : 'on'}" data-mode="singles" aria-pressed="${!doubles}">Singles</button><button class="${doubles ? 'on' : ''}" data-mode="doubles" aria-pressed="${doubles}">Doubles team</button></div>`}</div>
       <div class="ts2-names ${doubles ? 'two' : ''}">${doubles ? nameField('tName', st.name, 'Partner 1') + nameField('tName2', st.name2, 'Partner 2') : nameField('tName', st.name, 'Name')}</div>
-      ${doubles ? '<p class="ts2-hint">One clock and one tap per segment for the team. Partners share the work however they like.</p>' : ''}
       <datalist id="tNames">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       <div class="ts2-top">
         <div class="ts2-lab">Preset</div>

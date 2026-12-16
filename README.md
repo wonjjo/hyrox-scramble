@@ -105,7 +105,7 @@ The team does the same blocks as in Scramble, but they are **dealt to the athlet
 - **How it deals:** blocks are spread at random, then moved and swapped between the heaviest and lightest lists until the estimated times match (usually within 0.02 percentage points of an equal share; 8 athletes at 1× can be a few tenths off, as there are few blocks each). Each list is then shuffled. Athletes may get different numbers of blocks, since a run takes far longer than a Farmers Carry lap.
 
 **Board:**
-- **Header:** Home, team clock, blocks and % of the work done, Undo / Redo, •••.
+- **Header:** Home, team clock, blocks and % of the work done, Undo / Redo, •••. Home is the same size as Undo / Redo. Before the start, **Start** sits in the center of the header (in portrait, on its own centered row under it).
 - **Station column (left):** Run, Ski, Push, Pull, BBJ, Row, Carry, Lunge, WB, each with team done/total, a progress bar and ✓ when complete. Equipment notes ("1 of 2 in use", "sled in use · DavidB", "waiting · Mxue", amber when full). With 6 or more athletes it shows counts only. In portrait it becomes chips across the top.
 - **Athlete cards:** 2×2 for 4 athletes, 3×2 for 5–6, 4×2 for 7–8 (2 columns in portrait). Each shows:
   - name, x of n blocks, % of their own work done and passes left;
