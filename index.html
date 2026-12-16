@@ -251,6 +251,7 @@
   .bdchips span { background: var(--surface-1); border-radius: 999px; padding: 5px 10px; font-size: 13px; color: var(--text-secondary); box-shadow: inset 3px 0 0 var(--sc); }
   .bdchips span b { color: var(--text-primary); }
   .bdchips span.full { color: var(--good); }
+  .bdph { border: 2px dashed var(--surface-3); border-radius: 16px; } /* empty grid spot: an outline, like Sim's empty columns, to balance the screen */
   .bdcards { flex: 1; min-width: 0; display: grid; gap: 12px; grid-auto-rows: minmax(0, 1fr); }
   .bdcard { background: var(--surface-1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; border-top: 5px solid var(--col); position: relative; min-height: 0; overflow: hidden; }
   .bdcard .ch { display: flex; align-items: center; gap: 10px; }
@@ -1665,7 +1666,7 @@ function renderBlind() {
         <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button></div>
     </header>
     ${portrait ? stCol : ''}
-    <div class="bdwrap">${portrait ? '' : stCol}<main class="bdcards" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cards}</main></div>
+    <div class="bdwrap">${portrait ? '' : stCol}<main class="bdcards" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cards}${'<div class="bdph" aria-hidden="true"></div>'.repeat(cols * rows - N)}</main></div>
   </div>`;
 }
 

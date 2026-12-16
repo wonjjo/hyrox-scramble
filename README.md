@@ -108,7 +108,7 @@ The team does the same blocks as in Scramble, but they are **dealt to the athlet
 **Board:**
 - **Header:** Home, the title (athletes · Hyrox · blocks), the team clock, Undo / Redo, •••. Home is the same size as Undo / Redo. Before the start, **Start** sits in the center of the header; once started, the **clock** takes its place: the same size and font as Scramble's, centered (in portrait, Start and then the clock get their own centered row under the header). The header keeps the same height before and after the start. Team progress is shown in the station column, not the header.
 - **Station column (left):** Run, Ski, Push, Pull, BBJ, Row, Carry, Lunge, WB, each with team done/total, a progress bar and ✓ when complete. Equipment notes ("1 of 2 in use", "sled in use · DavidB", "waiting · Mxue", amber when full). With 6 or more athletes it shows counts only. In portrait it becomes chips across the top.
-- **Athlete cards:** 2×2 for 2–4 athletes (with 2 or 3 the cards keep the 4-athlete size and the rest of the grid stays empty, rather than stretching tall), 3×2 for 5–6, 4×2 for 7–8 (2 columns in portrait, at least 2 rows). Each shows:
+- **Athlete cards:** 2×2 for 2–4 athletes (with 2 or 3 the cards keep the 4-athlete size rather than stretching tall; any empty spot in the grid shows a dashed outline, like Sim's empty columns, so the screen stays balanced), 3×2 for 5–6, 4×2 for 7–8 (2 columns in portrait, at least 2 rows). Each shows:
   - name, x of n blocks, % of their own work done and passes left;
   - the current block in a panel tinted with the station color, with an equipment badge;
   - **Pass** and **Done ✓** side by side, the same size;
