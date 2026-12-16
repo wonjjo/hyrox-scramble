@@ -57,14 +57,15 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 - **Start** starts the team clock.
 - There are 9 rows, one per block type. Each row shows the number of blocks **left** in large type, so it can be read from across the gym, with "LEFT" directly under it. The done/total count (for example, `6/8 done`) appears in smaller type to the side. Finished rows turn green and show a ✓.
 - The area behind each workout name works as a **progress bar**. A colored fill grows from left to right as blocks are done, over a faint gray track. Its color shifts from orange (just started) through yellow to green (nearly done), so the status of every row can be read at a glance from across the gym.
-- Each row also has one button per athlete.
+- **Athlete headers** sit above the button columns, as on Sim: each athlete's name in a card with their color along the top, and their total blocks done. From 5 athletes up (and in portrait) the count goes under the name.
+- Each row also has one button per athlete, in the athlete's color with **white lettering**: a large **count** of that athlete's blocks of this station, with their **name** in small capitals under it. A zero count is faded.
 - Each athlete's buttons have their own color, in the order the names were entered: blue, orange, green, gold, pink, bright green, violet, red. With 5 or more athletes, the buttons and labels get a little smaller to fit.
-- An athlete taps their name in a row when they **finish** a block of that type. Each tap is saved with a timestamp. If someone finishes several blocks before logging, they tap once for each block. See *Blocks logged together* below.
+- An athlete taps their button in a row when they **finish** a block of that type. Each tap is saved with a timestamp. If someone finishes several blocks before logging, they tap once for each block. See *Blocks logged together* below.
 - A full row locks, so extra taps aren't logged.
 - The clock stops automatically on the final block, and the app opens Results.
 - The header has large **Undo** and **Redo** buttons, set apart from the **•••** menu. The menu has View results, Event setup & names, Download CSV log and Reset event.
-- When pressed, a button flashes white and shows a large number: how many blocks that athlete has now tapped in a row, each tap less than 15 seconds after the one before (`1` for a normal single tap). The number fades back to the name as the color fades, over about 1 second. **Undo** flashes `−1` on the button whose tap it removed, and **Redo** flashes `+1` on the button it restored. The count comes from the log, so after 4 quick taps and 2 undos, the next quick tap shows `3`.
-- The line under the clock confirms the last tap, with the athlete, block and split.
+- When pressed, a button flashes white and shows a large **+1** (or **+2**, **+3**… when that athlete has tapped several blocks in a row, each tap less than 15 seconds after the one before), then fades back to the updated count and name with the color, over about 1 second. **Undo** flashes `−1` and **Redo** `+1` on the button they change.
+- There is no line under the clock (removed Dec 15, 2026): the counts on the buttons and in the headers confirm each tap.
 
 **Safeguards**
 - **Undo** removes the most recent tap. You can press it several times to step further back. If the final block is undone, the clock starts again.
