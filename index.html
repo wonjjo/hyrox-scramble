@@ -1652,7 +1652,8 @@ function renderBlind() {
         <button class="done" data-act="bdDone" data-m="${m}" ${ev.end ? 'disabled' : ''}>Done ✓</button></div>
       <div class="foot"><span class="stack">${'<i></i>'.repeat(Math.min(5, dk.length - 1))}</span>${dk.length - 1} hidden${dense || !lr ? '' : `<span class="last">last: ${BLOCK[lr.b].name} in <b>${fmt(lr.split)}</b></span>`}</div>${flash}</div>`;
   }).join('');
-  const cols = portrait ? 2 : N <= 2 ? 2 : N === 3 ? 3 : N === 4 ? 2 : N <= 6 ? 3 : 4;
+  const cols = portrait ? 2 : N <= 4 ? 2 : N <= 6 ? 3 : 4;
+  const rows = Math.max(2, Math.ceil(N / cols)); // at least 2 rows: with 2-3 athletes the cards stay the 4-athlete size
   const clockText = started ? fmt((ev.end || Date.now()) - ev.start) : '0:00';
   $app.innerHTML = `<div class="bdboard ${dense ? 'dense' : ''} ${portrait ? 'port' : ''}">
     <header class="bdtop">${HOME_BTN}
@@ -1664,7 +1665,7 @@ function renderBlind() {
         <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button></div>
     </header>
     ${portrait ? stCol : ''}
-    <div class="bdwrap">${portrait ? '' : stCol}<main class="bdcards" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cards}</main></div>
+    <div class="bdwrap">${portrait ? '' : stCol}<main class="bdcards" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cards}</main></div>
   </div>`;
 }
 
