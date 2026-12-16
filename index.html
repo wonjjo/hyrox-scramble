@@ -431,7 +431,7 @@
   .tnmrow.team { align-items: flex-start; }
   .tnmrow.team > span:first-child { white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
   .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
-  .tclk { font-family: var(--mono); font-size: 38px; font-weight: 700; line-height: 1; }
+  .tclk { font-family: var(--mono); font-size: 52px; font-weight: 700; line-height: 1; text-align: center; white-space: nowrap; } /* centered; bigger now the workout line is gone once started */
   .tath.fin .tclk { color: var(--good); }
   .tplan { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tnx { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -468,8 +468,8 @@
   .tdbl { align-self: flex-start; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: var(--surface-3); color: var(--text-primary); border-radius: 4px; padding: 1px 6px; }
   .tpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .linkbtn { background: var(--surface-2); color: var(--text-primary); border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; margin: 4px 6px 0 0; }
-  .d4 .tclk { font-size: 30px; } .d4 .tnmrow { font-size: 17px; } .d4 .tct { font-size: 22px; } .d4 .tvol { font-size: 11px; } .d4 .tlab { font-size: 18px; } .d4 .tplan { font-size: 11.5px; }
-  .d6 .tath { padding: 8px 9px; } .d6 .tclk { font-size: 25px; } .d6 .tnmrow { font-size: 15px; } .d6 .tplan { font-size: 10.5px; } .d6 .tnx { font-size: 11px; }
+  .d4 .tclk { font-size: 42px; } .d4 .tnmrow { font-size: 17px; } .d4 .tct { font-size: 22px; } .d4 .tvol { font-size: 11px; } .d4 .tlab { font-size: 18px; } .d4 .tplan { font-size: 11.5px; }
+  .d6 .tath { padding: 8px 9px; } .d6 .tclk { font-size: 32px; } .d6 .tnmrow { font-size: 15px; } .d6 .tplan { font-size: 10.5px; } .d6 .tnx { font-size: 11px; }
   .d6 .tcell { padding: 0 8px; } .d6 .tct { font-size: 20px; } .d6 .tct small { font-size: 13px; } .d6 .tvol { font-size: 10px; } .d6 .tlab { font-size: 16px; padding: 0 9px; }
   .d6 .tcell.off { font-size: 16px; } .d6 .tstartbtn { font-size: 17px; } .d6 .tcell.next::after { font-size: 8px; top: 3px; } .d6 .tfl { font-size: 20px; }
   /* Add athlete sheet */
@@ -594,7 +594,7 @@
   @media (max-width: 820px) {
     .trow2 { grid-template-columns: 1fr; }
     .tboard { grid-template-columns: 96px repeat(var(--slots, 3), minmax(0, 1fr)) !important; }
-    .tlab { font-size: 15px; padding: 0 8px; } .tclk { font-size: 26px; } .tct { font-size: 20px; } .tvol { font-size: 10px; } .tcell { padding: 0 8px; }
+    .tlab { font-size: 15px; padding: 0 8px; } .tclk { font-size: 34px; } .tct { font-size: 20px; } .tboard.d4 .tclk { font-size: 30px; } .tboard.d6 .tclk { font-size: 20px; } .tvol { font-size: 10px; } .tcell { padding: 0 8px; }
   }
 
   /* ---------- Report & records ---------- */
@@ -2857,7 +2857,7 @@ function renderTimer() {
     h += `<div class="tath ${a.end ? 'fin' : ''}" style="--c:${a.color}">
       ${a.team ? '<span class="tdbl">Doubles</span>' : ''}<button class="tnmrow${a.team ? ' team' : ''}" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}/${P.total} ⋯</span></button>
       ${!a.start ? `<button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>`
-        : `<div class="tclk" data-id="${a.id}">${fmt((a.end || Date.now()) - a.start)}</div><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>
+        : `<div class="tclk" data-id="${a.id}">${fmt((a.end || Date.now()) - a.start)}</div>
            <div class="bar"><i style="width:${(P.count / P.total) * 100}%;background:${a.color}"></i></div>
            ${a.end ? `<button class="tresbtn" data-tact="result" data-id="${a.id}">✓ Finished · View result</button><button class="tdl ${a.dl ? 'ok' : ''}" data-tact="csv" data-id="${a.id}" title="${a.dl ? 'Download again' : 'Download the CSV, then add it to records/'}">${a.dl ? '✓ CSV downloaded' : '⬇ CSV not downloaded'}</button>` : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
     </div>`;
