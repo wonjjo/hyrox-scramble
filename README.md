@@ -41,7 +41,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
   - Next event: the setup (athletes, Hyrox, division, blocks) and names entered so far, with **Open event screen** and **Setup & names**. Shuffle also shows whether the deal is ready (and each share) and the passes.
   - While an event is running: **In progress**, with Back to the event and Edit names.
   - After a finished event: **Last event** with its team time, View results and Download CSV. **Start a new event…** clears it from the device after a confirmation.
-- **Hyrox Sim card:** who's running (one line each, with a live clock and the workout), who's finished and who's waiting, plus **Open Sim** and **+ Add athlete** (opens Sim with the Add athlete sheet).
+- **Hyrox Sim card:** who's running (one line each, with a live clock and the workout), who's finished and who's waiting, plus **Open Sim** and **+ Add athletes** (opens Sim with the Add athletes window).
 - **Event Data section** on each card: two small blocks and a button that opens the Event Data page straight to that event's category.
   - Scramble and Shuffle: **Events** (finished count and best solo-equivalent) and **Latest** (team time, date, athletes, Hyrox). Buttons **Scramble data ›** and **Shuffle data ›**.
   - Sim: **Singles** and **Doubles** (finished count and best projected full Hyrox). Button **Sim data ›**, which opens Sim · singles.
@@ -130,7 +130,7 @@ The team does the same blocks as in Scramble, but they are **dealt to the athlet
 
 Singles workouts (and doubles teams, below) on the same iPad. Each athlete has their own workout and their own clock, and athletes can start at different times.
 
-**Add athlete** (header **+ Athlete**, or **+ Add athlete** in an empty slot). The window has the same look as Event setup and reads top to bottom; the summary and **Cancel / Add** stay pinned at the bottom while it scrolls.
+**Add athletes** (header **+ Add athletes**, or **+ Add athletes** in an empty slot). One window adds either a single athlete or a doubles team: a **Singles | Doubles team** toggle sits at the top right. Switching keeps the workout and the first name, and carries the division over (for example Men's Pro ↔ Doubles Men's Pro; Mixed falls back to Men's Open). Edit workout has no toggle. The window has the same look as Event setup and reads top to bottom; the summary and **Cancel / Add** stay pinned at the bottom while it scrolls.
 - **Name:** a large name box with the athlete's color dot, with suggestions from names used before.
 - **Preset** (buttons, all visible, each showing what's in it): Full Hyrox (8 × 1 km, all stations 100%) · Half Hyrox (8 × 500 m, all 50%) · **Front 4** (4 × 1 km + SkiErg, Sled Push, Sled Pull, Burpee Broad Jump) · **Back 4** (4 × 1 km + RowErg, Farmers Carry, Sandbag Lunges, Wall Balls) · **Power 4** (4 × 1 km + Sled Push, Sled Pull, Sandbag Lunges, Wall Balls) · **Speed 4** (4 × 1 km + SkiErg, Burpee Broad Jump, RowErg, Farmers Carry), all stations at 100% · Runs only · Stations only · **Last workout**, which appears once that name has finished or downloaded a workout on this device. **My last workout** appears when this athlete has one. **Custom** is always shown last and can be tapped any time: it keeps the current settings as a starting point for your own. It also lights up by itself when anything below no longer matches a preset.
 - **Division** (buttons): Men's Open, Men's Pro, Women's Open or Women's Pro. Logged in the CSV only.
@@ -143,15 +143,16 @@ Singles workouts (and doubles teams, below) on the same iPad. Each athlete has t
 - A summary shows the segments, distance, stations and **Hyrox volume**, plus **Last time with this workout** (and best, when done more than once). It's taken from this athlete's finished workouts with exactly the same setup, in `records/` or kept on this device, so removing a test run from Event Data (**Remove from this device…**) removes it here too.
 - **Add** puts the athlete on the board; their clock starts when you tap their **Start** button.
 
-**Add doubles team** (header **+ Doubles**, or **+ Add doubles team** in an empty slot), for pairs training together, for example for a Hyrox Doubles race:
+**Doubles team** (the **Doubles team** side of the Add athletes toggle), for pairs training together, for example for a Hyrox Doubles race:
 - **Partner 1** and **Partner 2**, with name suggestions.
-- The same presets, runs, stations, volume and order as Add athlete. **Our last workout** remembers the pair (in either order).
+- The same presets, runs, stations, volume and order as singles. **Our last workout** remembers the pair (in either order).
 - **Division:** Doubles Men's, Women's or Mixed × Open or Pro. Logged in the CSV only.
 - A team is **one column with one clock**, labeled **DOUBLES** with both names. It counts as one of the 6 columns. Taps, NEXT, Undo/Redo, finishing, Reset timer and Rename (both partners) work as for an athlete.
 - **Team time only:** one tap per segment, with no record of which partner did the work, since partners can share the work within a station.
 
 **Board:**
-- The 9 exercise rows, with one column per athlete (up to 6). With 1–3 athletes each column is a fixed third, and empty slots show **+ Add athlete**. With 4–6, the columns share the width and the text gets smaller.
+- **Header:** **Home**, the title, then **+ Add athletes**, a divider, **Undo**, **Redo**, a divider and **•••**. Home, + Add athletes, Undo and Redo are all the same height.
+- The 9 exercise rows, with one column per athlete (up to 6). With 1–3 athletes each column is a fixed third, and empty slots show **+ Add athletes** (singles or a doubles team). With 4–6, the columns share the width and the text gets smaller.
 - **Column header:** name, x/y segments, the athlete's own clock (or a big **Start** button), the plan, a progress bar and **Next**. Tap the name for that athlete's menu: **Edit workout** (before their clock starts: reopens the setup, filled in, to change the name, preset, runs, stations, order or division; **Save** keeps their column and color), View result, Download CSV, Rename, **Reset timer** (once started: stops the clock and clears their taps, keeping them on the board with the same workout, ready to Start again), Remove from board.
 - **Home** (house button, top left next to the title) goes back to Home without stopping any clocks. The Hyrox Scramble event screen has the same button.
 - **Cells:** done/planned and the amount per segment. Exercises not in the workout are hatched. Finished exercises are outlined with ✓.

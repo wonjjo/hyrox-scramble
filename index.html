@@ -396,6 +396,9 @@
   .ttop h1 { font-size: 22px; margin: 0; }
   .ttop .actions .btn { white-space: nowrap; }
   .ttop .actions .big { padding: 14px 24px; font-size: 19px; font-weight: 700; }
+  .ttop .homebtn, .ttop .actions .big { min-height: 52px; }
+  .ttop .homebtn { padding: 14px 20px; font-size: 19px; font-weight: 700; gap: 8px; } .ttop .homebtn svg { width: 22px; height: 22px; }
+  .ttop .vsep { width: 1px; align-self: stretch; margin: 8px 8px; background: var(--surface-3); flex: none; }
   .tboard { display: grid; grid-template-rows: minmax(150px, auto) repeat(9, minmax(0, 1fr)); gap: 7px; min-height: 0; }
   .tath { background: var(--surface-1); border-radius: 12px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; border-top: 4px solid var(--c); min-width: 0; }
   .tath.fin { border-top-color: var(--good); }
@@ -438,7 +441,7 @@
   .tph { border: 2px dashed var(--surface-3); border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 20px; font-weight: 600; }
   .tph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
   .tph button { background: transparent; color: var(--text-secondary); font-size: 20px; font-weight: 600; padding: 12px 18px; border-radius: 10px; }
-  .tph button.sm { font-size: 16px; }
+  .tph .sm { font-size: 15px; color: var(--text-muted); margin-top: -10px; }
   .tph button:active { background: var(--surface-1); }
   .tdbl { align-self: flex-start; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: var(--surface-3); color: var(--text-primary); border-radius: 4px; padding: 1px 6px; }
   .tpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -452,6 +455,11 @@
   .tsheet h2 { margin: 0 0 12px; font-size: 24px; }
   .ts2 { width: min(980px, 100%); padding: 22px 26px 0; }
   .ts2 h2 { font-size: 28px; margin-bottom: 14px; }
+  .ts2-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ts2-title h2 { margin: 0; }
+  .ts2-seg { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; }
+  .ts2-seg button { min-height: 48px; padding: 0 22px; border-radius: 9px; font-size: 17px; font-weight: 700; color: var(--text-secondary); background: transparent; }
+  .ts2-seg button.on { background: var(--accent); color: #191919; }
   .ts2 h3 { font-size: 20px; margin: 0; }
   .ts2-names { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 470px; }
   .ts2-names.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; max-width: none; }
@@ -1202,7 +1210,7 @@ function simCard() {
   return `<section class="card home-card tool" style="--ec:${EV_COLORS.sim}"><div class="tag">Singles &amp; doubles</div><h2>Hyrox Sim</h2>
     <p class="desc">Your own workout and your own clock. Up to 6 at once.</p>
     <div class="grow">${status}</div>
-    <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button><button class="btn ghost" data-tact="homeAdd">+ Add athlete</button></div>
+    <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button><button class="btn ghost" data-tact="homeAdd">+ Add athletes</button></div>
     ${simEventData()}</section>`;
 }
 function renderHome() {
@@ -2636,7 +2644,8 @@ function tAddSheet(doubles = false, edit = null) {
     const opt = (v, l, on) => `<option value="${v}" ${on ? 'selected' : ''}>${l}</option>`;
     const nameField = (id, val, ph) => `<label class="field"><span class="dot" style="background:${st.color}"></span><input id="${id}" maxlength="16" value="${esc(val)}" placeholder="${ph}" list="tNames" autocomplete="off" autocapitalize="words"></label>`;
     scrim.innerHTML = `<div class="tsheet ts2">
-      <h2>${edit ? `Edit workout · ${esc(edit.name)}` : doubles ? 'Add doubles team' : 'Add athlete'}</h2>
+      <div class="ts2-title"><h2>${edit ? `Edit workout · ${esc(edit.name)}` : 'Add athletes'}</h2>
+        ${edit ? '' : `<div class="ts2-seg" role="group" aria-label="Singles or doubles"><button class="${doubles ? '' : 'on'}" data-mode="singles" aria-pressed="${!doubles}">Singles</button><button class="${doubles ? 'on' : ''}" data-mode="doubles" aria-pressed="${doubles}">Doubles team</button></div>`}</div>
       <div class="ts2-names ${doubles ? 'two' : ''}">${doubles ? nameField('tName', st.name, 'Partner 1') + nameField('tName2', st.name2, 'Partner 2') : nameField('tName', st.name, 'Name')}</div>
       ${doubles ? '<p class="ts2-hint">One clock and one tap per segment for the team. Partners share the work however they like.</p>' : ''}
       <datalist id="tNames">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -2701,6 +2710,13 @@ function tAddSheet(doubles = false, edit = null) {
   scrim.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t || t.disabled) return;
     const p = st.plan, d = t.dataset;
+    if (d.mode) { // Singles <-> Doubles: keep the workout and the first name; carry the division over where it exists
+      const want = d.mode === 'doubles'; if (want === doubles) return;
+      doubles = want;
+      const base = st.division.replace(/^doubles-/, ''), list = (doubles ? T_DDIVISIONS : T_DIVISIONS).map(x => x[0]);
+      st.division = doubles ? (list.includes('doubles-' + base) ? 'doubles-' + base : list[0]) : (list.includes(base) ? base : list[0]);
+      draw(); return;
+    }
     if (d.p === 'custom') st.custom = true;
     else if (d.p) { st.custom = false; if (d.p === 'last') { const l = lastPlans[lastKey()]; st.plan = JSON.parse(JSON.stringify(l.plan)); if (l.division) st.division = l.division; st.customOrder = true; } else { st.plan = tFreshPlan(d.p); st.customOrder = false; } }
     else if (d.r) { p.runs = Math.max(0, Math.min(16, p.runs + +d.r)); regen(); }
@@ -2822,7 +2838,7 @@ function renderTimer() {
            ${a.end ? `<button class="tresbtn" data-tact="result" data-id="${a.id}">✓ Finished · View result</button><button class="tdl ${a.dl ? 'ok' : ''}" data-tact="csv" data-id="${a.id}" title="${a.dl ? 'Download again' : 'Download the CSV, then add it to records/'}">${a.dl ? '✓ CSV downloaded' : '⬇ CSV not downloaded'}</button>` : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
     </div>`;
   });
-  for (let k = n; k < slots; k++) h += `<div class="tph" style="grid-column:${k + 2};grid-row:1 / span 10"><button data-tact="add">+ Add athlete</button><button data-tact="addd" class="sm">+ Add doubles team</button></div>`;
+  for (let k = n; k < slots; k++) h += `<div class="tph" style="grid-column:${k + 2};grid-row:1 / span 10"><button data-tact="add">+ Add athletes</button><span class="sm">singles or a doubles team</span></div>`;
   BLOCKS.forEach(b => {
     h += `<div class="tlab">${b.name}</div>`;
     A.forEach(a => {
@@ -2837,7 +2853,7 @@ function renderTimer() {
   h += '</div>';
   $app.innerHTML = `<div class="tpage">
     <div class="ttop"><div class="tleft">${HOME_BTN}<h1>Hyrox Sim <span class="sub2">· ${n ? `${n} on the board${tRunning().length ? ` · ${tRunning().length} running` : ''}` : 'add an athlete to begin'}</span></h1></div>
-      <div class="actions"><button class="btn ghost" data-tact="add" ${n >= T_MAX ? 'disabled' : ''}>+ Athlete</button><button class="btn ghost" data-tact="addd" ${n >= T_MAX ? 'disabled' : ''}>+ Doubles</button>
+      <div class="actions"><button class="btn ghost big" data-tact="add" ${n >= T_MAX ? 'disabled' : ''}>+ Add athletes</button><span class="vsep" aria-hidden="true"></span>
         <button class="btn ghost big" data-tact="undo" ${tb.taps.length ? '' : 'disabled'}>Undo</button>
         <button class="btn ghost big" data-tact="redo" ${tb.redo.length ? '' : 'disabled'}>Redo${tb.redo.length > 1 ? ` (${tb.redo.length})` : ''}</button>
         <button class="btn ghost menu-btn" data-tact="bmenu" aria-label="Menu">•••</button></div></div>
