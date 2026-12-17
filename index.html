@@ -2289,9 +2289,12 @@ function upDeviceCopies(R) {
   if (isSim) {
     const same = x => x.start === R.start && tKey(x) === tKey(R);
     const n = (load(T_HIST) || []).filter(same).length + tb.athletes.filter(a => a.end && same(a)).length;
-    return { n, purge: () => {
+    const board = tb.athletes.filter(a => a.end && same(a)).map(a => a.name);
+    return { n, board, purge: () => {
+      // A finished athlete still on the board is reset (as Reset timer): same name and workout, ready to Start again
       const gone = tb.athletes.filter(a => a.end && same(a)).map(a => a.id);
-      tb.athletes = tb.athletes.filter(a => !gone.includes(a.id)); tb.taps = tb.taps.filter(x => !gone.includes(x.a));
+      tb.athletes.forEach(a => { if (gone.includes(a.id)) { a.start = null; a.end = null; delete a.dl; } });
+      tb.taps = tb.taps.filter(x => !gone.includes(x.a)); tb.redo = (tb.redo || []).filter(x => !gone.includes(x.a));
       save(T_HIST, (load(T_HIST) || []).filter(h => !same(h))); tSave();
     } };
   }
@@ -2301,7 +2304,7 @@ function upDeviceCopies(R) {
 function upDeleteDialog(R, label, after) {
   const dev = upDeviceCopies(R);
   confirmModal(`Delete this ${R.eventType === 'timer' || R.eventType === 'doubles' ? 'workout' : 'event'}?`,
-    `<b>${label}</b><br><code style="font-size:13px">${esc(R.file)}</code><br><br>Deletes the file from <code>records/</code> on GitHub${dev.n ? ' and its copy on this device' : ''}. It disappears from Event Data, rankings and stats. GitHub keeps deleted files in the repo's history, so it can be restored if needed.`,
+    `<b>${label}</b><br><code style="font-size:13px">${esc(R.file)}</code><br><br>Deletes the file from <code>records/</code> on GitHub${dev.n ? ' and its copy on this device' : ''}.${dev.board && dev.board.length ? ` ${esc(dev.board.join(', '))} stays on the Sim board with the timer reset, ready to Start again.` : ''} It disappears from Event Data, rankings and stats. GitHub keeps deleted files in the repo's history, so it can be restored if needed.`,
     'Delete', async () => {
       toast('Deleting…');
       if (!(await upDelete(R))) return;
