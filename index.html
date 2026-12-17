@@ -251,6 +251,9 @@
   .bdchips span { background: var(--surface-1); border-radius: 999px; padding: 5px 10px; font-size: 13px; color: var(--text-secondary); box-shadow: inset 3px 0 0 var(--sc); }
   .bdchips span b { color: var(--text-primary); }
   .bdchips span.full { color: var(--good); }
+  .uprow { display: block; } .uprow .field span { min-width: 96px; } .uprow .field input { min-width: 0; }
+  .upchk { display: flex; gap: 10px; align-items: center; font-size: 16px; margin: 10px 0 4px; } .upchk input { width: 22px; height: 22px; }
+  .uphelp { margin: 6px 0 10px; font-size: 15px; color: var(--text-secondary); } .uphelp summary { cursor: pointer; color: var(--accent); font-weight: 600; } .uphelp ol { padding-left: 20px; line-height: 1.5; } .uphelp a { color: var(--accent); }
   .bdph { border: 2px dashed var(--surface-3); border-radius: 16px; } /* empty grid spot: an outline, like Sim's empty columns, to balance the screen */
   .bdcards { flex: 1; min-width: 0; display: grid; gap: 12px; grid-auto-rows: minmax(0, 1fr); }
   .bdcard { background: var(--surface-1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; border-top: 5px solid var(--col); position: relative; min-height: 0; overflow: hidden; }
@@ -1058,16 +1061,19 @@ function csvFor(D) {
   }
   return rows.map(r => r.map(q).join(',')).join('\n');
 }
+/** CSV file name for a Scramble / Shuffle event (also its name in records/). */
+function evFileName(D) {
+  const d = new Date(D.start || Date.now()), p2 = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
+  return `${D.bd ? 'hyrox-shuffle' : 'hyrox-scramble'}-${stamp}-${D.N}ath-${D.H}x.csv`;
+}
 function downloadCSV() {
   const D = currentData();
   const csv = csvFor(D);
-  const d = new Date(D.start || Date.now());
-  const p2 = n => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${D.bd ? 'hyrox-shuffle' : 'hyrox-scramble'}-${stamp}-${D.N}ath-${D.H}x.csv`;
+  a.download = evFileName(D);
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -2103,7 +2109,10 @@ async function loadRecords(force) {
   const out = [];
   await Promise.all((files || []).map(async f => {
     try {
-      const res = await fetch(RECORDS_DIR + encodeURIComponent(f), { cache: 'no-cache' });
+      let res = await fetch(RECORDS_DIR + encodeURIComponent(f), { cache: 'no-cache' });
+      const r = repoFromLocation();
+      // Just uploaded: GitHub Pages republishes after a minute or so; GitHub's raw copy has it right away
+      if (!res.ok && r) res = await fetch(`https://raw.githubusercontent.com/${r.owner}/${r.repo}/HEAD/${RECORDS_DIR}${encodeURIComponent(f)}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       out.push(parseRecord(await res.text(), f));
     } catch (e) { recs.errors.push(`${f}: ${e.message}`); }
@@ -2111,6 +2120,158 @@ async function loadRecords(force) {
   recs.list = out; recs.status = 'ready';
   if (['records', 'report', 'athlete', 'results', 'home', 'tresult', 'trec', 'tathlete'].includes(view)) render();
 }
+/* ================= Upload to GitHub (records/) =================
+ * A fine-grained GitHub token, limited to this repo's contents, is pasted once in Upload settings and kept only in
+ * this browser's storage, never in the code. With it the app commits each finished event or Sim workout's CSV to
+ * records/ through GitHub's API. Without a token (every other visitor) nothing is uploaded and nothing changes.
+ * Safety: a file already in records/ is only replaced if it is still exactly what this device uploaded; a file
+ * changed on GitHub (e.g. a hand correction) is never overwritten. Failed uploads wait in a queue and retry. */
+const KEY_UP = 'hyroxTraining.upload.v1';       // { token, repo, branch, auto, since, err }
+const KEY_UPQ = 'hyroxTraining.uploadQueue.v1'; // [{ name, text, at }]
+const KEY_UPD = 'hyroxTraining.uploaded.v1';    // { [file name]: { sha, h, conflict? } }
+const upCfg = () => { const c = load(KEY_UP); return c && c.token ? c : null; };
+const upRepo = c => (c && c.repo) || (() => { const r = repoFromLocation(); return r ? `${r.owner}/${r.repo}` : ''; })();
+const upHash = t => { let h = 0; const s = String(t).replace(/\r\n/g, '\n').trim(); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
+const upB64 = t => { const b = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
+const upUnb64 = t => new TextDecoder().decode(Uint8Array.from(atob(String(t).replace(/\s/g, '')), c => c.charCodeAt(0)));
+const upHeaders = c => ({ Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+/** Everything finished on this device that could be uploaded: both team events, and Sim workouts. */
+function upItems() {
+  const out = [];
+  Object.keys(KINDS).forEach(k => withKind(k, () => { if (ev.start && ev.end) { const D = currentData(); out.push({ name: evFileName(D), text: csvFor(D), end: ev.end, start: ev.start, kind: k }); } }));
+  (load(T_HIST) || []).forEach(h => out.push({ name: tFileName(h), text: tCsv(h), end: h.end, start: h.start, kind: 'sim' }));
+  return out;
+}
+/** Items not yet uploaded in their current form. all = every one (Upload now); otherwise those finished since auto-upload was turned on. */
+function upPending(all) {
+  const c = upCfg(), done = load(KEY_UPD) || {}, q = load(KEY_UPQ) || [];
+  return upItems().filter(it => (all || (c && c.auto && it.end >= (c.since || 0)))
+    && !(done[it.name] && (done[it.name].h === upHash(it.text) || done[it.name].conflict))
+    && !q.some(x => x.name === it.name && upHash(x.text) === upHash(it.text)));
+}
+function upEnqueue(items) {
+  if (!items.length) return;
+  const q = (load(KEY_UPQ) || []).filter(x => !items.some(i => i.name === x.name));
+  save(KEY_UPQ, q.concat(items.map(i => ({ name: i.name, text: i.text, at: Date.now() }))));
+}
+let upBusy = false, upTimer = null;
+/** Look for newly finished work (auto-upload), then upload the queue. Debounced; safe to call often. */
+function upKick(delay = 1200) {
+  if (!upCfg()) return;
+  clearTimeout(upTimer);
+  upTimer = setTimeout(() => { try { upEnqueue(upPending(false)); } catch (e) {} upRun(); }, delay);
+}
+async function upRun() {
+  const c = upCfg(); if (!c || upBusy || !upRepo(c)) return;
+  upBusy = true; let changed = false;
+  try {
+    for (;;) {
+      const q = load(KEY_UPQ) || []; if (!q.length) break;
+      const r = await upPut(q[0], c);
+      if (r === 'retry') { setTimeout(() => upKick(0), 60e3); break; }
+      if (r === 'stop') { changed = true; break; } // show the warning on the Upload button
+      save(KEY_UPQ, (load(KEY_UPQ) || []).filter(x => !(x.name === q[0].name && x.text === q[0].text)));
+      changed = true;
+    }
+  } finally { upBusy = false; }
+  if (changed && view !== 'setup') render();
+}
+/** One file: 'ok', 'conflict' (left alone), 'retry' (network) or 'stop' (token / repo problem). */
+async function upPut(it, c) {
+  const api = `https://api.github.com/repos/${upRepo(c)}/contents/${RECORDS_DIR}${encodeURIComponent(it.name)}`, branch = c.branch || 'main', h = upHash(it.text);
+  const done = load(KEY_UPD) || {}, mark = o => { const d = load(KEY_UPD) || {}; d[it.name] = { ...o, h }; save(KEY_UPD, d); };
+  const fail = async res => {
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      const msg = res.status === 401 ? 'The token was refused (expired or deleted?).' : `The token can't write to ${upRepo(c)} (HTTP ${res.status}).`;
+      save(KEY_UP, { ...c, err: msg }); toast(`Upload stopped: ${msg} Open Upload settings in Event Data.`, true); return 'stop';
+    }
+    return 'retry';
+  };
+  try {
+    let res = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers: upHeaders(c), cache: 'no-store' });
+    let sha;
+    if (res.status === 200) {
+      const j = await res.json();
+      if (upHash(upUnb64(j.content || '')) === h) { mark({ sha: j.sha }); upAdd(it); return 'ok'; } // already there, same content
+      if (!done[it.name] || done[it.name].sha !== j.sha) { // changed on GitHub since (or never ours): keep that version
+        mark({ sha: j.sha, conflict: true });
+        toast(`${it.name} is already in records/ and was changed there, so it wasn't replaced.`, true); return 'conflict';
+      }
+      sha = j.sha; // ours and unchanged since: safe to replace with the corrected event
+    } else if (res.status !== 404) return fail(res);
+    res = await fetch(api, { method: 'PUT', headers: upHeaders(c), body: JSON.stringify({ message: `${sha ? 'Update' : 'Add'} ${it.name} (uploaded by the app)`, content: upB64(it.text), branch, ...(sha ? { sha } : {}) }) });
+    if (!res.ok) return fail(res);
+    const j = await res.json();
+    mark({ sha: j.content && j.content.sha });
+    if (c.err) save(KEY_UP, { ...c, err: null });
+    upAdd(it); toast(`Uploaded to records/: ${it.name}`);
+    return 'ok';
+  } catch (e) { return 'retry'; } // offline: try again later
+}
+/** Show an uploaded file in Event Data straight away (Pages republishes it a minute later). */
+function upAdd(it) {
+  try {
+    const D = parseRecord(it.text, it.name);
+    if (recs.status === 'ready') recs.list = recs.list.filter(x => x.file !== it.name && x.id !== D.id).concat(D);
+    const c = JSON.parse(sessionStorage.getItem('hyroxScramble.recList') || 'null');
+    if (c && !c.files.includes(it.name)) { c.files.push(it.name); sessionStorage.setItem('hyroxScramble.recList', JSON.stringify(c)); }
+  } catch (e) {}
+}
+window.addEventListener('online', () => upKick(0));
+setTimeout(() => upKick(0), 3000);
+
+/** Upload settings: paste the token, test it, turn auto-upload on or off, upload anything still on this device. */
+function upSettings() {
+  const c = load(KEY_UP) || {}, repo = upRepo(c), q = load(KEY_UPQ) || [];
+  const notUp = upPending(true).filter(it => !(recs.list || []).some(D => D.file === it.name || (D.start === it.start && (it.kind !== 'sim' || D.file === it.name))));
+  modal(`<h2>Upload to GitHub</h2>
+    <p class="hint" style="margin-top:0">With a GitHub token saved on <b>this device</b>, finished events and Sim workouts are saved straight to <code>records/</code>, with no download needed. The token stays in this browser only; visitors to the site can't upload. Files changed on GitHub are never overwritten.</p>
+    ${c.err ? `<p class="warnnote" style="margin:8px 0">⚠ ${esc(c.err)}</p>` : ''}
+    <div class="uprow"><label class="field"><span>Token</span><input id="upTok" type="password" autocomplete="off" placeholder="${c.token ? '•••••••• saved (paste a new one to replace)' : 'github_pat_…'}"></label></div>
+    <details class="uphelp"><summary>How to make the token</summary><ol>
+      <li>On GitHub, open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b> (<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">open it</a>).</li>
+      <li>Name it (e.g. "Hyrox iPad"), and choose an <b>Expiration</b>.</li>
+      <li><b>Repository access:</b> Only select repositories → <b>${esc(repo.split('/')[1] || 'this repo')}</b>.</li>
+      <li><b>Permissions → Repository permissions → Contents: Read and write</b>. Nothing else.</li>
+      <li>Generate, copy it, paste it above, then Test.</li></ol>
+      <p class="hint">If this device is lost, delete the token on GitHub and it stops working at once.</p></details>
+    <div class="uprow"><label class="field"><span>Repository</span><input id="upRepo" value="${esc(repo)}"></label><label class="field"><span>Branch</span><input id="upBr" value="${esc(c.branch || 'main')}"></label></div>
+    <label class="upchk"><input type="checkbox" id="upAuto" ${c.auto !== false ? 'checked' : ''}> Upload automatically when an event or Sim workout finishes</label>
+    <p class="hint" id="upStat">${c.token ? `Token saved on this device${c.since && c.auto !== false ? ` · auto-upload on since ${new Date(c.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.` : 'No token on this device: uploading is off.'}${q.length ? ` ${q.length} waiting to upload (will retry).` : ''}</p>
+    <div class="btns" style="flex-wrap:wrap">
+      ${c.token ? '<button class="btn ghost danger" data-x="rm">Remove token</button>' : ''}
+      ${c.token && notUp.length ? `<button class="btn ghost" data-x="now">Upload ${notUp.length} not uploaded now</button>` : ''}
+      <button class="btn ghost" data-x="test">Test</button>
+      <button class="btn ghost" data-x="cancel">Close</button>
+      <button class="btn" data-x="save">Save</button></div>`, (root, close) => {
+    const val = id => root.querySelector('#' + id).value.trim();
+    const draftCfg = () => ({ ...c, token: val('upTok') || c.token, repo: val('upRepo'), branch: val('upBr') || 'main', auto: root.querySelector('#upAuto').checked });
+    const stat = (t, bad) => { const el = root.querySelector('#upStat'); el.textContent = t; el.style.color = bad ? '#f2b33d' : ''; };
+    root.querySelector('[data-x=cancel]').onclick = close;
+    root.querySelector('[data-x=test]').onclick = async () => {
+      const d = draftCfg(); if (!d.token) return stat('Paste a token first.', true);
+      stat('Testing…');
+      try {
+        const res = await fetch(`https://api.github.com/repos/${d.repo}`, { headers: upHeaders(d), cache: 'no-store' });
+        if (!res.ok) return stat(res.status === 401 ? 'GitHub refused the token (check it was copied in full, or that it has not expired).' : `This token can't see ${d.repo} (HTTP ${res.status}). Check Repository access.`, true);
+        const j = await res.json();
+        stat(j.permissions && j.permissions.push ? `✓ Connected: this token can save to ${j.full_name}.` : `This token can read ${j.full_name} but not write. Set Contents to Read and write.`, !(j.permissions && j.permissions.push));
+      } catch (e) { stat('No connection to GitHub. Check the internet connection.', true); }
+    };
+    root.querySelector('[data-x=save]').onclick = () => {
+      const d = draftCfg();
+      if (!d.token) { stat('Paste a token first.', true); return; }
+      if (d.auto && (!c.auto || !c.since || !c.token)) d.since = Date.now(); // auto-upload covers work finished from now on
+      d.err = null; save(KEY_UP, d); close(); toast(d.auto ? 'Saved: finished events and workouts will upload automatically' : 'Saved: use Upload now in Upload settings');
+      upKick(0); render();
+    };
+    const rm = root.querySelector('[data-x=rm]');
+    if (rm) rm.onclick = () => { close(); confirmModal('Remove the token?', 'Uploading stops on this device. (To revoke it everywhere, delete it on GitHub too.)', 'Remove', () => { localStorage.removeItem(KEY_UP); toast('Token removed from this device'); render(); }, true); };
+    const now = root.querySelector('[data-x=now]');
+    if (now) now.onclick = () => { upEnqueue(notUp); close(); toast(`Uploading ${notUp.length} file${notUp.length === 1 ? '' : 's'}…`); upRun(); };
+  });
+}
+
 async function openLocalFiles(fileList) {
   let ok = 0;
   for (const f of fileList) {
@@ -2235,6 +2396,7 @@ function renderRecords() {
       <div class="btns">
         ${ev.start && !ev.end ? '<button class="btn ghost" data-act="back">Back to event</button>' : '<button class="btn ghost" data-act="home">← Home</button>'}
         <button class="btn ghost" data-act="refreshRecords">Refresh</button>
+        <button class="btn ghost" data-act="upSettings">${upCfg() ? (upCfg().err ? '⚠ Upload' : upCfg().auto !== false ? '☁ Auto-upload on' : '☁ Upload') : '☁ Upload setup'}</button>
         <label class="btn ghost filebtn">Open CSV files<input type="file" accept=".csv,text/csv" multiple data-files hidden></label>
       </div>
     </div>
@@ -2971,14 +3133,18 @@ function tCsv(a) {
   rows.push(['hyrox_volume', tVolume(p).toFixed(3)]);
   return rows.map(r => r.map(q).join(',')).join('\n');
 }
-function tDownload(a) {
+/** CSV file name for a Sim workout (also its name in records/). */
+function tFileName(a) {
   const d = new Date(a.start || Date.now()), p2 = x => String(x).padStart(2, '0');
   const slug = s => String(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const label = { full: 'full', half: 'half', fourfour: '4plus4', front4: 'front4', back4: 'back4', power4: 'power4', speed4: 'speed4', runs: 'runs', stations: 'stations' }[tPresetKey(a.plan)] || 'custom';
+  return `hyrox-sim-${a.team ? 'doubles' : 'singles'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
+}
+function tDownload(a) {
   const blob = new Blob([tCsv(a)], { type: 'text/csv' });
   const el = document.createElement('a');
   el.href = URL.createObjectURL(blob);
-  el.download = `hyrox-sim-${a.team ? 'doubles' : 'singles'}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}-${a.team ? a.team.map(slug).join('-') : slug(a.name)}-${label}.csv`;
+  el.download = tFileName(a);
   document.body.appendChild(el); el.click(); el.remove();
   setTimeout(() => URL.revokeObjectURL(el.href), 2000);
   // Reminder state: a finished workout whose CSV has been downloaded (the app can't see where the file goes after that)
@@ -3390,6 +3556,7 @@ function tForget() {
 
 /* ================= Router & events ================= */
 function render() {
+  upKick(); // auto-upload anything that just finished (no-op without a token)
   if (view === 'setup') renderSetup();
   else if (view === 'home') renderHome();
   else if (view === 'results') renderReport(currentData());
@@ -3426,6 +3593,7 @@ $app.addEventListener('click', e => {
         'Clear and continue', () => { ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = 'event'; render(); }, true); break;
     case 'menu': openMenu(); break;
     case 'csv': downloadCSV(); break;
+    case 'upSettings': upSettings(); break;
     case 'records': if (b.dataset.cat) { recCat = b.dataset.cat; recTab = 'events'; tRecTab = 'workouts'; tRecFilter = 'all'; } view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'backRecords': view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'refreshRecords': recs.status = 'ready'; loadRecords(true); render(); break;

@@ -196,6 +196,19 @@ The current event, and every event in Event Data, uses the same report:
 
 The device keeps only the current event. The CSV is the permanent record, so download it before choosing **Reset event**.
 
+## Upload to GitHub (no download needed)
+
+Finished events and Sim workouts can be saved straight to `records/` from the iPad, instead of downloading the CSV and adding it by hand.
+
+- **Setup, once per device:** Event Data → **☁ Upload setup**. Paste a GitHub **fine-grained personal access token**, tap **Test**, then **Save**. The window has step-by-step instructions to make one: *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*, Repository access **only this repo**, Repository permissions **Contents: Read and write**, nothing else, with an expiration date.
+- **Where the token lives:** only in this browser's storage on that device. It is never in the code or the repo, so visitors to the public site can't upload (they see no difference). Lost device: delete the token on GitHub and it stops working at once. **Remove token** in the window turns uploading off on the device.
+- **Auto-upload** (on by default): each Scramble or Shuffle event and each Sim workout (singles or doubles) is uploaded a second or two after it **finishes**, under the same file name as its CSV download, with a commit message "Add … (uploaded by the app)". A short message confirms it, it shows in Event Data at once, and the **not uploaded** tags clear. Only work finished **after** auto-upload was turned on is uploaded automatically; older work on the device is listed under **Upload n not uploaded now** in the same window.
+- **Offline:** uploads wait in a queue on the device and retry when the connection is back (and every minute).
+- **Changes after upload:** if a finished event changes on the device (for example an Undo, then finishing again), the file is replaced, but only if it's still exactly what this device uploaded. **A file changed on GitHub (for example a hand correction) is never overwritten**; the app says so and leaves it.
+- **Problems:** if GitHub refuses the token (expired, deleted, or no write access), uploading stops, the Event Data button shows **⚠ Upload**, and the window explains why. Download CSV still works as before.
+- The repository is worked out from the site's address (`wonjjo.github.io/<repo>`), so it follows a repo rename; it can also be edited in the window, with the branch (`main`).
+- New files are read from GitHub directly until GitHub Pages republishes them (about a minute).
+
 ## Event Data
 
 **Event Data** (called **Records** until Dec 15, 2026) collects finished events and compares them. At the top, a filter picks the category: **Hyrox Scramble**, **Hyrox Shuffle**, **Sim · singles** or **Sim · doubles**. Shuffle events have the same tabs and athlete profiles as Scramble, but their own leaderboards and stats. Leaderboards, PBs and stats are never mixed between categories; athlete profiles add a combined **All events** view (below). Doubles has its own category (below). Open it from an event's **… data ›** button on Home, **••• → Event Data**, or the **Event Data** button on the results page.
