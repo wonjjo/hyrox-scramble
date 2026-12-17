@@ -508,6 +508,7 @@
   .ts2-opt small { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-top: 3px; }
   .ts2-opt.on { background: rgba(217, 119, 87, 0.16); box-shadow: inset 0 0 0 2px var(--accent); }
   .ts2-opt.custom { display: flex; flex-direction: column; justify-content: center; background: transparent; box-shadow: inset 0 0 0 1.5px var(--surface-3); color: var(--text-secondary); }
+  .ts2-opt.nolast:disabled { color: var(--text-muted); } /* greyed: nothing recorded yet for this name / pair */
   .ts2-opt.custom.on { background: rgba(217, 119, 87, 0.16); box-shadow: inset 0 0 0 2px var(--accent); color: var(--text-primary); }
   .ts2-opt.sm { min-height: 46px; padding: 10px 16px; font-size: 16px; }
   .ts2-opt:active { transform: scale(0.98); }
@@ -2899,8 +2900,10 @@ function tAddSheet(doubles = false, edit = null) {
   const close = () => scrim.remove();
   scrim.addEventListener('click', e => { if (e.target === scrim) close(); });
   const regen = () => { st.plan.seq = tSpread(st.plan.runs, tStationList(st.plan)); st.customOrder = false; };
-  let drawing = false, drawnHasLast = false;
+  let drawing = false, drawnHasLast = '';
   const lastKey = () => (doubles ? (st.name.trim() && st.name2.trim() ? pairKey([st.name, st.name2]) : '') : nameKey(st.name));
+  // 'has' (a recorded workout), 'none' (name given, nothing recorded) or 'noname': decides the Last workout button
+  const lastState = () => (lastPlans[lastKey()] ? 'has' : lastKey() ? 'none' : 'noname');
   const draw = () => {
     if (drawing) return; drawing = true;
     // Keep the scroll position: the sheet is rebuilt on every change, which would otherwise jump back to the top
@@ -2910,7 +2913,7 @@ function tAddSheet(doubles = false, edit = null) {
   };
   const drawInner = () => {
     const p = st.plan, pk = tPresetKey(p), last = lastPlans[lastKey()];
-    drawnHasLast = !!last;
+    drawnHasLast = lastState();
     const vol = tVolume(p), segs = tPlanTotal(p);
     const pcts = [...new Set(tPlanStations(p).map(k => p.st[k]))];
     const lastHtml = (() => { // from real workouts (records/ + finished on this device) with exactly this setup, so a removed test run disappears too
@@ -2930,7 +2933,8 @@ function tAddSheet(doubles = false, edit = null) {
       <div class="ts2-top">
         <div class="ts2-lab">Preset</div>
         <div class="ts2-btngrid">${Object.entries(T_PRESETS).filter(([k, q]) => !q.hidden).map(([k, q]) => `<button class="ts2-opt ${!st.custom && pk === k ? 'on' : ''}" data-p="${k}">${q.label}<small>${tPlanText(tFreshPlan(k))}</small></button>`).join('')}
-          ${last ? `<button class="ts2-opt" data-p="last">${doubles ? 'Our' : 'My'} last workout<small>${tPlanLabel(last.plan)} · ${tPlanText(last.plan)}</small></button>` : ''}
+          ${last ? `<button class="ts2-opt" data-p="last">${doubles ? 'Our' : 'My'} last workout<small>${tPlanLabel(last.plan)} · ${tPlanText(last.plan)}</small></button>`
+            : `<button class="ts2-opt custom nolast" disabled>${doubles ? 'Our' : 'My'} last workout<small>${lastKey() ? `No workouts recorded yet${doubles ? ' for this pair' : ''}` : `Enter ${doubles ? 'both names' : 'a name'} to find it`}</small></button>`}
           <button class="ts2-opt custom ${st.custom || !pk ? 'on' : ''}" data-p="custom">Custom<small>${st.custom || !pk ? 'your own settings below' : 'start from these settings'}</small></button></div>
         <div class="ts2-lab" style="margin-top:14px">Division</div>
         <div class="ts2-btnrow">${(doubles ? T_DDIVISIONS : T_DIVISIONS).map(([k, l]) => `<button class="ts2-opt sm ${st.division === k ? 'on' : ''}" data-v="${k}">${doubles ? l.replace('Doubles ', '') : l}</button>`).join('')}</div>
@@ -2968,7 +2972,7 @@ function tAddSheet(doubles = false, edit = null) {
     [['#tName', 'name'], ['#tName2', 'name2']].forEach(([sel, f]) => {
       const nm = scrim.querySelector(sel); if (!nm) return;
       nm.addEventListener('input', () => { st[f] = nm.value; });
-      nm.addEventListener('change', () => { st[f] = nm.value; if (!!lastPlans[lastKey()] !== drawnHasLast) setTimeout(draw, 0); });
+      nm.addEventListener('change', () => { st[f] = nm.value; if (lastState() !== drawnHasLast) setTimeout(draw, 0); });
     });
     tDragSeq(scrim.querySelector('#tSeq'), st, draw);
   };
