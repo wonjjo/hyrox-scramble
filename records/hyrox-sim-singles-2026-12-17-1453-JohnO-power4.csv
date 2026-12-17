@@ -1,0 +1,23 @@
+press,athlete,block,segment,block_number,amount,volume_pct,timestamp,elapsed,elapsed_seconds,split,split_seconds,per_full_volume,per_full_volume_seconds
+1,JohnO,Run,Run 1,1,1 km,100,2026-12-17T19:53:46.420Z,0:01.0,1.0,0:01.0,1.0,0:01.0,1.0
+2,JohnO,Sled Push,Sled Push,1,50 m,100,2026-12-17T19:53:47.408Z,0:02.0,2.0,0:00.9,0.9,0:00.9,0.9
+3,JohnO,Run,Run 2,2,1 km,100,2026-12-17T19:53:48.213Z,0:02.8,2.8,0:00.8,0.8,0:00.8,0.8
+4,JohnO,Sled Pull,Sled Pull,1,50 m,100,2026-12-17T19:53:49.171Z,0:03.7,3.7,0:00.9,0.9,0:00.9,0.9
+5,JohnO,Run,Run 3,3,1 km,100,2026-12-17T19:53:50.022Z,0:04.6,4.6,0:00.8,0.8,0:00.8,0.8
+6,JohnO,Sandbag Lunges,Sandbag Lunges,1,100 m,100,2026-12-17T19:53:50.955Z,0:05.5,5.5,0:00.9,0.9,0:00.9,0.9
+7,JohnO,Run,Run 4,4,1 km,100,2026-12-17T19:53:51.995Z,0:06.6,6.6,0:01.0,1.0,0:01.0,1.0
+8,JohnO,Wall Balls,Wall Balls,1,100 reps,100,2026-12-17T19:53:52.904Z,0:07.5,7.5,0:00.9,0.9,0:00.9,0.9
+
+event_type,hyrox-timer
+athlete,JohnO
+division,mens-open
+event_start,2026-12-17T19:53:45.378Z
+event_end,2026-12-17T19:53:52.904Z
+total_time,0:07.5,7.5
+workout,Power 4
+runs,4
+run_distance_m,1000
+stations,Sled Push 100%; Sled Pull 100%; Sandbag Lunges 100%; Wall Balls 100%
+order,Run; Sled Push; Run; Sled Pull; Run; Sandbag Lunges; Run; Wall Balls
+segments_total,8
+hyrox_volume,0.500
