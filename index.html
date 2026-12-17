@@ -2142,28 +2142,53 @@ const upHeaders = c => ({ Authorization: `Bearer ${c.token}`, Accept: 'applicati
 /** Everything finished on this device that could be uploaded: both team events, and Sim workouts. */
 function upItems() {
   const out = [];
-  Object.keys(KINDS).forEach(k => withKind(k, () => { if (ev.start && ev.end) { const D = currentData(); out.push({ name: evFileName(D), text: csvFor(D), end: ev.end, start: ev.start, kind: k }); } }));
-  (load(T_HIST) || []).forEach(h => out.push({ name: tFileName(h), text: tCsv(h), end: h.end, start: h.start, kind: 'sim' }));
+  Object.keys(KINDS).forEach(k => withKind(k, () => { if (ev.start && ev.end) { const D = currentData(); out.push({ name: evFileName(D), text: csvFor(D), end: ev.end, start: ev.start, kind: k, idn: { kind: k, start: ev.start } }); } }));
+  (load(T_HIST) || []).forEach(h => out.push({ name: tFileName(h), text: tCsv(h), end: h.end, start: h.start, kind: 'sim', idn: { kind: 'sim', id: h.id, start: h.start } }));
   return out;
 }
+let UP_GRACE = 30e3; // auto-upload waits this long after a finish, so a quick Undo never reaches GitHub
+/** Where an uploaded item stands on this device now: 'finished', 'unfinished' (Undo reopened it) or 'gone' (cleared, reset, removed). */
+function upState(idn) {
+  if (!idn) return 'gone';
+  if (idn.kind === 'sim') { const a = tb.athletes.find(x => x.id === idn.id); return a && a.start === idn.start ? (a.end ? 'finished' : 'unfinished') : 'gone'; }
+  const e = idn.kind === KIND ? ev : load(KINDS[idn.kind].event);
+  return e && e.start === idn.start ? (e.end ? 'finished' : 'unfinished') : 'gone';
+}
+/** Undo after upload: queue the uploaded file for removal; drop queued uploads of work that was undone. Reset / clear keep the file. */
+function upReconcile() {
+  const done = load(KEY_UPD) || {};
+  let q = (load(KEY_UPQ) || []).filter(x => !x.idn || (x.del ? upState(x.idn) === 'unfinished' : upState(x.idn) !== 'unfinished'));
+  Object.entries(done).forEach(([name, d]) => {
+    if (!d.conflict && d.idn && upState(d.idn) === 'unfinished' && !q.some(x => x.name === name)) q.push({ name, del: true, idn: d.idn, at: Date.now() });
+  });
+  save(KEY_UPQ, q);
+}
 /** Items not yet uploaded in their current form. all = every one (Upload now); otherwise those finished since auto-upload was turned on. */
-function upPending(all) {
-  const c = upCfg(), done = load(KEY_UPD) || {}, q = load(KEY_UPQ) || [];
-  return upItems().filter(it => (all || (c && c.auto && it.end >= (c.since || 0)))
+function upPending(all, waiting) {
+  const c = upCfg(), done = load(KEY_UPD) || {}, q = load(KEY_UPQ) || [], now = Date.now();
+  return upItems().filter(it => (all || (c && c.auto && it.end >= (c.since || 0) && (waiting ? it.end > now - UP_GRACE : it.end <= now - UP_GRACE)))
     && !(done[it.name] && (done[it.name].h === upHash(it.text) || done[it.name].conflict))
     && !q.some(x => x.name === it.name && upHash(x.text) === upHash(it.text)));
 }
 function upEnqueue(items) {
   if (!items.length) return;
   const q = (load(KEY_UPQ) || []).filter(x => !items.some(i => i.name === x.name));
-  save(KEY_UPQ, q.concat(items.map(i => ({ name: i.name, text: i.text, at: Date.now() }))));
+  save(KEY_UPQ, q.concat(items.map(i => ({ name: i.name, text: i.text, idn: i.idn, at: Date.now() }))));
 }
-let upBusy = false, upTimer = null;
-/** Look for newly finished work (auto-upload), then upload the queue. Debounced; safe to call often. */
+let upBusy = false, upTimer = null, upWait = null;
+/** Look for newly finished work (auto-upload, after the wait) and undone uploads, then run the queue. Debounced; safe to call often. */
 function upKick(delay = 1200) {
   if (!upCfg()) return;
   clearTimeout(upTimer);
-  upTimer = setTimeout(() => { try { upEnqueue(upPending(false)); } catch (e) {} upRun(); }, delay);
+  upTimer = setTimeout(() => {
+    try {
+      upReconcile(); upEnqueue(upPending(false));
+      // come back when the next finished item's wait is over
+      const soon = upPending(false, true).map(it => it.end + UP_GRACE - Date.now());
+      clearTimeout(upWait); if (soon.length) upWait = setTimeout(() => upKick(0), Math.max(0, Math.min(...soon)) + 300);
+    } catch (e) {}
+    upRun();
+  }, delay);
 }
 async function upRun() {
   const c = upCfg(); if (!c || upBusy || !upRepo(c)) return;
@@ -2183,7 +2208,7 @@ async function upRun() {
 /** One file: 'ok', 'conflict' (left alone), 'retry' (network) or 'stop' (token / repo problem). */
 async function upPut(it, c) {
   const api = `https://api.github.com/repos/${upRepo(c)}/contents/${RECORDS_DIR}${encodeURIComponent(it.name)}`, branch = c.branch || 'main', h = upHash(it.text);
-  const done = load(KEY_UPD) || {}, mark = o => { const d = load(KEY_UPD) || {}; d[it.name] = { ...o, h }; save(KEY_UPD, d); };
+  const done = load(KEY_UPD) || {}, mark = o => { const d = load(KEY_UPD) || {}; d[it.name] = { ...o, h, ...(it.idn ? { idn: it.idn } : {}) }; save(KEY_UPD, d); };
   const fail = async res => {
     if (res.status === 401 || res.status === 403 || res.status === 404) {
       const msg = res.status === 401 ? 'The token was refused (expired or deleted?).' : `The token can't write to ${upRepo(c)} (HTTP ${res.status}).`;
@@ -2193,6 +2218,17 @@ async function upPut(it, c) {
   };
   try {
     let res = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers: upHeaders(c), cache: 'no-store' });
+    if (it.del) { // Undo after upload: take the file back out, if it's still what this device uploaded
+      const forget = () => { const d = load(KEY_UPD) || {}; delete d[it.name]; save(KEY_UPD, d); upDrop(it.name); };
+      if (res.status === 404) { forget(); return 'ok'; }
+      if (res.status !== 200) return fail(res);
+      const j = await res.json();
+      if (!done[it.name] || done[it.name].sha !== j.sha) { const d = load(KEY_UPD) || {}; if (d[it.name]) { d[it.name].conflict = true; save(KEY_UPD, d); }
+        toast(`${it.name} was changed on GitHub, so it stays in records/ even though it was undone here.`, true); return 'conflict'; }
+      res = await fetch(api, { method: 'DELETE', headers: upHeaders(c), body: JSON.stringify({ message: `Delete ${it.name} (undone in the app)`, sha: j.sha, branch }) });
+      if (!res.ok) return fail(res);
+      forget(); toast(`Undone, so removed from records/: ${it.name}`); return 'ok';
+    }
     let sha;
     if (res.status === 200) {
       const j = await res.json();
@@ -2211,6 +2247,11 @@ async function upPut(it, c) {
     upAdd(it); toast(`Uploaded to records/: ${it.name}`);
     return 'ok';
   } catch (e) { return 'retry'; } // offline: try again later
+}
+/** Take a file out of Event Data and the cached file list (deleted from records/). */
+function upDrop(name) {
+  recs.list = recs.list.filter(x => x.file !== name);
+  try { const L = JSON.parse(sessionStorage.getItem('hyroxScramble.recList') || 'null'); if (L) { L.files = L.files.filter(f => f !== name); sessionStorage.setItem('hyroxScramble.recList', JSON.stringify(L)); } } catch (e) {}
 }
 /** Show an uploaded file in Event Data straight away (Pages republishes it a minute later). */
 function upAdd(it) {
@@ -2236,8 +2277,7 @@ async function upDelete(R) {
     else if (res.status !== 404) { toast(`Couldn't delete it (HTTP ${res.status}).`, true); return false; } // 404: already gone
   } catch (e) { toast('No connection to GitHub, so nothing was deleted. Try again when online.', true); return false; }
   // Gone from records/: drop it from Event Data, the cached file list and the upload bookkeeping
-  recs.list = recs.list.filter(x => x.file !== R.file);
-  try { const L = JSON.parse(sessionStorage.getItem('hyroxScramble.recList') || 'null'); if (L) { L.files = L.files.filter(f => f !== R.file); sessionStorage.setItem('hyroxScramble.recList', JSON.stringify(L)); } } catch (e) {}
+  upDrop(R.file);
   const d = load(KEY_UPD) || {}; delete d[R.file]; save(KEY_UPD, d);
   save(KEY_UPQ, (load(KEY_UPQ) || []).filter(x => x.name !== R.file));
   return true;
@@ -2287,7 +2327,7 @@ function upSettings() {
       <p class="hint">If this device is lost, delete the token on GitHub and it stops working at once.</p></details>
     <div class="uprow"><label class="field"><span>Repository</span><input id="upRepo" value="${esc(repo)}"></label><label class="field"><span>Branch</span><input id="upBr" value="${esc(c.branch || 'main')}"></label></div>
     <label class="upchk"><input type="checkbox" id="upAuto" ${c.auto !== false ? 'checked' : ''}> Upload automatically when an event or Sim workout finishes</label>
-    <p class="hint" id="upStat">${c.token ? `Token saved on this device${c.since && c.auto !== false ? ` · auto-upload on since ${new Date(c.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.` : 'No token on this device: uploading is off.'}${q.length ? ` ${q.length} waiting to upload (will retry).` : ''}</p>
+    <p class="hint" id="upStat">${c.token ? `Token saved on this device${c.since && c.auto !== false ? ` · auto-upload on since ${new Date(c.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.` : 'No token on this device: uploading is off.'}${q.length ? ` ${q.length} waiting to upload (will retry).` : ''}${upPending(false, true).length ? ` ${upPending(false, true).length} finished just now (uploads 30 s after finishing).` : ''}</p>
     <div class="btns" style="flex-wrap:wrap">
       ${c.token ? '<button class="btn ghost danger" data-x="rm">Remove token</button>' : ''}
       ${c.token && notUp.length ? `<button class="btn ghost" data-x="now">Upload ${notUp.length} not uploaded now</button>` : ''}
