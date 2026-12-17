@@ -43,6 +43,7 @@
   .btn.ghost { background: var(--surface-2); color: var(--text-primary); }
   .btn.ghost:active { background: var(--surface-3); }
   .btn.danger { background: var(--danger); color: #191919; }
+  .btn.ghost.danger { background: var(--surface-2); color: var(--danger); }
   .btn:disabled { background: var(--surface-1); color: var(--text-muted); }
 
   /* ---------- Event screen ---------- */
@@ -1778,6 +1779,7 @@ function renderReport(D, opts = {}) {
         ${isCurrent ? '<button class="btn" data-act="csv">Download CSV</button>' : ''}
         ${isCurrent && opts.back !== 'records' ? '<button class="btn ghost" data-act="records">Event Data</button>' : ''}
         ${isCurrent ? '<button class="btn ghost" data-act="menu">•••</button>' : ''}
+        ${!isCurrent && D.source === 'record' && D.file && upCfg() ? '<button class="btn ghost danger" data-act="delRec">Delete…</button>' : ''}
       </div>
     </div>
 
@@ -2114,7 +2116,9 @@ async function loadRecords(force) {
       // Just uploaded: GitHub Pages republishes after a minute or so; GitHub's raw copy has it right away
       if (!res.ok && r) res = await fetch(`https://raw.githubusercontent.com/${r.owner}/${r.repo}/HEAD/${RECORDS_DIR}${encodeURIComponent(f)}`, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      out.push(parseRecord(await res.text(), f));
+      const txt = await res.text(), D = parseRecord(txt, f);
+      D.h = upHash(txt); // to check the file hasn't changed on GitHub before deleting it
+      out.push(D);
     } catch (e) { recs.errors.push(`${f}: ${e.message}`); }
   }));
   recs.list = out; recs.status = 'ready';
@@ -2211,11 +2215,57 @@ async function upPut(it, c) {
 /** Show an uploaded file in Event Data straight away (Pages republishes it a minute later). */
 function upAdd(it) {
   try {
-    const D = parseRecord(it.text, it.name);
+    const D = parseRecord(it.text, it.name); D.h = upHash(it.text);
     if (recs.status === 'ready') recs.list = recs.list.filter(x => x.file !== it.name && x.id !== D.id).concat(D);
     const c = JSON.parse(sessionStorage.getItem('hyroxScramble.recList') || 'null');
     if (c && !c.files.includes(it.name)) { c.files.push(it.name); sessionStorage.setItem('hyroxScramble.recList', JSON.stringify(c)); }
   } catch (e) {}
+}
+/** Delete a file from records/ (and this device's copy). Refuses if the file changed on GitHub since it was loaded. */
+async function upDelete(R) {
+  const c = upCfg(); if (!c || !R.file) return false;
+  const api = `https://api.github.com/repos/${upRepo(c)}/contents/${RECORDS_DIR}${encodeURIComponent(R.file)}`, branch = c.branch || 'main';
+  try {
+    let res = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers: upHeaders(c), cache: 'no-store' });
+    if (res.status === 200) {
+      const j = await res.json();
+      if (R.h && upHash(upUnb64(j.content || '')) !== R.h) { toast('This file was changed on GitHub since Event Data loaded it, so it was not deleted. Tap Refresh, check it, and try again.', true); return false; }
+      res = await fetch(api, { method: 'DELETE', headers: upHeaders(c), body: JSON.stringify({ message: `Delete ${R.file} (deleted in the app)`, sha: j.sha, branch }) });
+      if (!res.ok) { toast(res.status === 401 ? 'GitHub refused the token (expired or deleted?). Check Upload setup.' : `Couldn't delete it (HTTP ${res.status}).`, true); return false; }
+    } else if (res.status === 401 || res.status === 403) { toast('GitHub refused the token. Check Upload setup in Event Data.', true); return false; }
+    else if (res.status !== 404) { toast(`Couldn't delete it (HTTP ${res.status}).`, true); return false; } // 404: already gone
+  } catch (e) { toast('No connection to GitHub, so nothing was deleted. Try again when online.', true); return false; }
+  // Gone from records/: drop it from Event Data, the cached file list and the upload bookkeeping
+  recs.list = recs.list.filter(x => x.file !== R.file);
+  try { const L = JSON.parse(sessionStorage.getItem('hyroxScramble.recList') || 'null'); if (L) { L.files = L.files.filter(f => f !== R.file); sessionStorage.setItem('hyroxScramble.recList', JSON.stringify(L)); } } catch (e) {}
+  const d = load(KEY_UPD) || {}; delete d[R.file]; save(KEY_UPD, d);
+  save(KEY_UPQ, (load(KEY_UPQ) || []).filter(x => x.name !== R.file));
+  return true;
+}
+/** This device's own copies of a recorded event or workout: { n, purge() }. */
+function upDeviceCopies(R) {
+  const isSim = R.eventType === 'timer' || R.eventType === 'doubles';
+  if (isSim) {
+    const same = x => x.start === R.start && tKey(x) === tKey(R);
+    const n = (load(T_HIST) || []).filter(same).length + tb.athletes.filter(a => a.end && same(a)).length;
+    return { n, purge: () => {
+      const gone = tb.athletes.filter(a => a.end && same(a)).map(a => a.id);
+      tb.athletes = tb.athletes.filter(a => !gone.includes(a.id)); tb.taps = tb.taps.filter(x => !gone.includes(x.a));
+      save(T_HIST, (load(T_HIST) || []).filter(h => !same(h))); tSave();
+    } };
+  }
+  const kinds = Object.keys(KINDS).filter(k => { const e = k === KIND ? ev : load(KINDS[k].event); return e && e.start === R.start && e.end; });
+  return { n: kinds.length, purge: () => kinds.forEach(k => { if (k === KIND) { ev = freshEvent(); save(KEY_EVENT, ev); } else save(KINDS[k].event, freshEvent()); }) };
+}
+function upDeleteDialog(R, label, after) {
+  const dev = upDeviceCopies(R);
+  confirmModal(`Delete this ${R.eventType === 'timer' || R.eventType === 'doubles' ? 'workout' : 'event'}?`,
+    `<b>${label}</b><br><code style="font-size:13px">${esc(R.file)}</code><br><br>Deletes the file from <code>records/</code> on GitHub${dev.n ? ' and its copy on this device' : ''}. It disappears from Event Data, rankings and stats. GitHub keeps deleted files in the repo's history, so it can be restored if needed.`,
+    'Delete', async () => {
+      toast('Deleting…');
+      if (!(await upDelete(R))) return;
+      dev.purge(); toast(`Deleted ${R.file}`); after();
+    }, true);
 }
 window.addEventListener('online', () => upKick(0));
 setTimeout(() => upKick(0), 3000);
@@ -3194,6 +3244,7 @@ $app.addEventListener('click', e => {
     case 'trecords': recCat = b.dataset.cat || 'timer'; view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'tcsvRec': { const W = tFindRec(tRecId); if (W) tDownload(W); break; }
     case 'tforget': tForget(); break;
+    case 'tdelRec': { const W = tFindRec(tRecId); if (W) upDeleteDialog(W, `${esc(W.name)} · ${esc(tPlanLabel(W.plan))} · ${evDate(W)} · ${evTime(W)}`, () => { view = tBack === 'tathlete' ? 'tathlete' : 'records'; render(); window.scrollTo(0, 0); }); break; }
   }
 });
 
@@ -3542,7 +3593,8 @@ function renderTRec() {
   if (!W) { view = tBack === 'tathlete' ? 'tathlete' : 'records'; return render(); }
   const onBoard = W.boardId && tAth(W.boardId);
   const btns = `<button class="btn ghost" data-tact="trecBack">← ${tBack === 'tathlete' ? esc(W.name) : 'Event Data'}</button>
-    ${W.source === 'device' ? `<button class="btn" data-tact="tcsvRec">Download CSV</button>${onBoard ? '' : '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>'}` : ''}`;
+    ${W.source === 'device' ? `<button class="btn" data-tact="tcsvRec">Download CSV</button>${onBoard ? '' : '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>'}` : ''}
+    ${W.source === 'record' && W.file && upCfg() ? '<button class="btn ghost danger" data-tact="tdelRec">Delete…</button>' : ''}`;
   tResultPage(W, btns, list);
 }
 function tForget() {
@@ -3594,6 +3646,7 @@ $app.addEventListener('click', e => {
     case 'menu': openMenu(); break;
     case 'csv': downloadCSV(); break;
     case 'upSettings': upSettings(); break;
+    case 'delRec': { const D = allEvents().find(d => d.id === reportId); if (D) upDeleteDialog(D, `${D.bd ? 'Hyrox Shuffle' : 'Hyrox Scramble'} · ${evDate(D)} · ${evTime(D)} · ${evSetup(D)}`, () => { view = 'records'; render(); window.scrollTo(0, 0); }); break; }
     case 'records': if (b.dataset.cat) { recCat = b.dataset.cat; recTab = 'events'; tRecTab = 'workouts'; tRecFilter = 'all'; } view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'backRecords': view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'refreshRecords': recs.status = 'ready'; loadRecords(true); render(); break;

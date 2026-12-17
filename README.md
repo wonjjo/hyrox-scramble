@@ -208,6 +208,7 @@ Finished events and Sim workouts can be saved straight to `records/` from the iP
 - **Problems:** if GitHub refuses the token (expired, deleted, or no write access), uploading stops, the Event Data button shows **⚠ Upload**, and the window explains why. Download CSV still works as before.
 - The repository is worked out from the site's address (`wonjjo.github.io/<repo>`), so it follows a repo rename; it can also be edited in the window, with the branch (`main`).
 - New files are read from GitHub directly until GitHub Pages republishes them (about a minute).
+- **Delete…** (only on a device with a token): on an event's **Event report** page (Scramble and Shuffle) and on a Sim workout's page, for anything in `records/`. A red confirmation names the event and its file. Deleting removes the file from `records/` on GitHub (commit "Delete … (deleted in the app)") **and** this device's own copy (a finished event still on the device, or a Sim workout still on the board or in its history), so no "Not uploaded" leftover appears. If the file was changed on GitHub since Event Data loaded it, nothing is deleted (tap Refresh and look first). Any file can be deleted, including ones added by hand; GitHub keeps deleted files in the repo's history, so a mistake can be restored.
 
 ## Event Data
 
