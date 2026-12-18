@@ -448,6 +448,11 @@
   .tdl { background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; padding: 3px 2px 0; text-align: left; }
   .tdl.ok { color: var(--text-secondary); font-weight: 600; }
   .tunsaved { display: block; margin-top: 4px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; padding: 0; text-align: left; }
+  .stack .btn small { display: block; font-size: 12px; font-weight: 600; opacity: 0.75; margin-top: 2px; }
+  #tPartB { font-size: 16px; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--surface-3); }
+  tr.partial td { color: var(--text-secondary); }
+  .tstrip .part { background: repeating-linear-gradient(135deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 45%, #262624) 6px 12px) !important; }
+  .stopnote { border-left: 4px solid #f2b33d; }
   .tsavetime { margin: -4px 0 6px; font-size: 16px; } .tsavetime b { color: var(--good); font-family: var(--mono); font-size: 20px; }
   .tsavest { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
   .tsavest.ok { background: rgba(10, 172, 35, 0.14); color: var(--good); } .tsavest.warn { background: rgba(242, 179, 61, 0.14); color: #f2b33d; }
@@ -2149,7 +2154,7 @@ const upHeaders = c => ({ Authorization: `Bearer ${c.token}`, Accept: 'applicati
 function upItems() {
   const out = [];
   Object.keys(KINDS).forEach(k => withKind(k, () => { if (ev.start && ev.end) { const D = currentData(); out.push({ name: evFileName(D), text: csvFor(D), end: ev.end, start: ev.start, kind: k, idn: { kind: k, start: ev.start } }); } }));
-  (load(T_HIST) || []).forEach(h => out.push({ name: tFileName(h), text: tCsv(h), end: h.end, start: h.start, kind: 'sim', idn: { kind: 'sim', id: h.id, start: h.start } }));
+  (load(T_HIST) || []).forEach(h => out.push({ name: tFileName(h), text: tCsv(h), end: h.stop && h.stop.at ? Math.max(h.end, h.stop.at) : h.end, start: h.start, kind: 'sim', idn: { kind: 'sim', id: h.id, start: h.start } }));
   return out;
 }
 let UP_GRACE = 30e3; // auto-upload waits this long after a finish, so a quick Undo never reaches GitHub
@@ -2795,10 +2800,53 @@ function tTap(id, b) {
   tSave(); tKeepAwake(); render();
   tFlash(id, b, fmt(now - prevT));
 }
+/** Name of one segment for messages: "Run 3", "Sled Pull". */
+const tSegName = (a, x, i) => (x.b === 'run' ? `Run ${tTaps(a).slice(0, i + 1).filter(y => y.b === 'run').length}` : BLOCK[x.b].name);
+/** The workout actually completed: runs and stations done so far, in the order done (a preset name follows from it). */
+function tDonePlan(a, P) {
+  const st = {}, cnt = {};
+  T_STATIONS.forEach(k => { if (P.done[k]) { st[k] = a.plan.st[k] || 100; if (P.done[k] > 1) cnt[k] = P.done[k]; } });
+  return { runs: P.done.run || 0, dist: a.plan.dist, st, cnt, order: a.plan.order, seq: P.taps.map(x => ({ b: x.b })) };
+}
+/** Athlete menu → Finish early: end now at the last completed segment, or including the block in progress (partial). */
+function tFinishEarly(id) {
+  const a = tAth(id); if (!a || !a.start || a.end) return;
+  const P = tProgress(a), now = Date.now();
+  if (!P.count) { toast('Nothing completed yet. Tap a finished segment first, or use Reset timer.', true); return; }
+  const last = P.taps[P.taps.length - 1], lastName = tSegName(a, last, P.count - 1);
+  const nextRun = (P.done.run || 0) + 1;
+  const partName = b => (b === 'run' ? `Run ${nextRun}` : BLOCK[b].name);
+  // in progress: the planned next segment; with Any order, the athlete picks which one
+  const left = ['run', ...T_STATIONS].filter(b => (P.planned[b] || 0) > (P.done[b] || 0));
+  const nb = P.next ? P.next.b : left[0];
+  modal(`<h2>Finish ${esc(a.name)}'s workout now?</h2>
+    <p>Last completed: <b>${lastName}</b> (segment ${P.count} of ${P.total}) at <b>${fmt(last.t - a.start)}</b><br>
+    In progress: ${P.next ? `<b>${partName(nb)}</b>` : `<select id="tPartB">${left.map(b => `<option value="${b}" ${b === nb ? 'selected' : ''}>${partName(b)}</option>`).join('')}</select>`} for <b>${fmt(now - last.t)}</b></p>
+    <p class="hint">The result is recorded as the workout actually completed, so it may count as another preset (a Full Hyrox stopped halfway is a Front 4) or as Custom.</p>
+    <div class="stack">
+      <button class="btn" data-x="end">End at ${lastName} (${fmt(last.t - a.start)})<small>the block in progress is dropped</small></button>
+      <button class="btn ghost" data-x="part">End now, including the partial ${P.next ? partName(nb) : 'block'} (${fmt(now - a.start)})<small>kept as partial: not in rankings for this workout; completed blocks still count</small></button>
+      <button class="btn ghost" data-x="c">Cancel</button></div>`, (root, close) => {
+    const done = withPartial => {
+      const b = withPartial ? (root.querySelector('#tPartB') ? root.querySelector('#tPartB').value : nb) : null;
+      const plan0 = a.plan, t = Date.now();
+      a.plan = tDonePlan(a, P);
+      a.stop = { at: t, planned: `${tPlanLabel(plan0)} · ${tPlanText(plan0)}`, plan0, partial: b ? { b, t } : null };
+      a.end = b ? t : last.t;
+      tb.redo = tb.redo.filter(x => x.a !== id);
+      close(); tSave(); tRememberFinished(); tKeepAwake(); render();
+      toast(`${a.name} finished early · ${fmt(a.end - a.start)} · ${tPlanLabel(a.plan)}${b ? ' + partial' : ''}`);
+    };
+    root.querySelector('[data-x=end]').onclick = () => done(false);
+    root.querySelector('[data-x=part]').onclick = () => done(true);
+    root.querySelector('[data-x=c]').onclick = close;
+  });
+}
 function tUndo() {
   const x = tb.taps.pop(); if (!x) return;
   tb.redo.push(x);
   const a = tAth(x.a); if (a && a.end) a.end = null;
+  if (a && a.stop) { a.plan = a.stop.plan0 || a.plan; delete a.stop; } // undoing into a finished-early workout: back to the original plan, clock running
   tSave(); tKeepAwake(); render(); tFlash(x.a, x.b, '−1');
 }
 function tRedo() {
@@ -2824,6 +2872,7 @@ function tRemove(id) {
 function tReset(id) {
   const a = tAth(id), n = tTaps(a).length;
   confirmModal(`Reset ${esc(a.name)}'s timer?`, `Stops the clock and clears ${n ? `their ${n} tap${n === 1 ? '' : 's'}` : 'it'}. ${esc(a.name)} stays on the board with the same workout, ready to Start again.${a.end ? ' Their finished result is kept in Event Data (and uploads as usual).' : n ? ' This unfinished attempt is not kept.' : ''}`, 'Reset', () => {
+    if (a.stop) { a.plan = a.stop.plan0 || a.plan; delete a.stop; } // going again: back to the workout as planned
     a.start = null; a.end = null; tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
     tSave(); tKeepAwake(); render();
   }, true);
@@ -2847,6 +2896,7 @@ function tAthMenu(id) {
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
       ${a.start ? '' : '<button class="btn ghost" data-x="edit">Edit workout</button>'}
       <button class="btn ghost" data-x="ren">Rename</button>
+      ${a.start && !a.end ? '<button class="btn ghost" data-x="fin">Finish early…</button>' : ''}
       ${a.start ? '<button class="btn ghost" data-x="rst" style="color:var(--danger)">Reset timer…</button>' : ''}
       <button class="btn ghost" data-x="rm" style="color:var(--danger)">Remove from board…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
@@ -2856,6 +2906,7 @@ function tAthMenu(id) {
     on('ren', () => tRename(a));
     on('edit', () => tAddSheet(false, a));
     on('rst', () => tReset(id));
+    on('fin', () => tFinishEarly(id));
     on('rm', () => tRemove(id));
     on('close', () => {});
   });
@@ -3195,19 +3246,21 @@ function tResultPage(W, btns, list) {
   const tile = (k, v, s, c = '') => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const segRows = S.map(r => `<tr><td class="num">${r.n}</td><td><span class="who"><i style="background:${BLOCK_COLORS[r.b]}"></i>${r.b === 'run' ? `Run ${r.k}` : BLOCK[r.b].name}</span></td>
     <td class="num">${r.amount}${r.b !== 'run' && r.pct !== 100 ? ` <span class="sub2">${r.pct}%</span>` : ''}</td><td class="num"><b>${fmt(r.split)}</b></td>
-    <td class="num">${r.b === 'run' ? `${fmt(r.perFull)} /km` : fmt(r.perFull)}</td><td class="num">${vs(r)}</td><td class="num">${fmt(r.to)}</td></tr>`).join('');
+    <td class="num">${r.b === 'run' ? `${fmt(r.perFull)} /km` : fmt(r.perFull)}</td><td class="num">${vs(r)}</td><td class="num">${fmt(r.to)}</td></tr>`).join('')
+    + (M.partial ? `<tr class="partial"><td class="num">–</td><td><span class="who"><i style="background:${BLOCK_COLORS[M.partial.b]}"></i>${M.partial.b === 'run' ? 'Run' : BLOCK[M.partial.b].name}</span> <span class="badge">partial</span></td><td class="num">–</td><td class="num"><b>${fmt(M.partial.split)}</b></td><td class="num">–</td><td class="num"><span class="sub2">not compared</span></td><td class="num">${fmt(M.partial.to)}</td></tr>` : '');
   const srcText = proj ? [proj.today ? `${proj.today} today` : '', proj.avg ? `${proj.avg} your avg` : '', proj.typical ? `${proj.typical} typical` : ''].filter(Boolean).join(' · ') : '';
   $app.innerHTML = `<div class="page results">
-    <div class="rhead"><div><h1><span class="who"><i style="background:${color};width:16px;height:16px"></i>${esc(W.name)}</span> · ${tPlanLabel(p)}</h1>
+    <div class="rhead"><div><h1><span class="who"><i style="background:${color};width:16px;height:16px"></i>${esc(W.name)}</span> · ${tPlanLabel(p)}${M.partial ? ' + partial' : ''}</h1>
       <div class="meta">${new Date(W.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · started ${evTime(W)} · ${tPlanText(p)}${div ? ` · ${div}` : ''}${finished ? '' : ` · ${W.taps ? 'unfinished' : 'in progress'}, ${S.length}/${tPlanTotal(p)} segments`}${W.unsaved ? ' · <span class="badge">Not uploaded</span>' : ''}</div></div>
       <div class="btns">${btns}</div></div>
     <div class="tiles">
-      ${tile(finished ? 'Total time' : 'Time so far', fmt(total), `${S.length}/${tPlanTotal(p)} segments${vsPrior}`, 'hero')}
+      ${tile(finished ? 'Total time' : 'Time so far', fmt(total), `${S.length}/${tPlanTotal(p)} segments${M.partial ? ' + 1 partial' : ''}${vsPrior}`, 'hero')}
       ${tile('Avg run pace', M.runPace != null ? `${fmt(M.runPace)} /km` : '–', M.bestRun ? `best ${fmt(M.bestRun.perFull)} (Run ${M.bestRun.k})` : 'no runs')}
       ${tile('Stations', fmt(M.stTime), M.sts.length ? `${M.sts.length} station${M.sts.length === 1 ? '' : 's'} · avg ${fmt(M.stTime / M.sts.length)}` : 'no stations')}
-      ${tile('Hyrox volume', fmtNum(M.vol), `at today's rate ≈ ${finished ? fmt(total / M.vol) : '–'}`)}
+      ${tile('Hyrox volume', fmtNum(M.vol), `at today's rate ≈ ${finished && M.rate ? fmt(M.rate) : '–'}`)}
       ${tile('Projected full Hyrox <span class="proj" style="position:static">Est.</span>', proj ? fmt(proj.total) : '–', proj ? srcText : 'needs at least one run')}
     </div>
+    ${W.stop ? `<section class="card stopnote"><h2>Stopped early</h2><p class="hint">Planned: <b>${esc(W.stop.planned || '')}</b>. Recorded as the workout actually completed: <b>${tPlanLabel(p)} · ${tPlanText(p)}</b>${M.partial ? `, plus a partial <b>${M.partial.b === 'run' ? 'Run' : BLOCK[M.partial.b].name}</b> (${fmt(M.partial.split)}). The total includes the partial block, so this result isn't ranked with other ${tPlanLabel(p)} workouts; its completed segments still count for station and run stats` : `, ended at the last completed segment, so it's compared with other ${tPlanLabel(p)} workouts`}.</p></section>` : ''}
     ${proj ? `<section class="card"><h2>Projected full Hyrox, from parts</h2>
       <p class="hint">Today's run pace over 8 km and today's stations scaled to full volume. Stations not done today come from ${W.team ? "the team's" : esc(W.name) + "'s"} own average in ${W.team ? 'Doubles' : 'Sim'} records (dashed orange), or a typical time when there's no history yet (dashed gray).</p>
       <div class="tparts">${proj.parts.map(x => x.src === 'today' ? `<span style="background:${BLOCK_COLORS[x.b]};color:#191919">${x.label || BLOCK_SHORT[x.b]} ${x.b === 'run' ? '= ' : ''}${fmt(x.ms)}</span>`
@@ -3218,7 +3271,7 @@ function tResultPage(W, btns, list) {
         <li><b>Projected full Hyrox</b> adds up the parts above. Your averages come from your other finished Sim workouts, scaled to full volume. Both figures assume no fatigue over a full Hyrox, so they're optimistic for short workouts, and short runs (such as 500 m) flatter your per-km pace.</li>
         <li><b>vs your best</b> compares each segment with your best per full volume for that station in earlier Sim workouts (runs: pace per km at the same run distance). <b>PB</b> means faster than all of them by at least a second.</li></ul></details></section>` : ''}
     ${S.length ? `<section class="card"><h2>Segments</h2><p class="hint">In the order they were done. Each split runs from the previous tap (or Start), so it includes the transition.${pbs ? ` <b>${pbs} PB${pbs === 1 ? '' : 's'}</b> in this workout.` : ''}</p>
-      <div class="tstrip">${S.map(r => `<span style="background:${BLOCK_COLORS[r.b]};flex:${r.split}" title="${r.b === 'run' ? 'Run ' + r.k : BLOCK[r.b].name} ${fmt(r.split)}">${r.b === 'run' ? 'R' + r.k : BLOCK_SHORT[r.b]} ${fmt(r.split)}</span>`).join('')}</div>
+      <div class="tstrip">${S.map(r => `<span style="background:${BLOCK_COLORS[r.b]};flex:${r.split}" title="${r.b === 'run' ? 'Run ' + r.k : BLOCK[r.b].name} ${fmt(r.split)}">${r.b === 'run' ? 'R' + r.k : BLOCK_SHORT[r.b]} ${fmt(r.split)}</span>`).join('')}${M.partial ? `<span class="part" style="--c:${BLOCK_COLORS[M.partial.b]};flex:${M.partial.split}" title="partial ${fmt(M.partial.split)}">${BLOCK_SHORT[M.partial.b]} partial ${fmt(M.partial.split)}</span>` : ''}</div>
       <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="num">#</th><th>Segment</th><th class="num">Volume</th><th class="num">Split</th><th class="num">Per full volume</th><th class="num">vs your best</th><th class="num">Clock</th></tr></thead><tbody>${segRows}</tbody></table></div></section>` : ''}
   </div>`;
 }
@@ -3246,6 +3299,11 @@ function tCsv(a) {
   rows.push(['order', p.order === 'any' ? 'any' : p.seq.map(s => (s.b === 'run' ? 'Run' : BLOCK[s.b].name)).join('; ')]);
   rows.push(['segments_total', tPlanTotal(p)]);
   rows.push(['hyrox_volume', tVolume(p).toFixed(3)]);
+  if (a.stop) { // finished early: what was planned, and the partial block (not a completed segment) if kept
+    rows.push(['stopped_early', 'yes']);
+    rows.push(['planned_workout', a.stop.planned || '']);
+    if (a.stop.partial) { const lt = S.length ? S[S.length - 1].t : a.start; rows.push(['partial_block', BLOCK[a.stop.partial.b].name, new Date(a.stop.partial.t).toISOString(), sec(a.stop.partial.t - lt)]); }
+  }
   return rows.map(r => r.map(q).join(',')).join('\n');
 }
 /** CSV file name for a Sim workout (also its name in records/). */
@@ -3327,7 +3385,7 @@ function tSyncHistory() {
   tb.athletes.forEach(a => {
     const i = h.findIndex(x => x.id === a.id && x.start === a.start); // one entry per finished run (same athlete can go again)
     if (a.end) {
-      const rec = { id: a.id, name: a.name, ...(a.team ? { team: a.team } : {}), ...(a.dl ? { dl: a.dl } : {}), color: a.color, division: a.division, plan: a.plan, start: a.start, end: a.end, taps: tTaps(a).map(x => ({ t: x.t, b: x.b })) };
+      const rec = { id: a.id, name: a.name, ...(a.team ? { team: a.team } : {}), ...(a.dl ? { dl: a.dl } : {}), ...(a.stop ? { stop: { at: a.stop.at, planned: a.stop.planned, partial: a.stop.partial } } : {}), color: a.color, division: a.division, plan: a.plan, start: a.start, end: a.end, taps: tTaps(a).map(x => ({ t: x.t, b: x.b })) };
       if (i < 0) { h.push(rec); ch = true; } else if (JSON.stringify(h[i]) !== JSON.stringify(rec)) { h[i] = rec; ch = true; }
     } else if (i >= 0) { h.splice(i, 1); ch = true; } // Undo reopened this run: no longer finished. (Reset clears start, so earlier results are kept.)
   });
@@ -3359,8 +3417,13 @@ function parseTimerRecord(logRows, head, kv, file) {
   if (ord === 'any') plan.order = 'any';
   plan.seq = seq.length === tPlanTotal(plan) ? seq : tSpread(plan.runs, tStationList(plan));
   const dv = g('division').toLowerCase();
+  let stop = null;
+  if (g('stopped_early').toLowerCase() === 'yes') {
+    const pb = kv.partial_block || [], b = BLOCK_BY_NAME[(pb[0] || '').trim().toLowerCase()], t = Date.parse(pb[1]);
+    stop = { at: end, planned: g('planned_workout'), partial: b && !isNaN(t) ? { b, t } : null };
+  }
   return { id: `${isD ? 'w' : 't'}${start}-${isD ? pairKey(team) : nameKey(name)}`, source: 'record', file, eventType: isD ? 'doubles' : 'timer', name, ...(team ? { team } : {}),
-    division: (isD ? T_DDIVISIONS : T_DIVISIONS).some(d => d[0] === dv) ? dv : null, plan, start, end, taps };
+    division: (isD ? T_DDIVISIONS : T_DIVISIONS).some(d => d[0] === dv) ? dv : null, plan, start, end, taps, ...(stop ? { stop } : {}) };
 }
 
 const tFindRec = id => tAllWorkouts('timer').find(x => x.id === id) || tAllWorkouts('doubles').find(x => x.id === id);
@@ -3387,9 +3450,12 @@ function tM(W) {
     runPace: runs.length ? runs.reduce((s, r) => s + r.perFull, 0) / runs.length : null,
     bestRun: runs.length ? runs.reduce((m, r) => (r.perFull < m.perFull ? r : m)) : null,
     stTime: sts.reduce((s, r) => s + r.split, 0), vol: tVolume(p), km: (runs.length * p.dist) / 1000,
-    sig: tPlanSig(p), key: tKey(W),
+    sig: W.stop && W.stop.partial ? tPlanSig(p).replace(' · ', ' + partial · ') : tPlanSig(p), key: tKey(W), // "Front 4 + partial · …": never ranked with clean Front 4s
   };
-  M.rate = M.finished ? M.total / M.vol : null;
+  // Finished early with a partial block: its time is in the total, but it's not a completed segment
+  const part = W.stop && W.stop.partial, lastT = S.length ? S[S.length - 1].t : W.start;
+  M.partial = part ? { b: part.b, t: part.t, from: lastT - W.start, to: part.t - W.start, split: part.t - lastT } : null;
+  M.rate = M.finished ? (part ? lastT - W.start : M.total) / M.vol : null; // rate on the completed part only
   if (W.taps) tmCache.set(W, M);
   return M;
 }
@@ -3443,7 +3509,7 @@ function tStatsAll(cat = 'timer') {
 }
 const tWho = P => `<span class="who"><i style="background:${P.color}"></i>${esc(P.name)}</span>`;
 const tWDate = W => `${evDate(W)} <span class="sub2">${evTime(W)}</span>`;
-const tBadges = W => `${W.unsaved ? '<span class="badge" title="Finished on this device; its CSV is not in records/ yet">Not uploaded</span>' : ''}${W.source === 'local' ? '<span class="badge">Opened file</span>' : ''}${tM(W).finished ? '' : '<span class="badge">Unfinished</span>'}`;
+const tBadges = W => `${W.stop ? `<span class="badge" title="Planned: ${esc(W.stop.planned || '')}">Stopped early${W.stop.partial ? ' + partial' : ''}</span>` : ''}${W.unsaved ? '<span class="badge" title="Finished on this device; its CSV is not in records/ yet">Not uploaded</span>' : ''}${W.source === 'local' ? '<span class="badge">Opened file</span>' : ''}${tM(W).finished ? '' : '<span class="badge">Unfinished</span>'}`;
 const tPace = v => (v == null ? '–' : `${fmt(v)} <span class="sub2">/km</span>`);
 const avgOf = l => (l.length ? l.reduce((s, v) => s + v, 0) / l.length : null);
 
