@@ -436,6 +436,8 @@
   .tnmrow.team { align-items: flex-start; }
   .tnmrow.team > span:first-child { white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
   .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  button.tclk { display: block; width: 100%; background: transparent; color: inherit; padding: 0; border-radius: 8px; }
+  button.tclk:active { background: var(--surface-2); }
   .tclk { font-family: var(--mono); font-size: 52px; font-weight: 700; line-height: 1; text-align: center; white-space: nowrap; } /* centered; bigger now the workout line is gone once started */
   .tath.fin .tclk { color: var(--good); }
   .tplan { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -446,6 +448,9 @@
   .tdl { background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; padding: 3px 2px 0; text-align: left; }
   .tdl.ok { color: var(--text-secondary); font-weight: 600; }
   .tunsaved { display: block; margin-top: 4px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; padding: 0; text-align: left; }
+  .tsavetime { margin: -4px 0 6px; font-size: 16px; } .tsavetime b { color: var(--good); font-family: var(--mono); font-size: 20px; }
+  .tsavest { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
+  .tsavest.ok { background: rgba(10, 172, 35, 0.14); color: var(--good); } .tsavest.warn { background: rgba(242, 179, 61, 0.14); color: #f2b33d; }
   .tresbtn { background: rgba(10, 172, 35, 0.18); color: var(--good); border-radius: 8px; font-size: 13px; font-weight: 700; padding: 5px 8px; text-align: left; }
   .tlab { background: var(--surface-1); border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 21px; font-weight: 700; line-height: 1.05; min-width: 0; }
   .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: var(--c); color: #fff; position: relative; min-width: 0; text-align: left; } /* white lettering, like Scramble */
@@ -2818,14 +2823,27 @@ function tRemove(id) {
 }
 function tReset(id) {
   const a = tAth(id), n = tTaps(a).length;
-  confirmModal(`Reset ${esc(a.name)}'s timer?`, `Stops the clock and clears ${n ? `their ${n} tap${n === 1 ? '' : 's'}` : 'it'}. ${esc(a.name)} stays on the board with the same workout, ready to Start again.${n ? ' Download their CSV first if you want to keep this attempt.' : ''}`, 'Reset', () => {
+  confirmModal(`Reset ${esc(a.name)}'s timer?`, `Stops the clock and clears ${n ? `their ${n} tap${n === 1 ? '' : 's'}` : 'it'}. ${esc(a.name)} stays on the board with the same workout, ready to Start again.${a.end ? ' Their finished result is kept in Event Data (and uploads as usual).' : n ? ' This unfinished attempt is not kept.' : ''}`, 'Reset', () => {
     a.start = null; a.end = null; tb.taps = tb.taps.filter(x => x.a !== id); tb.redo = tb.redo.filter(x => x.a !== id);
     tSave(); tKeepAwake(); render();
   }, true);
 }
+/** Where a finished Sim result stands: in records/, uploading, or only on this device. */
+function tSaveStatus(a) {
+  if (!a.end) return '';
+  const name = tFileName(a), c = upCfg(), d = (load(KEY_UPD) || {})[name], q = (load(KEY_UPQ) || []).some(x => x.name === name && !x.del);
+  const inRecs = (recs.list || []).some(D => D.start === a.start && tKey(D) === tKey(a));
+  let t, cls = 'ok';
+  if (d && d.conflict) { t = 'A different version of this result is in records/ (changed on GitHub). The one on this device is kept in Event Data.'; cls = 'warn'; }
+  else if (inRecs || (d && d.h === upHash(tCsv(a)))) t = '✓ Uploaded to records/: saved for good.';
+  else if (c && q) { t = '⏳ Waiting to upload (no connection yet; it retries).'; cls = 'warn'; }
+  else if (c && c.auto !== false && a.end >= (c.since || 0)) t = '⏳ Uploads to records/ 30 s after finishing.';
+  else { t = `Not uploaded yet: saved on this iPad (Event Data, marked Not uploaded).${a.dl ? ' CSV downloaded.' : ''} ${c ? 'Use Upload now in Event Data → Upload.' : 'Set up Upload in Event Data, or download the CSV, to keep it for good.'}`; cls = 'warn'; }
+  return `<p class="tsavest ${cls}">${t}</p>`;
+}
 function tAthMenu(id) {
   const a = tAth(id), P = tProgress(a);
-  modal(`<h2>${esc(a.name)}</h2><p>${a.team ? 'Doubles team · ' : ''}${tPlanLabel(a.plan)} · ${tPlanText(a.plan)} · ${tDivLabel(a.division) || ''}</p><div class="stack">
+  modal(`<h2>${esc(a.name)}</h2><p>${a.team ? 'Doubles team · ' : ''}${tPlanLabel(a.plan)} · ${tPlanText(a.plan)} · ${tDivLabel(a.division) || ''}</p>${a.end ? `<p class="tsavetime">Finished in <b>${fmt(a.end - a.start)}</b></p>` : ''}${tSaveStatus(a)}<div class="stack">
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
       ${a.start ? '' : '<button class="btn ghost" data-x="edit">Edit workout</button>'}
       <button class="btn ghost" data-x="ren">Rename</button>
@@ -3118,9 +3136,9 @@ function renderTimer() {
     h += `<div class="tath ${a.end ? 'fin' : ''}" style="--c:${a.color}">
       ${a.team ? '<span class="tdbl">Doubles</span>' : ''}<button class="tnmrow${a.team ? ' team' : ''}" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}/${P.total} ⋯</span></button>
       ${!a.start ? `<button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>`
-        : `<div class="tclk" data-id="${a.id}">${fmt((a.end || Date.now()) - a.start)}</div>
+        : `<button class="tclk" data-tact="menu" data-id="${a.id}" aria-label="${esc(a.name)}: result and options">${fmt((a.end || Date.now()) - a.start)}</button>
            <div class="bar"><i style="width:${(P.count / P.total) * 100}%;background:${a.color}"></i></div>
-           ${a.end ? `<button class="tresbtn" data-tact="result" data-id="${a.id}">✓ Finished · View result</button><button class="tdl ${a.dl ? 'ok' : ''}" data-tact="csv" data-id="${a.id}" title="${a.dl ? 'Download again' : 'Download the CSV, then add it to records/'}">${a.dl ? '✓ CSV downloaded' : '⬇ CSV not downloaded'}</button>` : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
+           ${a.end ? '' : `<div class="tnx">${nx ? `Next: <b>${nx.b === 'run' ? 'Run' : BLOCK[nx.b].name} ${tAmtText(nx.b, a.plan.st[nx.b], a.plan.dist)}</b>` : a.plan.order === 'any' ? 'Any order' : ''}</div>`}`}
     </div>`;
   });
   for (let k = n; k < slots; k++) h += `<div class="tph" style="grid-column:${k + 2};grid-row:1 / span 10"><button data-tact="add">+ Add athletes</button><span class="sm">singles or a doubles team</span></div>`;
@@ -3247,8 +3265,8 @@ function tDownload(a) {
   // Reminder state: a finished workout whose CSV has been downloaded (the app can't see where the file goes after that)
   if (a.end) {
     const bid = a.boardId || a.id, ba = tAth(bid);
-    if (ba && ba.end) { ba.dl = Date.now(); tSave(); } // tSave copies it to the device history
-    else { const h = load(T_HIST) || [], e = h.find(x => x.id === bid); if (e) { e.dl = Date.now(); save(T_HIST, h); } }
+    if (ba && ba.end && ba.start === a.start) { ba.dl = Date.now(); tSave(); } // tSave copies it to the device history
+    else { const h = load(T_HIST) || [], e = h.find(x => x.id === bid && x.start === a.start); if (e) { e.dl = Date.now(); save(T_HIST, h); } }
     if (['timer', 'trec'].includes(view)) setTimeout(render, 0);
   }
   // Remember this athlete's workout for "Last workout" next time
@@ -3307,11 +3325,11 @@ function tSyncHistory() {
   const h = load(T_HIST) || [];
   let ch = false;
   tb.athletes.forEach(a => {
-    const i = h.findIndex(x => x.id === a.id);
+    const i = h.findIndex(x => x.id === a.id && x.start === a.start); // one entry per finished run (same athlete can go again)
     if (a.end) {
       const rec = { id: a.id, name: a.name, ...(a.team ? { team: a.team } : {}), ...(a.dl ? { dl: a.dl } : {}), color: a.color, division: a.division, plan: a.plan, start: a.start, end: a.end, taps: tTaps(a).map(x => ({ t: x.t, b: x.b })) };
       if (i < 0) { h.push(rec); ch = true; } else if (JSON.stringify(h[i]) !== JSON.stringify(rec)) { h[i] = rec; ch = true; }
-    } else if (i >= 0) { h.splice(i, 1); ch = true; } // undone or reset: no longer a finished workout
+    } else if (i >= 0) { h.splice(i, 1); ch = true; } // Undo reopened this run: no longer finished. (Reset clears start, so earlier results are kept.)
   });
   if (ch) save(T_HIST, h);
 }
@@ -3352,7 +3370,7 @@ function tAllWorkouts(cat = 'timer') {
   [...recs.list, ...recs.local].filter(D => D.eventType === cat).forEach(W => { const k = key(W); if (!map.has(k)) map.set(k, W); });
   (load(T_HIST) || []).filter(h => tCat(h) === cat).forEach(h => {
     const k = key(h);
-    if (!map.has(k)) map.set(k, { ...h, id: 'd' + h.id, boardId: h.id, source: 'device', eventType: cat, unsaved: true });
+    if (!map.has(k)) map.set(k, { ...h, id: `d${h.id}_${h.start}`, boardId: h.id, source: 'device', eventType: cat, unsaved: true });
   });
   return [...map.values()].sort((a, b) => a.start - b.start);
 }
@@ -3638,7 +3656,7 @@ function allEventsSection(k, pre) {
 function renderTRec() {
   const W = tFindRec(tRecId), list = W ? tAllWorkouts(W.eventType) : [];
   if (!W) { view = tBack === 'tathlete' ? 'tathlete' : 'records'; return render(); }
-  const onBoard = W.boardId && tAth(W.boardId);
+  const onBoard = W.boardId && tAth(W.boardId) && tAth(W.boardId).start === W.start; // this run is still the one on the board
   const btns = `<button class="btn ghost" data-tact="trecBack">← ${tBack === 'tathlete' ? esc(W.name) : 'Event Data'}</button>
     ${W.source === 'device' ? `<button class="btn" data-tact="tcsvRec">Download CSV</button>${onBoard ? '' : '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>'}` : ''}
     ${W.source === 'record' && W.file && upCfg() ? '<button class="btn ghost danger" data-tact="tdelRec">Delete…</button>' : ''}`;
@@ -3648,7 +3666,7 @@ function tForget() {
   const W = tFindRec(tRecId);
   if (!W || W.source !== 'device') return;
   confirmModal(`Remove this workout?`, `Removes ${esc(W.name)}'s ${tPlanLabel(W.plan)} from ${evDate(W)} from this device. Download its CSV first if you want to keep it.`, 'Remove', () => {
-    save(T_HIST, (load(T_HIST) || []).filter(h => h.id !== W.boardId));
+    save(T_HIST, (load(T_HIST) || []).filter(h => !(h.id === W.boardId && h.start === W.start)));
     view = tBack === 'tathlete' ? 'tathlete' : 'records'; render();
   }, true);
 }

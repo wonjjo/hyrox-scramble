@@ -160,8 +160,8 @@ Singles workouts (and doubles teams, below) on the same iPad. Each athlete has t
 - **NEXT** highlights the first segment in the athlete's planned order that isn't done. It's only a guide: any segment in the workout can be tapped at any time.
 - **Tapping a cell logs that segment.** It flashes the segment's split time. A split runs from the athlete's previous tap (or Start), so it includes the transition.
 - **Undo / Redo** in the header work board-wide on the most recent tap, flashing −1 / +1 on that athlete's cell.
-- When an athlete's last segment is tapped, their clock stops, the column turns green, and a **View result** button appears. Others keep going.
-- **Download reminder:** a finished column shows **⬇ CSV not downloaded** (tap it to download) until its CSV has been downloaded, then **✓ CSV downloaded**. The app can't see where the file goes after that; **Not uploaded** in Event Data clears once the file is in `records/`. **Download all CSVs** shows how many are still to download, and **Clear finished** / **Remove from board** say whose CSV hasn't been downloaded. Nothing blocks you: the workouts stay in Event Data on this device either way.
+- When an athlete's last segment is tapped, their clock stops and the column turns green. Others keep going. There are no extra lines under a finished clock: **the clock itself is a button** (as is the name) that opens the athlete's menu, which shows the finish time, **where the result is saved** (✓ Uploaded to records/, ⏳ uploading after the 30 s wait or waiting for a connection, or Not uploaded yet: on this iPad only), and View result, Download CSV, Rename, Reset timer and Remove from board.
+- **Download reminder:** the athlete menu says whether a finished result is uploaded, and whether its CSV was downloaded. **Not uploaded** in Event Data clears once the file is in `records/`. **Download all CSVs** shows how many are still to download, and **Clear finished** / **Remove from board** say whose CSV hasn't been downloaded. Nothing blocks you: the workouts stay in Event Data on this device either way.
 - **•••** menu: Home, Event Data, Download all CSVs, Clear finished athletes.
 - Everything is saved with every tap. A reload, or a trip to Home, never loses a clock. Home shows the live Sim clocks.
 
@@ -244,7 +244,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 
 **Where Sim workouts come from:**
 - CSVs in `records/` (and files opened with **Open CSV files**).
-- **Finished workouts on this device.** When an athlete finishes on the board, the workout is kept on the iPad, tagged **Not uploaded**, so clearing the board or removing the athlete doesn't lose it. Undo after the last tap, or **Reset timer**, takes it back out. Once its CSV is in `records/`, the file is used instead (matched by athlete and start time). A device-only workout's result has **Download CSV** and **Remove from this device…**.
+- **Finished workouts on this device.** When an athlete finishes on the board, the workout is kept on the iPad, tagged **Not uploaded**, so clearing the board or removing the athlete doesn't lose it. Each finished run is kept separately (matched by athlete and start time), so an athlete can go again. Only **Undo** after the last tap takes it back out (the run is no longer finished). **Reset timer** ("go again"), **Remove from board** and **Clear finished** keep it. The only ways a result is lost: it was never uploaded and is removed from this device (Remove from this device…, or clearing the browser's data), with no downloaded CSV. Once its CSV is in `records/`, the file is used instead (matched by athlete and start time). A device-only workout's result has **Download CSV** and **Remove from this device…**.
 - Unfinished workouts (from a CSV) are listed but left out of leaderboards and stats.
 
 **Tiles:** best projected full Hyrox, fastest run pace (a workout's average per km), total Hyrox volume and distance run.
