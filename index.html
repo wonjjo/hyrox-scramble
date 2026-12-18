@@ -69,6 +69,10 @@
   .start:active { background: var(--accent-press); }
   .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
   .actions .menu-btn { margin-left: 26px; position: relative; }
+  .menu-btn.upbad { color: #f6c25b; }
+  .menu-btn .upw { margin-right: 4px; }
+  .note.upwarn { margin: 10px 0 14px; display: flex; flex-direction: column; gap: 8px; }
+  .note.upwarn .btn { align-self: flex-start; padding: 8px 14px; font-size: 15px; }
   .actions .menu-btn::before { content: ""; position: absolute; left: -18px; top: 18%; bottom: 18%; width: 1px; background: var(--surface-3); }
   .actions .btn { padding: 12px 16px; font-size: 16px; }
   .actions .btn.big { padding: 16px 28px; font-size: 21px; font-weight: 700; min-width: 112px; }
@@ -920,7 +924,7 @@ function resetEvent() {
 }
 
 function openMenu() {
-  modal(`<h2>Menu</h2><p>${KINDS[KIND].name} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p><div class="stack">
+  modal(`<h2>Menu</h2><p>${KINDS[KIND].name} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p>${upProblemNote()}<div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Event Data</button>
@@ -929,6 +933,7 @@ function openMenu() {
       <button class="btn ghost" data-x="reset" style="color:var(--danger)">Reset event…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`,
     (root, close) => {
+      const ub = root.querySelector('[data-x=upset]'); if (ub) ub.onclick = () => { close(); upSettings(); };
       const rb = root.querySelector('[data-x=results]');
       if (rb) rb.onclick = () => { close(); view = 'results'; render(); window.scrollTo(0, 0); };
       root.querySelector('[data-x=home]').onclick = () => { close(); view = 'home'; render(); window.scrollTo(0, 0); };
@@ -1332,7 +1337,7 @@ function renderEvent() {
       <div class="actions">
         <button class="btn ghost big" data-act="undo" ${done ? '' : 'disabled'}>Undo</button>
         <button class="btn ghost big" data-act="redo" ${ev.redo && ev.redo.length ? '' : 'disabled'}>Redo${ev.redo && ev.redo.length > 1 ? ` (${ev.redo.length})` : ''}</button>
-        <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button>
+        ${upMenuBtn('data-act="menu"')}
       </div>
     </header>
     <main class="rows ${N >= 7 ? 'n-dense' : N >= 5 ? 'n-mid' : ''}" style="--n:${N}">
@@ -1693,7 +1698,7 @@ function renderBlind() {
       <div class="actions">
         <button class="btn ghost big" data-act="undo" ${bd.hist.length ? '' : 'disabled'}>Undo</button>
         <button class="btn ghost big" data-act="redo" ${bd.redo.length ? '' : 'disabled'}>Redo</button>
-        <button class="btn ghost menu-btn" data-act="menu" aria-label="Menu">•••</button></div>
+        ${upMenuBtn('data-act="menu"')}</div>
     </header>
     ${portrait ? stCol : ''}
     <div class="bdwrap">${portrait ? '' : stCol}<main class="bdcards" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cards}${'<div class="bdph" aria-hidden="true"></div>'.repeat(cols * rows - N)}</main></div>
@@ -2228,6 +2233,22 @@ async function upRun() {
   } finally { upBusy = false; }
   if (changed && view !== 'setup') render();
 }
+/** Upload problems, shown off the boards (no banners): ⚠ on the ••• button, a note at the top of its menu, the athlete menu, and Upload settings.
+ *  err: uploading stopped (token / repo). kept: files left as they are because they were changed on GitHub (until seen in Upload settings). */
+function upProblems() {
+  const c = upCfg(), d = load(KEY_UPD) || {};
+  return { err: c && c.err, kept: Object.keys(d).filter(n => d[n].conflict && !d[n].seen) };
+}
+const upHasProblem = () => { const P = upProblems(); return !!(P.err || P.kept.length); };
+function upFlagged() { setTimeout(() => { if (['timer', 'event'].includes(view) && !document.querySelector('.scrim')) render(); }, 0); }
+/** Note for the top of a board's ••• menu, with a button to Upload settings. */
+function upProblemNote() {
+  const P = upProblems(); if (!P.err && !P.kept.length) return '';
+  return `<div class="note warnnote upwarn">${P.err ? `<div>⚠ <b>Upload stopped:</b> ${esc(P.err)} Results are kept on this device.</div>` : ''}
+    ${P.kept.length ? `<div>⚠ <b>${P.kept.length} file${P.kept.length === 1 ? ' was' : 's were'} changed on GitHub</b>, so ${P.kept.length === 1 ? 'it was' : 'they were'} left as is (not replaced or removed): ${P.kept.map(esc).join(', ')}.</div>` : ''}
+    <button class="btn ghost sm" data-x="upset">Upload settings</button></div>`;
+}
+const upMenuBtn = attr => `<button class="btn ghost menu-btn${upHasProblem() ? ' upbad' : ''}" ${attr} aria-label="Menu${upHasProblem() ? ' (upload problem)' : ''}">${upHasProblem() ? '<span class="upw">⚠</span>' : ''}•••</button>`;
 /** One file: 'ok', 'conflict' (left alone), 'retry' (network) or 'stop' (token / repo problem). */
 async function upPut(it, c) {
   const api = `https://api.github.com/repos/${upRepo(c)}/contents/${RECORDS_DIR}${encodeURIComponent(it.name)}`, branch = c.branch || 'main', h = upHash(it.text);
@@ -2235,7 +2256,7 @@ async function upPut(it, c) {
   const fail = async res => {
     if (res.status === 401 || res.status === 403 || res.status === 404) {
       const msg = res.status === 401 ? 'The token was refused (expired or deleted?).' : `The token can't write to ${upRepo(c)} (HTTP ${res.status}).`;
-      save(KEY_UP, { ...c, err: msg }); toast(`Upload stopped: ${msg} Open Upload settings in Event Data.`, true); return 'stop';
+      save(KEY_UP, { ...c, err: msg }); upFlagged(); return 'stop'; // no banner: the ••• menus and the athlete menu show it
     }
     return 'retry';
   };
@@ -2247,7 +2268,7 @@ async function upPut(it, c) {
       if (res.status !== 200) return fail(res);
       const j = await res.json();
       if (!done[it.name] || done[it.name].sha !== j.sha) { const d = load(KEY_UPD) || {}; if (d[it.name]) { d[it.name].conflict = true; save(KEY_UPD, d); }
-        toast(`${it.name} was changed on GitHub, so it stays in records/ even though it was undone here.`, true); return 'conflict'; }
+        upFlagged(); return 'conflict'; }
       res = await fetch(api, { method: 'DELETE', headers: upHeaders(c), body: JSON.stringify({ message: `Delete ${it.name} (undone in the app)`, sha: j.sha, branch }) });
       if (!res.ok) return fail(res);
       forget(); return 'ok';
@@ -2257,8 +2278,7 @@ async function upPut(it, c) {
       const j = await res.json();
       if (upHash(upUnb64(j.content || '')) === h) { mark({ sha: j.sha }); upAdd(it); return 'ok'; } // already there, same content
       if (!done[it.name] || done[it.name].sha !== j.sha) { // changed on GitHub since (or never ours): keep that version
-        mark({ sha: j.sha, conflict: true });
-        toast(`${it.name} is already in records/ and was changed there, so it wasn't replaced.`, true); return 'conflict';
+        mark({ sha: j.sha, conflict: true }); upFlagged(); return 'conflict';
       }
       sha = j.sha; // ours and unchanged since: safe to replace with the corrected event
     } else if (res.status !== 404) return fail(res);
@@ -2339,10 +2359,12 @@ setTimeout(() => upKick(0), 3000);
 /** Upload settings: paste the token, test it, turn auto-upload on or off, upload anything still on this device. */
 function upSettings() {
   const c = load(KEY_UP) || {}, repo = upRepo(c), q = load(KEY_UPQ) || [];
+  setTimeout(() => { const d = load(KEY_UPD) || {}; let ch = false; Object.values(d).forEach(x => { if (x.conflict && !x.seen) { x.seen = true; ch = true; } }); if (ch) save(KEY_UPD, d); }, 0); // shown here, so ⚠ clears
   const notUp = upPending(true).filter(it => !(recs.list || []).some(D => D.file === it.name || (D.start === it.start && (it.kind !== 'sim' || D.file === it.name))));
   modal(`<h2>Upload to GitHub</h2>
     <p class="hint" style="margin-top:0">With a GitHub token saved on <b>this device</b>, finished events and Sim workouts are saved straight to <code>records/</code>, with no download needed. The token stays in this browser only; visitors to the site can't upload. Files changed on GitHub are never overwritten.</p>
     ${c.err ? `<p class="warnnote" style="margin:8px 0">⚠ ${esc(c.err)}</p>` : ''}
+    ${(() => { const k = upProblems().kept; return k.length ? `<p class="warnnote" style="margin:8px 0">⚠ Changed on GitHub, so left as is (not replaced or removed from here): ${k.map(esc).join(', ')}. The version on GitHub is kept; the one on this device stays in Event Data.</p>` : ''; })()}
     <div class="uprow"><label class="field"><span>Token</span><input id="upTok" type="password" autocomplete="off" placeholder="${c.token ? '•••••••• saved (paste a new one to replace)' : 'github_pat_…'}"></label></div>
     <details class="uphelp"><summary>How to make the token</summary><ol>
       <li>On GitHub, open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b> (<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">open it</a>).</li>
@@ -2948,6 +2970,7 @@ function tSaveStatus(a) {
   let t, cls = 'ok';
   if (d && d.conflict) { t = 'A different version of this result is in records/ (changed on GitHub). The one on this device is kept in Event Data.'; cls = 'warn'; }
   else if (inRecs || (d && d.h === upHash(tCsv(a)))) t = '✓ Uploaded to records/: saved for good.';
+  else if (c && c.err) { t = `⚠ Upload stopped: ${esc(c.err)} Saved on this iPad for now; fix it in Upload settings (••• menu or Event Data).`; cls = 'warn'; }
   else if (c && q) { t = '⏳ Waiting to upload (no connection yet; it retries).'; cls = 'warn'; }
   else if (c && c.auto !== false && a.end >= (c.since || 0)) t = '⏳ Uploads to records/ 30 s after finishing.';
   else { t = `Not uploaded yet: saved on this iPad (Event Data, marked Not uploaded).${a.dl ? ' CSV downloaded.' : ''} ${c ? 'Use Upload now in Event Data → Upload.' : 'Set up Upload in Event Data, or download the CSV, to keep it for good.'}`; cls = 'warn'; }
@@ -3002,13 +3025,14 @@ const tNotDl = l => l.filter(a => a.end && !a.dl);
 const tNamesList = l => { const n = l.map(a => esc(a.name)); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
 function tBoardMenu() {
   const fin = tb.athletes.filter(a => a.end), nd = tNotDl(fin);
-  modal(`<h2>Hyrox Sim</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p><div class="stack">
+  modal(`<h2>Hyrox Sim</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p>${upProblemNote()}<div class="stack">
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Event Data</button>
       <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs${nd.length ? ` (${nd.length} not downloaded yet)` : ''}</button>
       <button class="btn ghost" data-x="clr" ${fin.length ? '' : 'disabled'}>Clear finished athletes (${fin.length})…</button>
       <button class="btn ghost" data-x="close">Close</button></div>`, (root, close) => {
     const on = (k, f) => { root.querySelector(`[data-x=${k}]`).onclick = () => { close(); f(); }; };
+    const ub = root.querySelector('[data-x=upset]'); if (ub) ub.onclick = () => { close(); upSettings(); };
     on('home', () => { view = 'home'; render(); });
     on('records', () => { recCat = 'timer'; view = 'records'; render(); });
     on('all', () => tb.athletes.filter(a => tTaps(a).length).forEach((a, i) => setTimeout(() => tDownload(a), i * 400)));
@@ -3300,7 +3324,7 @@ function renderTimer() {
       <div class="actions"><button class="btn ghost big" data-tact="add" ${n >= T_MAX ? 'disabled' : ''}>+ Add athletes</button><span class="vsep" aria-hidden="true"></span>
         <button class="btn ghost big" data-tact="undo" ${tb.taps.length ? '' : 'disabled'}>Undo</button>
         <button class="btn ghost big" data-tact="redo" ${tb.redo.length ? '' : 'disabled'}>Redo${tb.redo.length > 1 ? ` (${tb.redo.length})` : ''}</button>
-        <button class="btn ghost menu-btn" data-tact="bmenu" aria-label="Menu">•••</button></div></div>
+        ${upMenuBtn('data-tact="bmenu"')}</div></div>
     ${h}</div>`;
 }
 setInterval(() => {
