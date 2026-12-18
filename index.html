@@ -457,9 +457,12 @@
   .tdl { background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; padding: 3px 2px 0; text-align: left; }
   .tdl.ok { color: var(--text-secondary); font-weight: 600; }
   .tunsaved { display: block; margin-top: 4px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; padding: 0; text-align: left; }
-  .modal .stack .tfinbtn { font-size: 19px; padding: 16px 18px; margin-bottom: 8px; color: var(--text-primary); border: 2px solid var(--c);
+  .modal .stack .tfinbtn { font-size: 19px; padding: 16px 18px; color: var(--text-primary); border: 2px solid var(--c);
     background: color-mix(in srgb, var(--c) 22%, var(--surface-2)); }
-  .modal .stack .tfinbtn + .btn { margin-top: 4px; }
+  /* Extend workout / Keep going: set apart like Finish workout, a lighter tint of the athlete's color */
+  .modal .stack .tactbtn { color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--c) 65%, transparent); background: color-mix(in srgb, var(--c) 11%, var(--surface-2)); padding: 13px 18px; }
+  .modal .stack .tactbtn:hover { background: color-mix(in srgb, var(--c) 18%, var(--surface-2)); }
+  .modal .stack .msep { height: 1px; background: var(--surface-3); margin: 6px 2px; }
   .modal .stack .tfinbtn:disabled { opacity: 0.45; cursor: default; }
   .ts2-err { color: var(--danger); font-size: 14px; font-weight: 600; margin: -6px 0 10px 26px; }
   .modal .ts2-err { margin-left: 0; }
@@ -2980,8 +2983,9 @@ function tAthMenu(id) {
   const a = tAth(id), P = tProgress(a);
   modal(`<h2>${esc(a.name)}</h2><p>${a.team ? 'Doubles team · ' : ''}${a.ext && !a.end ? `${tPlanLabel(a.ext.plan0)}, extended (open ended)` : `${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}`} · ${tDivLabel(a.division) || ''}</p>${a.end ? `<p class="tsavetime">Finished in <b>${fmt(a.end - a.start)}</b></p>` : ''}${tSaveStatus(a)}<div class="stack">
       ${a.start && !a.end ? `<button class="btn tfinbtn" data-x="fin" style="--c:${a.color}" ${P.count ? '' : 'disabled'}>Finish workout<small>${!P.count ? 'Tap a finished segment first' : a.plan.open ? 'End the open-ended workout and record what was done' : `${P.count} of ${P.total} segments done · record what's done so far`}</small></button>` : ''}
-      ${a.start && !a.end && !a.plan.open ? '<button class="btn ghost" data-x="ext">Extend workout<small>make it open ended: any station, any count, finish from here</small></button>' : ''}
-      ${a.end ? '<button class="btn ghost" data-x="more">Keep going<small>reopen as open ended; the clock carries on</small></button>' : ''}
+      ${a.start && !a.end && !a.plan.open ? `<button class="btn tactbtn" data-x="ext" style="--c:${a.color}">Extend workout<small>make it open ended: any station, any count, finish from here</small></button>` : ''}
+      ${a.end ? `<button class="btn tactbtn" data-x="more" style="--c:${a.color}">Keep going<small>reopen as open ended; the clock carries on</small></button>` : ''}
+      ${a.start ? '<div class="msep" role="separator"></div>' : ''}
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
       ${a.start ? '' : '<button class="btn ghost" data-x="edit">Edit workout</button>'}
       <button class="btn ghost" data-x="ren">Rename</button>
