@@ -456,6 +456,9 @@
   .modal .stack .tfinbtn { font-size: 19px; padding: 16px 18px; margin-bottom: 8px; color: var(--text-primary); border: 2px solid var(--c);
     background: color-mix(in srgb, var(--c) 22%, var(--surface-2)); }
   .modal .stack .tfinbtn + .btn { margin-top: 4px; }
+  .modal .stack .tfinbtn:disabled { opacity: 0.45; cursor: default; }
+  .ts2-err { color: var(--danger); font-size: 14px; font-weight: 600; margin: -6px 0 10px 26px; }
+  .modal .ts2-err { margin-left: 0; }
   .modal .stack .tfinbtn:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface-2)); }
   .stack .btn small { display: block; font-size: 12px; font-weight: 600; opacity: 0.75; margin-top: 2px; }
   #tPartB { font-size: 16px; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--surface-3); }
@@ -1262,7 +1265,7 @@ function simCard() {
   return `<section class="card home-card tool" style="--ec:${EV_COLORS.sim}"><div class="tag">Singles &amp; doubles</div><h2>Hyrox Sim</h2>
     <p class="desc">Your own workout and your own clock. Up to 6 at once.</p>
     <div class="grow">${status}</div>
-    <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button><button class="btn ghost" data-tact="homeAdd">+ Add athletes</button></div>
+    <div class="btns"><button class="btn" data-tact="openTimer">Open Sim</button><button class="btn ghost" data-tact="homeAdd" ${tb.athletes.length >= T_MAX ? 'disabled title="The board is full"' : ''}>${tb.athletes.length >= T_MAX ? 'Board full' : '+ Add athletes'}</button></div>
     ${simEventData()}</section>`;
 }
 function renderHome() {
@@ -2247,7 +2250,7 @@ async function upPut(it, c) {
         toast(`${it.name} was changed on GitHub, so it stays in records/ even though it was undone here.`, true); return 'conflict'; }
       res = await fetch(api, { method: 'DELETE', headers: upHeaders(c), body: JSON.stringify({ message: `Delete ${it.name} (undone in the app)`, sha: j.sha, branch }) });
       if (!res.ok) return fail(res);
-      forget(); toast(`Undone, so removed from records/: ${it.name}`); return 'ok';
+      forget(); return 'ok';
     }
     let sha;
     if (res.status === 200) {
@@ -2264,7 +2267,7 @@ async function upPut(it, c) {
     const j = await res.json();
     mark({ sha: j.content && j.content.sha });
     if (c.err) save(KEY_UP, { ...c, err: null });
-    upAdd(it); toast(`Uploaded to records/: ${it.name}`);
+    upAdd(it); // no banner: it can pop up mid-workout; the athlete menu and Event Data show ✓ Uploaded
     return 'ok';
   } catch (e) { return 'retry'; } // offline: try again later
 }
@@ -2818,7 +2821,7 @@ function tTap(id, b) {
   if (!P.planned[b] || (P.done[b] || 0) >= P.planned[b]) return;
   const now = Date.now(), prevT = P.taps.length ? P.taps[P.taps.length - 1].t : a.start;
   tb.taps.push({ a: id, t: now, b }); tb.redo = [];
-  if (P.count + 1 >= P.total) { a.end = now; toast(`${a.name} finished · ${fmt(now - a.start)}`); }
+  if (P.count + 1 >= P.total) a.end = now; // the column turns green; no banner over the board
   tSave(); tKeepAwake(); render();
   tFlash(id, b, fmt(now - prevT));
 }
@@ -2831,7 +2834,7 @@ const tDonePlan = (a, P) => tDonePlanFrom(a.plan, P.taps);
 function tFinishWorkout(id) {
   const a = tAth(id); if (!a || !a.start || a.end) return;
   const P = tProgress(a), now = Date.now();
-  if (!P.count) { toast('Nothing completed yet. Tap a finished segment first, or use Reset timer.', true); return; }
+  if (!P.count) return; // the menu button is greyed until a segment is done
   const last = P.taps[P.taps.length - 1], lastName = tSegName(a, last, P.count - 1);
   const nextRun = (P.done.run || 0) + 1;
   const partName = b => (b === 'run' ? `Run ${nextRun}` : BLOCK[b].name);
@@ -2857,7 +2860,6 @@ function tFinishWorkout(id) {
       a.end = b ? t : last.t;
       tb.redo = tb.redo.filter(x => x.a !== id);
       close(); tSave(); tRememberFinished(); tKeepAwake(); render();
-      toast(`${a.name} finished${open ? (a.ext ? ' (extended)' : '') : ' early'} · ${fmt(a.end - a.start)} · ${tPlanLabel(a.plan)}${b ? ' + partial' : ''}`);
     };
     root.querySelector('[data-x=end]').onclick = () => done(false);
     root.querySelector('[data-x=part]').onclick = () => done(true);
@@ -2954,7 +2956,7 @@ function tSaveStatus(a) {
 function tAthMenu(id) {
   const a = tAth(id), P = tProgress(a);
   modal(`<h2>${esc(a.name)}</h2><p>${a.team ? 'Doubles team · ' : ''}${a.ext && !a.end ? `${tPlanLabel(a.ext.plan0)}, extended (open ended)` : `${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}`} · ${tDivLabel(a.division) || ''}</p>${a.end ? `<p class="tsavetime">Finished in <b>${fmt(a.end - a.start)}</b></p>` : ''}${tSaveStatus(a)}<div class="stack">
-      ${a.start && !a.end ? `<button class="btn tfinbtn" data-x="fin" style="--c:${a.color}">Finish workout<small>${a.plan.open ? 'End the open-ended workout and record what was done' : `${P.count} of ${P.total} segments done · record what's done so far`}</small></button>` : ''}
+      ${a.start && !a.end ? `<button class="btn tfinbtn" data-x="fin" style="--c:${a.color}" ${P.count ? '' : 'disabled'}>Finish workout<small>${!P.count ? 'Tap a finished segment first' : a.plan.open ? 'End the open-ended workout and record what was done' : `${P.count} of ${P.total} segments done · record what's done so far`}</small></button>` : ''}
       ${a.start && !a.end && !a.plan.open ? '<button class="btn ghost" data-x="ext">Extend workout<small>make it open ended: any station, any count, finish from here</small></button>' : ''}
       ${a.end ? '<button class="btn ghost" data-x="more">Keep going<small>reopen as open ended; the clock carries on</small></button>' : ''}
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
@@ -2979,18 +2981,21 @@ function tAthMenu(id) {
 function tRename(a) {
   if (a.team) return modal(`<h2>Rename team</h2><label class="field"><span>Partner 1</span><input maxlength="16" value="${esc(a.team[0])}" id="tRen1" autocomplete="off" autocapitalize="words"></label>
       <label class="field"><span>Partner 2</span><input maxlength="16" value="${esc(a.team[1])}" id="tRen2" autocomplete="off" autocapitalize="words"></label>
+    <div class="ts2-err" id="tRenErr" hidden></div>
     <div class="btns"><button class="btn ghost" data-x="c">Cancel</button><button class="btn" data-x="ok">Save</button></div>`, (root, close) => {
     root.querySelector('[data-x=c]').onclick = close;
     root.querySelector('[data-x=ok]').onclick = () => {
       const v1 = root.querySelector('#tRen1').value.trim(), v2 = root.querySelector('#tRen2').value.trim();
-      if (!v1 || !v2 || nameKey(v1) === nameKey(v2)) { toast('Enter two different names', true); return; }
+      const er = root.querySelector('#tRenErr'), msg = !v1 || !v2 ? 'Both partner names are required' : nameKey(v1) === nameKey(v2) ? 'The partners need different names' : '';
+      if (msg) { er.textContent = msg; er.hidden = false; return; }
       a.team = [v1, v2]; a.name = `${v1} & ${v2}`; tSave(); render(); close();
     };
   });
   modal(`<h2>Rename</h2><label class="field"><input maxlength="16" value="${esc(a.name)}" id="tRenIn" autocomplete="off" autocapitalize="words"></label>
+    <div class="ts2-err" id="tRenErr" hidden>Athlete name is required</div>
     <div class="btns"><button class="btn ghost" data-x="c">Cancel</button><button class="btn" data-x="ok">Save</button></div>`, (root, close) => {
     root.querySelector('[data-x=c]').onclick = close;
-    root.querySelector('[data-x=ok]').onclick = () => { const v = root.querySelector('#tRenIn').value.trim(); if (v) { a.name = v; tSave(); render(); } close(); };
+    root.querySelector('[data-x=ok]').onclick = () => { const v = root.querySelector('#tRenIn').value.trim(); if (!v) { root.querySelector('#tRenErr').hidden = false; return; } a.name = v; tSave(); render(); close(); };
   });
 }
 const tNotDl = l => l.filter(a => a.end && !a.dl);
@@ -3026,7 +3031,7 @@ function tAddSheet(doubles = false, edit = null) {
     ...(recs.status === 'ready' ? [...tStatsAll('timer').athletes.map(P => P.name), ...globalStats('scramble').athletes.map(P => P.name), ...tStatsAll('doubles').athletes.flatMap(P => P.team || [])] : [])]
     .filter((n, i, l) => l.findIndex(x => nameKey(x) === nameKey(n)) === i);
   const used = new Set(tb.athletes.map(a => a.color));
-  const st = { name: '', name2: '', plan: tFreshPlan('full'), division: doubles ? 'doubles-mens-open' : 'mens-open', color: MEMBER_COLORS.find(c => !used.has(c)) || MEMBER_COLORS[0], customOrder: false };
+  const st = { errs: {}, name: '', name2: '', plan: tFreshPlan('full'), division: doubles ? 'doubles-mens-open' : 'mens-open', color: MEMBER_COLORS.find(c => !used.has(c)) || MEMBER_COLORS[0], customOrder: false };
   if (edit) {
     Object.assign(st, { name: edit.team ? edit.team[0] : edit.name, name2: edit.team ? edit.team[1] : '', plan: JSON.parse(JSON.stringify(edit.plan)), division: edit.division, color: edit.color });
     st.customOrder = JSON.stringify(st.plan.seq.map(x => x.b)) !== JSON.stringify(tSpread(st.plan.runs, tStationList(st.plan)).map(x => x.b));
@@ -3061,7 +3066,7 @@ function tAddSheet(doubles = false, edit = null) {
       return `<div>Last time with this workout: <b>${fmt(tM(lw).total)}</b> (${d(lw)})${l.length > 1 ? ` · best <b>${fmt(best)}</b> · done ${l.length}×` : ''}</div>`;
     })();
     const opt = (v, l, on) => `<option value="${v}" ${on ? 'selected' : ''}>${l}</option>`;
-    const nameField = (id, val, ph) => `<label class="field"><span class="dot" style="background:${st.color}"></span><input id="${id}" maxlength="16" value="${esc(val)}" placeholder="${ph}" list="tNames" autocomplete="off" autocapitalize="words"></label>`;
+    const nameField = (id, val, ph) => `<div><label class="field"><span class="dot" style="background:${st.color}"></span><input id="${id}" maxlength="16" value="${esc(val)}" placeholder="${ph}" list="tNames" autocomplete="off" autocapitalize="words"></label>${st.errs[id] ? `<div class="ts2-err" id="err-${id}">${esc(st.errs[id])}</div>` : ''}</div>`;
     scrim.innerHTML = `<div class="tsheet ts2">
       <div class="ts2-title"><h2>${edit ? `Edit workout · ${esc(edit.name)}` : 'Add athletes'}</h2>
         ${edit ? '' : `<div class="ts2-seg" role="group" aria-label="Singles or doubles"><button class="${doubles ? '' : 'on'}" data-mode="singles" aria-pressed="${!doubles}">Singles</button><button class="${doubles ? 'on' : ''}" data-mode="doubles" aria-pressed="${doubles}">Doubles team</button></div>`}</div>
@@ -3117,12 +3122,14 @@ function tAddSheet(doubles = false, edit = null) {
       <div class="ts2-foot">
         <div class="ts2-sum">${p.open ? `<div><b>Open ended</b> · runs of ${tAmtText('run', 0, p.dist)} · all 8 stations${pcts.length === 1 ? ` at ${pcts[0]}%` : ''} · ends with Finish workout</div>`
           : `<div><b>${segs} segment${segs === 1 ? '' : 's'}</b> · ${fmtNum((p.runs * p.dist) / 1000, 1)} km running · ${tStCount(p)} station${tStCount(p) === 1 ? '' : 's'} · about <b>${fmtNum(vol)} Hyrox</b> of work</div>${lastHtml}`}</div>
+        ${st.errs.foot ? `<div class="ts2-err" style="margin:0">${esc(st.errs.foot)}</div>` : ''}
         <div class="ts2-btns"><button class="btn ghost" data-a="cancel">Cancel</button><button class="btn" data-a="add" ${segs || p.open ? '' : 'disabled'}>${edit ? 'Save' : 'Add'}</button></div>
       </div></div>`;
     // Redraw on a finished name only when it changes what's offered (the "Last workout" preset for a known name or pair)
     [['#tName', 'name'], ['#tName2', 'name2']].forEach(([sel, f]) => {
       const nm = scrim.querySelector(sel); if (!nm) return;
-      nm.addEventListener('input', () => { st[f] = nm.value; });
+      nm.addEventListener('input', () => { st[f] = nm.value; // typing clears that field's message (and a "same names" one)
+        ['tName', 'tName2'].forEach(k => { if (k === sel.slice(1) || st.errs[k] === 'The partners need different names') { delete st.errs[k]; const e = scrim.querySelector('#err-' + k); if (e) e.remove(); } }); });
       nm.addEventListener('change', () => { st[f] = nm.value; if (lastState() !== drawnHasLast) setTimeout(draw, 0); });
     });
     tDragSeq(scrim.querySelector('#tSeq'), st, draw);
@@ -3164,13 +3171,16 @@ function tAddSheet(doubles = false, edit = null) {
     else if (d.a === 'cancel') return close();
     else if (d.a === 'add' || d.a === 'go') {
       const n1 = (st.name || '').trim(), n2 = (st.name2 || '').trim();
-      if (!n1 || (doubles && !n2)) { toast(doubles ? 'Enter both partners first' : 'Enter a name first', true); return; }
-      if (doubles && nameKey(n1) === nameKey(n2)) { toast('The partners need different names', true); return; }
+      st.errs = {};
+      if (!n1) st.errs.tName = doubles ? 'Partner name is required' : 'Athlete name is required';
+      if (doubles && !n2) st.errs.tName2 = 'Partner name is required';
+      if (doubles && n1 && n2 && nameKey(n1) === nameKey(n2)) st.errs.tName2 = 'The partners need different names';
       const team = doubles ? [n1, n2] : null, name = doubles ? `${n1} & ${n2}` : n1;
-      if (tb.athletes.some(a => a !== edit && tCat(a) === (doubles ? 'doubles' : 'timer') && tKey(a) === (doubles ? pairKey(team) : nameKey(name)))) { toast(`${name} ${doubles ? 'are' : 'is'} already on the board`, true); return; }
+      if (!st.errs.tName && !st.errs.tName2 && tb.athletes.some(a => a !== edit && tCat(a) === (doubles ? 'doubles' : 'timer') && tKey(a) === (doubles ? pairKey(team) : nameKey(name)))) st.errs.tName = `${name} ${doubles ? 'are' : 'is'} already on the board`;
+      if (Object.keys(st.errs).length) { draw(); const f = scrim.querySelector(st.errs.tName ? '#tName' : '#tName2'); if (f) f.focus(); return; }
       if (edit) {
         if (!tAth(edit.id)) { close(); return; }
-        if (edit.start) { toast(`${esc(edit.name)}'s clock has started, so the workout can't be changed`, true); close(); render(); return; }
+        if (edit.start) { st.errs = { foot: `${edit.name}'s clock has started, so the workout can't be changed` }; draw(); return; }
         Object.assign(edit, { name, division: st.division, plan: JSON.parse(JSON.stringify(p)) });
         if (team) edit.team = team;
         tSave(); close(); render(); return;
