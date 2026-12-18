@@ -3218,7 +3218,6 @@ function renderTimer() {
       ${a.team ? '<span class="tdbl">Doubles</span>' : ''}<button class="tnmrow${a.team ? ' team' : ''}" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}${a.plan.open ? '' : `/${P.total}`} ⋯</span></button>
       ${!a.start ? `<button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div>`
         : `<button class="tclk" data-tact="menu" data-id="${a.id}" aria-label="${esc(a.name)}: result and options">${fmt((a.end || Date.now()) - a.start)}</button>
-           <div class="bar" ${a.plan.open ? 'style="visibility:hidden"' : ''}><i style="width:${a.plan.open ? 0 : (P.count / P.total) * 100}%;background:${a.color}"></i></div>
 `}
     </div>`;
   });
