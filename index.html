@@ -544,6 +544,7 @@
   .ts2-tile.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--surface-3); }
   .ts2-tg { display: flex; align-items: center; gap: 10px; background: transparent; color: var(--text-primary); text-align: left; padding: 4px 0; min-height: 44px; }
   .ts2-tg .box { width: 32px; height: 32px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; background: var(--accent); color: #fff; }
+  .ts2-tg.locked .box { background: var(--surface-1); color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--border); } /* open ended: on, but can't be changed (like the greyed run Count) */
   .ts2-tile.off .ts2-tg .box { background: transparent; box-shadow: inset 0 0 0 2px var(--text-muted); }
   .ts2-tg .nm { font-size: 16px; font-weight: 700; line-height: 1.15; }
   .ts2-tg .nm small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-top: 2px; }
@@ -3033,7 +3034,7 @@ function tAddSheet(doubles = false, edit = null) {
       </div>
       <div class="ts2-head"><h3>Stations</h3>
         <label class="sel inline"><span>All stations</span><select data-ts="all">${opt('', 'Mixed', pcts.length !== 1)}${T_PCTS.map(v => opt(v, v + '%', pcts.length === 1 && pcts[0] === v)).join('')}</select></label></div>
-      <div class="ts2-tiles">${T_STATIONS.map(k => `<div class="ts2-tile"><div class="ts2-tg"><span class="box">✓</span><span class="nm">${BLOCK[k].name}<small>${tAmtText(k, p.st[k])} each time</small></span></div>
+      <div class="ts2-tiles">${T_STATIONS.map(k => `<div class="ts2-tile"><div class="ts2-tg locked" aria-disabled="true" title="Open ended: every station is on"><span class="box">✓</span><span class="nm">${BLOCK[k].name}<small>${tAmtText(k, p.st[k])} each time</small></span></div>
           <div class="ts2-ctl"><select data-tsp="${k}" aria-label="${BLOCK[k].name} volume">${T_PCTS.map(v => opt(v, v + '%', p.st[k] === v)).join('')}</select></div></div>`).join('')}</div>
       </div><div class="ts2-right">
       <div class="ts2-head"><h3>Order</h3></div>
