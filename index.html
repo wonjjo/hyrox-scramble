@@ -2887,7 +2887,6 @@ function tExtendTap(id, b) {
       const prevT = tTaps(a).length ? tTaps(a)[tTaps(a).length - 1].t : a.start;
       tMakeOpen(a); tb.taps.push({ a: id, t, b, ext: true }); tb.redo = [];
       tSave(); tKeepAwake(); render(); tFlash(id, b, fmt(t - prevT));
-      toast(`${a.name}'s workout is open ended now · finish from the menu`);
     };
   });
 }
@@ -2897,7 +2896,6 @@ function tExtend(id, reopen = false) {
   const go = () => {
     if (a.end) { a.end = null; if (a.stop) { a.plan = a.stop.plan0 || a.plan; delete a.stop; } tb.redo = tb.redo.filter(x => x.a !== id); }
     tMakeOpen(a); tSave(); tKeepAwake(); render();
-    toast(`${a.name}'s workout is open ended now · tap any station; finish from the menu`);
   };
   if (!reopen) return go();
   confirmModal(`Keep going, ${esc(a.name)}?`, `Reopens the finished workout as <b>open ended</b>: every station is active with no targets, and it ends with Finish workout. The clock carries on from the original Start, so it shows ${fmt(Date.now() - a.start)} now. The finished result is taken back${tSaveStatus(a).includes('Uploaded') ? ' (its file is removed from records/ and uploaded again when you finish)' : ''}.`, 'Keep going', go);
