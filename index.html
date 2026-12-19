@@ -3317,7 +3317,7 @@ function renderTimer() {
   A.forEach(a => {
     const P = tProgress(a), nx = P.next;
     h += `<div class="tath ${a.end ? 'fin' : ''}" style="--c:${a.color}">
-      ${a.team ? '<span class="tdbl">Doubles</span>' : ''}<button class="tnmrow${a.team ? ' team' : ''}" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}${a.plan.open ? '' : `/${P.total}`} ⋯</span></button>
+      ${a.team ? '<span class="tdbl">Doubles</span>' : ''}<button class="tnmrow${a.team ? ' team' : ''}" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}${a.plan.open ? '' : `/${P.total}`}</span></button>
       ${!a.start ? `<div class="tstartwrap"><div><button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div></div></div>`
         : `<button class="tclk" data-tact="menu" data-id="${a.id}" aria-label="${esc(a.name)}: result and options">${fmt((a.end || Date.now()) - a.start)}</button>
 `}
