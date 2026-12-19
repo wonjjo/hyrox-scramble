@@ -31,6 +31,8 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text-primary); font-family: var(--font); }
+  /* no rubber-band bounce when a finger drags past an edge (Edge/Chrome on Windows touchscreens, iPad Safari): on the page itself and on every scrolling panel */
+  html, *, *::before, *::after { overscroll-behavior: none; }
   body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; }
