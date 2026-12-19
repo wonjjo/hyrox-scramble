@@ -156,6 +156,11 @@
   /* ---------- Setup screen ---------- */
   .page { min-height: 100dvh; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left)); max-width: 1180px; margin: 0 auto; }
   .setup { max-width: 760px; margin: 6vh auto 0; }
+  .setsheet { width: min(860px, 100%); }
+  .setsheet .setup { max-width: none; margin: 0; }
+  .setsheet .setup p { margin-bottom: 20px; }
+  .setsheet .setup .cfg { margin-bottom: 4px; }
+  .stalewarn { color: #f6c25b; font-weight: 600; }
   .setup h1 { font-size: 32px; margin: 0 0 6px; }
   .setup p { color: var(--text-secondary); margin: 0 0 26px; font-size: 17px; line-height: 1.45; }
   .field { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
@@ -1199,8 +1204,13 @@ function renderSetup() {
   const counts = BLOCKS.map(b => ({ b, n: blocksFor(b, d.hyrox), exact: b.perHyrox * d.hyrox }));
   const total = counts.reduce((s, c) => s + c.n, 0);
   const rounded = counts.filter(c => c.n !== c.exact);
-  $app.innerHTML = `<div class="page"><div class="setup">
-    <h1>${KINDS[KIND].name} setup</h1>
+  // An overlay sheet on the screen it returns to (the event board, or Home after a finished event), like Sim's Add athletes;
+  // Save / Cancel stay pinned at the bottom of the sheet while it scrolls.
+  const old = $app.querySelector('.setsheet'), top = old ? old.scrollTop : 0;
+  if (setupReturn() === 'home') renderHome(); else renderEvent();
+  const stale = !locked && draft.mode === 'blind' && bdDraftState(d).stale;
+  $app.insertAdjacentHTML('beforeend', `<div class="scrim setscrim"><div class="tsheet ts2 setsheet" role="dialog" aria-label="${KINDS[KIND].name} setup"><div class="setup">
+    <div class="ts2-title"><h2>${KINDS[KIND].name} setup</h2></div>
     <p>${KIND === 'shuffle' ? 'Every athlete is dealt an equal share of the work at random, hidden until it is drawn. ' : ''}Choose the team size, how many Hyrox the team completes together, and the division. Names are optional: blank ones stay “Athlete 1”, “Athlete 2”… and can be filled in any time, even mid-event. Everything is saved on this device.</p>
     <div class="cfg">
       <label class="sel"><span>Athletes</span><select data-cfg="athletes" ${locked ? 'disabled' : ''}>
@@ -1222,12 +1232,15 @@ function renderSetup() {
     <div class="namegrid">${Array.from({ length: d.athletes }, (_, i) => `<label class="field"><span class="dot" style="background:${MEMBER_COLORS[i]}"></span>
       <input maxlength="14" value="${esc(draft.names[i])}" data-i="${i}" autocomplete="off" autocapitalize="words" placeholder="Athlete ${i + 1}"></label>`).join('')}</div>
     ${renderBdSetup(d, locked)}
-    <div class="btns"><button class="btn" data-act="saveNames" ${!locked && draft.mode === 'blind' && bdDraftState(d).stale ? 'disabled title="Re-deal first"' : ''}>Save</button>
-    <button class="btn ghost" data-act="cancelNames">Cancel</button>${!locked && draft.mode === 'blind' && bdDraftState(d).stale ? '<span class="sub2" style="align-self:center">Re-deal before saving</span>' : ''}</div>
-  </div></div>`;
+    </div>
+    <div class="ts2-foot">
+      <div class="ts2-sum"><div><b>${d.athletes} athletes</b> · ${fmtX(d.hyrox)} Hyrox · ${esc(d.division || 'no division')} · <b>${total} blocks</b>${stale ? ' · <span class="stalewarn">Re-deal before saving</span>' : ''}</div></div>
+      <div class="ts2-btns"><button class="btn ghost" data-act="cancelNames">Cancel</button><button class="btn" data-act="saveNames" ${stale ? 'disabled title="Re-deal first"' : ''}>Save</button></div>
+    </div></div></div>`);
+  const nw = $app.querySelector('.setsheet'); if (nw) nw.scrollTop = top;
 }
 function captureDraftNames() {
-  $app.querySelectorAll('.field input').forEach(inp => { draft.names[+inp.dataset.i] = inp.value; });
+  $app.querySelectorAll('.setsheet .field input').forEach(inp => { draft.names[+inp.dataset.i] = inp.value; });
 }
 
 /* ================= Render: home ================= */
@@ -1359,7 +1372,7 @@ function renderEvent() {
   </div>`;
 }
 setInterval(() => {
-  if (view !== 'event' || !ev.start || ev.end) return;
+  if ((view !== 'event' && view !== 'setup') || !ev.start || ev.end) return; // setup: the board behind its sheet keeps ticking
   const c = document.getElementById('clock');
   if (c) c.textContent = fmt(Date.now() - ev.start);
 }, 250);

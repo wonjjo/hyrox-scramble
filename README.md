@@ -49,6 +49,7 @@ Equipment: 1 sled, 2 SkiErgs, 2 rowers, 2 wall ball targets. The app doesn't tra
 - Home is also in the ••• menu, and it's the back button from Event Data and from a finished event's results.
 
 **Setup** (Home → Event setup & names, or ••• menu)
+- Opens as a **sheet over the event board** (over Home after a finished event, since that's where Save and Cancel go), like Sim's Add athletes. The board shows faintly behind it and its clock keeps running mid-event. The sheet scrolls on its own, and a bar pinned to its bottom keeps **Cancel** and **Save** in view, with a summary (athletes · Hyrox · division · blocks, and "Re-deal before saving" for a Shuffle whose deal is out of date). The scroll position stays put as settings change.
 - Choose the number of **athletes** (2–8), **Hyrox** (0.5×–8×) and **division** (**Open** or **Pro**, default Open) from the drop-downs. The screen shows the total blocks, the blocks of each type with what one block is (for example, "1 km per block"), and the Hyrox per athlete. The event screen shows only the block names, to keep it clean.
 - Enter a name for each athlete. Names are **optional**: blank ones stay "Athlete 1", "Athlete 2" and so on, and can be filled in any time, even mid-event. Settings and names are saved on the device.
 - The athlete count, Hyrox and division are **locked once an event starts**, so they always match the event's log. Names can still be edited. To change the setup, reset the event first.
