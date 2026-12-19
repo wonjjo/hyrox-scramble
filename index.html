@@ -1208,7 +1208,7 @@ function renderSetup() {
   // An overlay sheet on the screen it returns to (the event board, or Home after a finished event), like Sim's Add athletes;
   // Save / Cancel stay pinned at the bottom of the sheet while it scrolls.
   const old = $app.querySelector('.setsheet'), top = old ? old.scrollTop : 0;
-  if (setupReturn() === 'home') renderHome(); else renderEvent();
+  if (setupReturn() === 'home') renderHome(); else if (isBlind()) renderBlind(); else renderEvent(); // the board this setup belongs to
   const stale = !locked && draft.mode === 'blind' && bdDraftState(d).stale;
   $app.insertAdjacentHTML('beforeend', `<div class="scrim setscrim"><div class="tsheet ts2 setsheet" role="dialog" aria-label="${KINDS[KIND].name} setup"><div class="setup">
     <div class="ts2-title"><h2>${KINDS[KIND].name} setup</h2></div>
