@@ -36,6 +36,8 @@
   /* Overlay panels that scroll on their own: no bounce, and no scrolling the page behind them. Everything else keeps the default,
      so a vertical drag that starts on a sideways-scrolling table still scrolls the page (it passes up to it). */
   .tsheet, .modal.wide, .lane-ov { overscroll-behavior: none; }
+  /* ?bounce=on in the address: the browser's default overscroll (bounce, and on some Windows setups the flick momentum that comes with it) */
+  html.bounce, html.bounce body, html.bounce .tsheet, html.bounce .modal.wide, html.bounce .lane-ov { overscroll-behavior: auto !important; }
   body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; }
@@ -3960,6 +3962,7 @@ $app.addEventListener('change', e => {
 
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view) || (view === 'event' && isBlind())) render(); }, 150); });
+if (/[?&]bounce=on\b/.test(location.search)) document.documentElement.classList.add('bounce'); // compare scrolling with the browser's default overscroll
 window.addEventListener('beforeunload', e => { if (anyEventRunning() || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
 
 tSyncHistory();
