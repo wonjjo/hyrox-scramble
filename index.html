@@ -712,9 +712,13 @@
   }
   /* Phones in portrait: the Scramble and Shuffle boards keep their iPad-portrait layout at a set width and scroll sideways
      (like Sim), filling the screen's height, instead of squeezing every column into the phone's width. */
-  .row .bname .bshort { display: none; }
-  @media (max-width: 700px) {
-    .event, .bdboard { min-width: 720px; }
+  .row .bname .bshort, .tlab .bshort { display: none; }
+  /* Phones in landscape (short screens): the same idea turned 90°. Every board keeps at least a phone-upright height and scrolls
+     up and down, instead of squeezing nine station rows into ~390 px. A phone held upright is taller than this, so it still fits. */
+  @media (max-height: 500px) { .event, .bdboard, .tpage { min-height: 620px; } .tlab { font-size: 17px; } }
+  @media (max-width: 700px) { .event, .bdboard { min-width: 720px; } .tlab .bfull { display: none; } .tlab .bshort { display: inline; } } /* Sim too: short names in the narrow label column */
+  /* compact Scramble rows on either kind of phone */
+  @media (max-width: 700px), (max-height: 500px) {
     .row .bname .bfull { display: none; } .row .bname .bshort { display: inline; } /* Ski, Push, BBJ…: rows are short on a phone */
     .event .start { font-size: 24px; padding: 10px 48px; }
     .row .bname, .row .bname.long, .n-mid .row .bname, .n-dense .row .bname, .n-mid .row .bname.long, .n-dense .row .bname.long { font-size: 16px; }
@@ -3341,7 +3345,7 @@ function renderTimer() {
   });
   for (let k = n; k < slots; k++) h += `<div class="tph" style="grid-column:${k + 2};grid-row:1 / span 10"><button data-tact="add">+ Add athletes</button><span class="sm">singles or a doubles team</span></div>`;
   BLOCKS.forEach(b => {
-    h += `<div class="tlab">${b.name}</div>`;
+    h += `<div class="tlab"><span class="bfull">${b.name}</span><span class="bshort">${BLOCK_SHORT[b.key] || b.name}</span></div>`;
     A.forEach(a => {
       const P = tProgress(a), pl = P.planned[b.key] || 0, dn = P.done[b.key] || 0;
       const live = a.start && !a.end;
