@@ -710,6 +710,21 @@
     .mbtn .ct { font-size: 36px; }
     .clock { font-size: 52px; }
   }
+  /* Phones in portrait: the Scramble and Shuffle boards keep their iPad-portrait layout at a set width and scroll sideways
+     (like Sim), filling the screen's height, instead of squeezing every column into the phone's width. */
+  .row .bname .bshort { display: none; }
+  @media (max-width: 700px) {
+    .event, .bdboard { min-width: 720px; }
+    .row .bname .bfull { display: none; } .row .bname .bshort { display: inline; } /* Ski, Push, BBJ…: rows are short on a phone */
+    .event .start { font-size: 24px; padding: 10px 48px; }
+    .row .bname, .row .bname.long, .n-mid .row .bname, .n-dense .row .bname, .n-mid .row .bname.long, .n-dense .row .bname.long { font-size: 16px; }
+    .rows { gap: 5px; } .row { padding: 4px; gap: 6px; }
+    .row .remain .n { font-size: 26px; } .row .remain .l { font-size: 10px; }
+    .row .meta { font-size: 11px; }
+    .mbtn { font-size: 11px; } .mbtn .nm { line-height: 1; gap: 2px; } .mbtn .nm b { font-size: 22px; line-height: 1; }
+    .row .meta { line-height: 1.1; }
+    .row .status { flex-direction: row; gap: 6px; } .row .remain { min-width: 0; } /* "8 LEFT" beside "0/8": too short to stack */
+  }
 </style>
 </head>
 <body>
@@ -1365,7 +1380,7 @@ function renderEvent() {
       const c = countFor(b.key), full = c >= b.total;
       const dis = !ev.start || !!ev.end || full;
       return `<div class="row ${full ? 'done' : ''}">
-        <div class="label" style="--p:${(c / b.total) * 100}%;--h:${Math.round(15 + (c / b.total) * 113)}"><div class="bname${b.name.length > 15 ? ' long' : ''}">${b.name}</div></div>
+        <div class="label" style="--p:${(c / b.total) * 100}%;--h:${Math.round(15 + (c / b.total) * 113)}"><div class="bname${b.name.length > 15 ? ' long' : ''}"><span class="bfull">${b.name}</span><span class="bshort">${BLOCK_SHORT[b.key] || b.name}</span></div></div>
         <div class="status"><div class="remain"><span class="n">${full ? '✓' : b.total - c}</span><span class="l">${full ? 'done' : 'left'}</span></div><div class="meta">${c}/${b.total}<br>done</div></div>
         ${ATH().map(i => names[i]).map((n, i) => `<button class="mbtn ${mine(i, b.key) ? '' : 'z'}" style="--c:${MEMBER_COLORS[i]}" data-act="press" data-m="${i}" data-b="${b.key}" ${dis ? 'disabled' : ''} aria-label="${esc(n)}, ${b.name}"><span class="nm"><b>${mine(i, b.key)}</b><small>${esc(n)}</small></span><span class="ct" aria-hidden="true"></span></button>`).join('')}
       </div>`;
@@ -3959,7 +3974,7 @@ $app.addEventListener('change', e => {
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view) || (view === 'event' && isBlind())) render(); }, 150); });
 // html.fit while the page fits the screen (no bounce then); rechecked whenever the page's size or the window changes
-const fitCheck = () => document.documentElement.classList.toggle('fit', document.documentElement.scrollHeight <= innerHeight + 1);
+const fitCheck = () => { const d = document.documentElement; d.classList.toggle('fit', d.scrollHeight <= innerHeight + 1 && d.scrollWidth <= innerWidth + 1); }; // fits both ways
 if (window.ResizeObserver) new ResizeObserver(fitCheck).observe($app); // $app grows and shrinks with each screen (body is fixed at 100%)
 addEventListener('resize', fitCheck); fitCheck();
 window.addEventListener('beforeunload', e => { if (anyEventRunning() || tRunning().length) { e.preventDefault(); e.returnValue = ''; } });
