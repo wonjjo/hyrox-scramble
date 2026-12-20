@@ -260,10 +260,15 @@
   .bdst .busy, .bdst .free { display: block; font-size: 11px; line-height: 1.25; }
   .bdst .busy { font-weight: 700; color: #f6c25b; }
   .bdst .free { color: var(--text-muted); }
-  .bdchips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .bdchips span { background: var(--surface-1); border-radius: 999px; padding: 5px 10px; font-size: 13px; color: var(--text-secondary); box-shadow: inset 3px 0 0 var(--sc); }
-  .bdchips span b { color: var(--text-primary); }
-  .bdchips span.full { color: var(--good); }
+  /* Portrait: the team's stations as a row of 9 blocks: short name on top, count under it, a progress bar along the bottom */
+  .bdchips { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; flex: none; }
+  .bdchips span { position: relative; overflow: hidden; aspect-ratio: 1.15 / 1; background: var(--surface-1); border-radius: 12px; box-shadow: inset 0 4px 0 var(--sc);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px 8px; color: var(--text-secondary); }
+  .bdchips span b { font-size: 14px; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+  .bdchips span em { font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .bdchips span em strong { font-size: 22px; font-weight: 800; color: var(--text-primary); }
+  .bdchips span i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--sc); }
+  .bdchips span.full b, .bdchips span.full em strong { color: var(--good); }
   .uprow { display: block; } .uprow .field span { min-width: 96px; } .uprow .field input { min-width: 0; }
   .upchk { display: flex; gap: 10px; align-items: center; font-size: 16px; margin: 10px 0 4px; } .upchk input { width: 22px; height: 22px; }
   .uphelp { margin: 6px 0 10px; font-size: 15px; color: var(--text-secondary); } .uphelp summary { cursor: pointer; color: var(--accent); font-weight: 600; } .uphelp ol { padding-left: 20px; line-height: 1.5; } .uphelp a { color: var(--accent); }
@@ -728,6 +733,33 @@
     .mbtn { font-size: 11px; } .mbtn .nm { line-height: 1; gap: 2px; } .mbtn .nm b { font-size: 22px; line-height: 1; }
     .row .meta { line-height: 1.1; }
     .row .status { flex-direction: row; gap: 6px; } .row .remain { min-width: 0; } /* "8 LEFT" beside "0/8": too short to stack */
+  }
+  /* Phones in portrait, Shuffle: compact station blocks and athlete cards, so 4 athletes fit the screen; with more, the page
+     scrolls rather than clipping a card */
+  @media (max-width: 700px) {
+    .bdboard.port { height: auto; min-height: 100dvh; gap: 8px; }
+    .bdboard.port .bdcards { grid-auto-rows: minmax(min-content, 1fr); gap: 8px; }
+    .bdboard.port .bdtop .clock { min-height: 52px; margin: 2px 0; }
+    .bdchips span { aspect-ratio: auto; height: 52px; }
+    .bdchips span b { font-size: 13px; } .bdchips span em strong { font-size: 18px; }
+    .bdboard.port .bdcard { padding: 8px 12px 9px; }
+    .bdboard.port .bdcard .ch .nm { font-size: 18px; }
+    .bdboard.port .bdcard .ch .meta { font-size: 12px; }
+    .bdboard.port .bdcard .mini { margin: 5px 0 6px; }
+    .bdboard.port .bdcard .panel { padding: 6px 12px; gap: 10px; }
+    .bdboard.port .bdcard .bdpb .k { font-size: 10px; }
+    .bdboard.port .bdcard .bdpb .b { font-size: 24px; }
+    .bdboard.port .bdcard .bdpb .a { font-size: 14px; margin-top: 1px; }
+    .bdboard.port .bdcard .pill { top: 6px; right: 8px; font-size: 11px; padding: 2px 8px; }
+    .bdboard.port .bdcard .bbtns { margin-top: 6px; gap: 8px; }
+    .bdboard.port .bdcard .bbtns button { height: 46px; font-size: 18px; }
+    .bdboard.port .bdcard .foot { margin-top: 5px; font-size: 12px; }
+    .bdboard.port .bdcard .foot .hid { white-space: nowrap; }
+    .bdboard.port .bdcard .foot .last { min-width: 0; }
+    .bdboard.port .bdcard .ch .pt.unl { display: none; } /* "unlimited passes": one line for the header (a pass count still shows) */
+    .bdboard.port .bdcard .panel { padding: 4px 12px; }
+    .bdboard.port .bdcard .bdpb .b { font-size: 22px; line-height: 1; }
+    .bdboard.port .bdcard .bdpb .a { font-size: 13px; }
   }
 </style>
 </head>
@@ -1687,14 +1719,14 @@ function renderBlind() {
     return { b, c, full, note };
   });
   const stCol = portrait
-    ? `<div class="bdchips">${st.map(x => `<span class="${x.full ? 'full' : ''}" style="--sc:${BLOCK_COLORS[x.b.key]}"><b>${BD_SHORT[x.b.key]}</b> ${x.c}/${x.b.total}</span>`).join('')}</div>`
+    ? `<div class="bdchips">${st.map(x => `<span class="${x.full ? 'full' : ''}" style="--sc:${BLOCK_COLORS[x.b.key]}"><b>${BD_SHORT[x.b.key]}${x.full ? ' ✓' : ''}</b><em><strong>${x.c}</strong>/${x.b.total}</em><i style="width:${(x.c / x.b.total) * 100}%"></i></span>`).join('')}</div>`
     : `<aside class="bdst ${dense ? 'slim' : ''}">${dense ? '' : '<h4>Team · stations</h4>'}${st.map(x => `<div class="st ${x.full ? 'full' : ''}"><div class="r"><span class="nm">${BD_SHORT[x.b.key]}${x.full ? ' <i>✓</i>' : ''}</span><span class="ct"><b>${x.c}</b>/${x.b.total}</span></div><div class="bb"><i style="width:${(x.c / x.b.total) * 100}%;background:${BLOCK_COLORS[x.b.key]}"></i></div>${dense ? '' : x.note}</div>`).join('')}</aside>`;
   // Athlete cards (option C)
   const cards = ATH().map(m => {
     const dk = bd.decks[m], mine = ev.log.filter(e => e.m === m), myPts = mine.reduce((s, e) => s + pts[e.b], 0);
     const left = bdLoad(dk, pts), tot = myPts + left, n = mine.length + dk.length;
     const pl = bdPassLeft(m, bd), passTxt = bd.passes === 'unl' ? 'unlimited passes' : `${Math.max(0, pl)} pass${pl === 1 ? '' : 'es'} left`;
-    const head = `<div class="ch"><span class="nm">${esc(names[m])}</span><span class="meta"><b>${mine.length}</b> of ${n} blocks · <b>${tot ? Math.round((myPts / tot) * 100) : 0}%</b> of their work${dense ? '' : `<br>${passTxt}`}</span></div>
+    const head = `<div class="ch"><span class="nm">${esc(names[m])}</span><span class="meta"><b>${mine.length}</b> of ${n} blocks · <b>${tot ? Math.round((myPts / tot) * 100) : 0}%</b> of their work${dense ? '' : `<span class="pt${bd.passes === 'unl' ? ' unl' : ''}"><br>${passTxt}</span>`}</span></div>
       <div class="mini"><i style="width:${tot ? (myPts / tot) * 100 : 0}%;background:${dk.length ? MEMBER_COLORS[m] : 'var(--good)'}"></i></div>`;
     const flash = '<div class="bdflash"></div>';
     if (!started) {
@@ -1724,7 +1756,7 @@ function renderBlind() {
         <span class="pill ${busy ? 'busyp' : ''}">${badge}</span></div>
       <div class="bbtns"><button class="pass ${busy && canPass ? 'hint' : ''}" data-act="bdPass" data-m="${m}" ${canPass ? '' : 'disabled'}>${!canPass ? (dk.length < 2 ? 'Pass · last card' : 'Pass · none left') : busy ? `Pass · ${q.label.toLowerCase()} busy` : 'Pass'}</button>
         <button class="done" data-act="bdDone" data-m="${m}" ${ev.end ? 'disabled' : ''}>Done ✓</button></div>
-      <div class="foot"><span class="stack">${'<i></i>'.repeat(Math.min(5, dk.length - 1))}</span>${dk.length - 1} hidden${dense || !lr ? '' : `<span class="last">last: ${BLOCK[lr.b].name} in <b>${fmt(lr.split)}</b></span>`}</div>${flash}</div>`;
+      <div class="foot"><span class="stack">${'<i></i>'.repeat(Math.min(5, dk.length - 1))}</span><span class="hid">${dk.length - 1} hidden</span>${dense || !lr ? '' : `<span class="last">last: ${BLOCK[lr.b].name} in <b>${fmt(lr.split)}</b></span>`}</div>${flash}</div>`;
   }).join('');
   const cols = portrait ? 2 : N <= 4 ? 2 : N <= 6 ? 3 : 4;
   const rows = Math.max(2, Math.ceil(N / cols)); // at least 2 rows: with 2-3 athletes the cards stay the 4-athlete size
