@@ -383,8 +383,10 @@
   .chart svg text { font-family: var(--font); }
   .tip { position: absolute; pointer-events: none; background: var(--surface-3); color: var(--text-primary); border-radius: 8px; padding: 8px 11px; font-size: 13px; line-height: 1.4; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.1s; z-index: 5; }
   .tip b { font-weight: 650; }
-  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  @media (max-width: 900px) { .twocol { grid-template-columns: 1fr; } }
+  /* minmax(0, …): a column never grows to fit a wide table; the table scrolls inside its card instead (phones) */
+  .twocol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .twocol > * { min-width: 0; }
+  @media (max-width: 900px) { .twocol { grid-template-columns: minmax(0, 1fr); } }
 
   /* ---------- Home ---------- */
   .home { max-width: 980px; }
