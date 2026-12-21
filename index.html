@@ -1492,6 +1492,16 @@ function bdDefaults() {
   const c = load(KEY_BDW);
   return c ? { ...c, src: 'cache' } : { rel: { ...BD_START_MS }, med: {}, events: 0, src: 'start' };
 }
+/** Work weights for Event Data: each block type weighs its Shuffle default time (the median split in records, or the
+ *  starting estimates), so a run counts for more than a Farmers Carry lap. One Hyrox = the weight of its 43 blocks. */
+let workWCache = null;
+function workW() {
+  const key = `${recs.status}:${recs.list.length}:${recs.local.length}`;
+  if (!workWCache || workWCache.key !== key) { const t = bdDefTimes().t; workWCache = { key, t, hx: bdTotal(t, 1) }; }
+  return workWCache;
+}
+const workOf = list => { const W = workW(); return list.reduce((s, r) => s + (W.t[r.b] || 0), 0); };
+const hyroxOf = list => workOf(list) / workW().hx; // Hyrox of work in these blocks
 /** Default block times (ms, whole seconds): the medians from records, or the starting estimates. */
 function bdDefTimes() {
   const def = bdDefaults(), rel = def.src === 'start' || !bdIsTime(def.rel) ? BD_START_MS : def.rel;
@@ -1842,8 +1852,8 @@ function renderReport(D, opts = {}) {
     const last = list.length ? list[list.length - 1].elapsed : null;
     return `<tr><td>${whoD(D, i)}</td>
       <td class="num">${s.n}</td>
-      <td class="num">${E.length ? Math.round((s.n / E.length) * 100) : 0}%</td>
-      <td class="num">${fmtNum(s.n / BLOCKS_PER_HYROX)}</td>
+      <td class="num">${E.length ? Math.round((workOf(list) / workOf(E)) * 100) : 0}%</td>
+      <td class="num">${fmtNum(hyroxOf(list))}</td>
       <td class="num">${fmt(s.sum)}</td>
       <td class="num">${fmt(runs.avg)}</td>
       <td class="num">${fmt(st.avg)}</td>
@@ -1915,7 +1925,7 @@ function renderReport(D, opts = {}) {
           <li><b>Time per Hyrox</b>: team time ÷ Hyrox completed.</li>
           <li><b>Solo-equivalent Hyrox</b>: team time × athletes ÷ Hyrox. The athlete-time each Hyrox cost, comparable to a solo race time. The best single number for comparing events with different setups.</li>
           <li><b>Utilization</b>: the total of each athlete's last-finish time ÷ (athletes × team time). 100% means everyone finished together.</li>
-          <li><b>Hyrox equiv.</b>: blocks ÷ ${BLOCKS_PER_HYROX} (the blocks in one Hyrox).</li>
+          <li><b>Share</b> and <b>Hyrox equiv.</b> weigh each block by its typical time, the same weights as Shuffle's default deal (the median split of each block type in Event Data). So a run counts for more than a Farmers Carry lap. Hyrox equiv. is that work ÷ the work in one Hyrox (${BLOCKS_PER_HYROX} blocks).</li>
           <li><b>Team pace</b> depends on team size, so compare it only between events with the same number of athletes.</li>
         </ul></details>
     </section>
@@ -1929,7 +1939,7 @@ function renderReport(D, opts = {}) {
       <div class="chart" id="progress"></div></section>
 
     <section class="card"><h2>Athletes</h2>
-      <p class="hint">Working time is the total of an athlete's splits. An even share would be ${Math.round(100 / D.N)}% each. “Done before finish” is how long before the team's final tap their last block ended.</p>
+      <p class="hint">Working time is the total of an athlete's splits. Share is of the team's work, with blocks weighted by typical time (see How these are calculated); an even share would be ${Math.round(100 / D.N)}% each. “Done before finish” is how long before the team's final tap their last block ended.</p>
       <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Blocks</th><th class="num">Share</th><th class="num">Hyrox equiv.</th><th class="num">Working time</th><th class="num">Avg run</th><th class="num">Avg station</th><th class="num">Fastest</th><th class="num">Done before finish</th></tr></thead>
       <tbody>${memberRows}</tbody></table></div></section>
 
@@ -2526,7 +2536,7 @@ function globalStats(cat = 'scramble') {
     P.name = nm.trim();
     const mine = a.E.filter(r => r.m === i);
     const last = mine.length ? mine[mine.length - 1].elapsed : null;
-    P.events.push({ a, i, list: mine, share: mine.length / (a.E.length / a.D.N), doneBefore: last == null ? null : a.M.teamTime - last });
+    P.events.push({ a, i, list: mine, share: workOf(mine) / (workOf(a.E) / a.D.N), doneBefore: last == null ? null : a.M.teamTime - last });
     mine.forEach(r => { const x = { ...r, a, key: k }; P.all.push(x); (r.b === 'run' ? P.runs : P.stations).push(x); });
   }));
   const athletes = [...ath.values()];
@@ -2654,7 +2664,7 @@ function recLeaders(G) {
     <div class="tablewrap"><table><tbody>${list.map((x, i) => `<tr${x.P ? ` class="click" data-act="openAthlete" data-k="${esc(x.P.key)}"` : ''}><td class="num">${i + 1}</td><td>${x.label}</td><td class="num"><b>${fmtV(val(x))}</b></td><td class="sub2">${extra(x)}</td></tr>`).join('') || '<tr><td class="muted">Not enough data yet.</td></tr>'}</tbody></table></div></section>`;
   const runAvg = G.athletes.filter(P => P.runs.length >= 3).map(P => ({ P, label: whoP(P), s: stats(P.runs) })).sort((x, y) => x.s.avg - y.s.avg);
   const stAvg = G.athletes.filter(P => P.stations.length >= 6).map(P => ({ P, label: whoP(P), s: stats(P.stations) })).sort((x, y) => x.s.avg - y.s.avg);
-  const volume = G.athletes.map(P => ({ P, label: whoP(P), n: P.all.length })).sort((x, y) => y.n - x.n);
+  const volume = G.athletes.map(P => ({ P, label: whoP(P), n: P.all.length, hx: hyroxOf(P.all) })).sort((x, y) => y.hx - x.hx);
   const fastRuns = G.fin.flatMap(a => a.E.filter(r => r.b === 'run').map(r => ({ r, a }))).sort((x, y) => x.r.split - y.r.split).slice(0, 10)
     .map(x => ({ ...x, label: `${esc(x.a.D.names[x.r.m])} <span class="sub2">${evDate(x.a.D)}</span>` }));
   return `<section class="card"><h2>Events by solo-equivalent Hyrox</h2><p class="hint">The fairest single comparison across team sizes and Hyrox counts: team time × athletes ÷ Hyrox. Lower is better.</p>
@@ -2663,21 +2673,21 @@ function recLeaders(G) {
       ${board('Fastest average run', 'Average 1 km run split, at least 3 runs.', runAvg, x => x.s.avg, fmt, x => `${x.s.n} runs · best ${fmt(x.s.min.split)}`)}
       ${board('Fastest average station', 'Average non-run split, at least 6 blocks.', stAvg, x => x.s.avg, fmt, x => `${x.s.n} blocks`)}
       ${board('Fastest single runs', 'Top 10 run splits of all time.', fastRuns, x => x.r.split, fmt, x => `${evSetup(x.a.D)}`)}
-      ${board('Most work', 'Total blocks logged across all events.', volume, x => x.n, v => v, x => `${fmtNum(x.n / BLOCKS_PER_HYROX)} Hyrox · ${x.P.events.length} events`)}
+      ${board('Most work', 'Total work across all events, in Hyrox: blocks weighted by typical time, like Shuffle\'s default deal.', volume, x => x.hx, v => fmtNum(v), x => `${x.n} blocks · ${x.P.events.length} events`)}
     </div>`;
 }
 
 function recAthletes(G) {
   if (!G.athletes.length) return '';
-  const rows = G.athletes.slice().sort((x, y) => y.all.length - x.all.length).map(P => {
+  const rows = G.athletes.slice().sort((x, y) => workOf(y.all) - workOf(x.all)).map(P => {
     const r = stats(P.runs), s = stats(P.stations), a = stats(P.all);
     const share = P.events.reduce((t, e) => t + e.share, 0) / P.events.length;
     const db = P.events.filter(e => e.doneBefore != null);
-    return `<tr class="click" data-act="openAthlete" data-k="${esc(P.key)}"><td>${whoP(P)}</td><td class="num">${P.events.length}</td><td class="num">${a.n}</td><td class="num">${fmtNum(a.n / BLOCKS_PER_HYROX)}</td>
+    return `<tr class="click" data-act="openAthlete" data-k="${esc(P.key)}"><td>${whoP(P)}</td><td class="num">${P.events.length}</td><td class="num">${a.n}</td><td class="num">${fmtNum(hyroxOf(P.all))}</td>
       <td class="num">${fmt(a.sum)}</td><td class="num"><b>${fmt(r.avg)}</b></td><td class="num">${r.min ? fmt(r.min.split) : '–'}</td><td class="num"><b>${fmt(s.avg)}</b></td>
       <td class="num">${share.toFixed(2)}×</td><td class="num">${db.length ? fmt(db.reduce((t, e) => t + e.doneBefore, 0) / db.length) : '–'}</td></tr>`;
   }).join('');
-  return `<section class="card"><h2>Athlete careers</h2><p class="hint">Finished events only. Athletes are matched across events by name. <b>Load</b> is their blocks compared with an even share of their team's blocks (1.00× = even). Tap an athlete for their profile.</p>
+  return `<section class="card"><h2>Athlete careers</h2><p class="hint">Finished events only. Athletes are matched across events by name. <b>Hyrox</b> and <b>Load</b> weigh each block by its typical time (the same weights as Shuffle's default deal), so a run counts for more than a Farmers Carry lap. Load is their work compared with an even share of their team's work (1.00× = even). Tap an athlete for their profile.</p>
     <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Events</th><th class="num">Blocks</th><th class="num">Hyrox</th><th class="num">Working time</th><th class="num">Avg run</th><th class="num">Best run</th><th class="num">Avg station</th><th class="num">Load</th><th class="num">Avg done before finish</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
@@ -2757,8 +2767,8 @@ function renderAthlete(k) {
     <div class="tiles">
       <div class="tile hero"><div class="k">Avg run split</div><div class="v">${fmt(r.avg)}</div><div class="s">${r.n} runs · best ${r.min ? fmt(r.min.split) : '–'}</div></div>
       <div class="tile"><div class="k">Avg station split</div><div class="v">${fmt(s.avg)}</div><div class="s">${s.n} station blocks</div></div>
-      <div class="tile"><div class="k">Work done</div><div class="v">${fmtNum(a.n / BLOCKS_PER_HYROX)}</div><div class="s">Hyrox · ${a.n} blocks · ${fmt(a.sum)} working</div></div>
-      <div class="tile"><div class="k">Load</div><div class="v">${share.toFixed(2)}×</div><div class="s">of an even share, on average</div></div>
+      <div class="tile"><div class="k">Work done</div><div class="v">${fmtNum(hyroxOf(P.all))}</div><div class="s">Hyrox · ${a.n} blocks · ${fmt(a.sum)} working</div></div>
+      <div class="tile"><div class="k">Load</div><div class="v">${share.toFixed(2)}×</div><div class="s">of an even share of the work, on average</div></div>
     </div>
     <section class="card"><h2>Stations</h2><p class="hint">Splits include transition. Rank compares this athlete's average with every athlete in Event Data.</p>
       <div class="tablewrap"><table><thead><tr><th>Block</th><th class="num">Blocks</th><th class="num">Avg</th><th class="num">Best</th><th class="num">Slowest</th><th class="num">Rank</th></tr></thead><tbody>${stRows}</tbody></table></div></section>
@@ -2768,7 +2778,7 @@ function renderAthlete(k) {
       <section class="card"><h2>Station trend</h2><p class="hint">Average station split in each event.</p>
       ${chartBox('ath2', { labels, sub: mine.map(x => evSetup(x.D)), height: 200, yFmt: v => fmt(v), series: [{ name: 'Avg station', color: P.color, values: P.events.map(e => stats(e.list.filter(x => x.b !== 'run')).avg) }] })}</section>
     </div>` : ''}
-    <section class="card"><h2>Events</h2><p class="hint">Tap an event for its full report.</p>
+    <section class="card"><h2>Events</h2><p class="hint">Tap an event for its full report. Work done and Load weigh each block by its typical time, the same weights as Shuffle's default deal.</p>
       <div class="tablewrap"><table><thead><tr><th>Date</th><th>Setup</th><th class="num">Blocks</th><th class="num">Load</th><th class="num">Avg run</th><th class="num">Avg station</th><th class="num">Done before finish</th><th class="num">Team solo-eq.</th></tr></thead><tbody>${evRows}</tbody></table></div></section>
     ${allEventsSection(k, 'sae')}${tDoublesLinks(k)}
   </div>`;

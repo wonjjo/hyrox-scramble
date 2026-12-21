@@ -211,6 +211,7 @@ The current event, and every event in Event Data, uses the same report:
   - the view scrolls sideways, with an overview strip of the whole event to tap or drag on
   - ✕ Close returns to the report
 - **Athletes:** blocks, share, Hyrox equivalent, working time, average run and station split, fastest split and time done before the finish.
+- **Work is weighted by typical block time.** Share, Hyrox equivalent, Load (per event and on average), Work done on an athlete's page, the Hyrox column in Athlete careers and the Most work leaderboard all weigh each block by the same times Shuffle's default deal uses: the median split of each block type over every finished Scramble and Shuffle event (starting estimates fill any block type with fewer than 4 results). A run counts for about five Farmers Carry laps, so an athlete who did fewer but longer blocks isn't shown as carrying less. One Hyrox = the weight of its 43 blocks, so a finished team still adds up to exactly its Hyrox count. Block counts are still shown as plain counts. As more events are recorded the weights (and so these numbers) shift a little, the same way Shuffle's default times do.
 - **Stations:** for each block type, the average, fastest and slowest split, plus each athlete's average × blocks, with the best average highlighted.
 - **Full log:** every tap, folded away until you tap to show it.
 
