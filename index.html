@@ -7,16 +7,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hyrox">
-<meta name="theme-color" content="#1f1e1d">
+<meta name="theme-color" content="#000000">
 <title>Hyrox Training</title>
 <style>
   :root {
     color-scheme: dark;
-    --bg: #1f1e1d;
-    --surface-1: #262624;
-    --surface-2: #30302e;
-    --surface-3: #3d3d3a;
-    --border: #3d3d3a;
+    /* true black background (OLED pixels fully off) with near-black, neutral surfaces */
+    --bg: #000000;
+    --surface-1: #121212;
+    --surface-2: #1b1b1b;
+    --surface-3: #2a2a2a;
+    --border: #2a2a2a;
     --text-primary: #faf9f5;
     --text-secondary: #a6a39a;
     --text-muted: #75736c;
@@ -97,11 +98,11 @@
   .row .remain .n { font-size: 48px; font-weight: 800; line-height: 0.9; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .row .remain .l { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); margin-top: 3px; }
   .row .meta { font-size: 16px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 14px; border-left: 1px solid var(--surface-3); line-height: 1.2; }
-  .mbtn { background: var(--c); color: #fff; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
+  .mbtn { background: color-mix(in srgb, var(--c) 86%, #000); /* 14% deeper than the athlete color: less light on OLED */ color: #fff; border-radius: 9px; font-size: 18px; font-weight: 650; padding: 0 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.08s; }
   .mbtn:active { filter: brightness(0.82); }
-  .mbtn:disabled { background: color-mix(in srgb, var(--c) 35%, #262624); color: var(--text-primary); } /* before Start: tinted, like Sim before an athlete starts */
+  .mbtn:disabled { background: color-mix(in srgb, var(--c) 35%, #121212); color: var(--text-primary); } /* before Start: tinted, like Sim before an athlete starts */
   .mbtn.flash { animation: flash 1s ease-out; }
-  @keyframes flash { 0% { background: #fff; } 100% { background: var(--c); } }
+  @keyframes flash { 0% { background: #fff; } 100% { background: color-mix(in srgb, var(--c) 86%, #000); } }
   /* Name and tap-count share one cell; on a tap the count shows, then fades back to the name with the color */
   .mbtn { display: grid; place-items: center; }
   .mbtn > span { grid-area: 1 / 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -296,14 +297,14 @@
   .bdcard .pass { background: var(--surface-2); color: var(--text-primary); }
   .bdcard .pass.hint { background: rgba(246, 194, 91, 0.16); color: #f6c25b; box-shadow: inset 0 0 0 2px #f6c25b; }
   .bdcard .pass:disabled { color: var(--text-muted); opacity: 1; }
-  .bdcard .done { background: var(--good); color: #fff; }
+  .bdcard .done { background: color-mix(in srgb, var(--good) 86%, #000); color: #fff; } /* 14% deeper, like the athlete buttons */
   .bdcard .done:active, .bdcard .pass:active { transform: scale(0.98); }
   .bdcard .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); flex: none; }
   .bdcard .foot .last { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .bdcard .foot .hid { white-space: nowrap; }
   .bdcard .foot b { color: var(--text-primary); }
   .bdcard .stack { display: inline-flex; }
-  .bdcard .stack i { width: 13px; height: 20px; border-radius: 3px; margin-right: -5px; background: repeating-linear-gradient(45deg, #3d3d3a 0 4px, #34332f 4px 8px); border: 1.5px solid #55534d; }
+  .bdcard .stack i { width: 13px; height: 20px; border-radius: 3px; margin-right: -5px; background: repeating-linear-gradient(45deg, #2a2a2a 0 4px, #222222 4px 8px); border: 1.5px solid #3a3a3a; }
   .bdcard .stack i:last-child { margin-right: 4px; }
   .bdwait { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; background: var(--surface-2); border-radius: 14px; font-size: 18px; }
   .bdcard.fin { border-top-color: var(--good); }
@@ -488,14 +489,14 @@
   .stack .btn small { display: block; font-size: 12px; font-weight: 600; opacity: 0.75; margin-top: 2px; }
   #tPartB { font-size: 16px; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--surface-3); }
   tr.partial td { color: var(--text-secondary); }
-  .tstrip .part { background: repeating-linear-gradient(135deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 45%, #262624) 6px 12px) !important; }
+  .tstrip .part { background: repeating-linear-gradient(135deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 45%, #121212) 6px 12px) !important; }
   .stopnote { border-left: 4px solid #f2b33d; }
   .tsavetime { margin: -4px 0 6px; font-size: 16px; } .tsavetime b { color: var(--good); font-family: var(--mono); font-size: 20px; }
   .tsavest { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
   .tsavest.ok { background: rgba(10, 172, 35, 0.14); color: var(--good); } .tsavest.warn { background: rgba(242, 179, 61, 0.14); color: #f2b33d; }
   .tresbtn { background: rgba(10, 172, 35, 0.18); color: var(--good); border-radius: 8px; font-size: 13px; font-weight: 700; padding: 5px 8px; text-align: left; }
   .tlab { background: var(--surface-1); border-radius: 10px; display: flex; align-items: center; padding: 0 12px; font-size: 21px; font-weight: 700; line-height: 1.05; min-width: 0; }
-  .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: var(--c); color: #fff; position: relative; min-width: 0; text-align: left; } /* white lettering, like Scramble */
+  .tcell { border-radius: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 14px; background: color-mix(in srgb, var(--c) 86%, #000); color: #fff; position: relative; min-width: 0; text-align: left; } /* white lettering, like Scramble */
   .tcell:not(.wait):not(.done):not(.off) > span:not(.tfl) { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
   .tcell > span { grid-row: 1; }
   .tct { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -508,8 +509,8 @@
   .tcell:disabled { cursor: default; }
   .tcell.done { background: transparent; outline: 2px solid color-mix(in srgb, var(--c) 70%, transparent); outline-offset: -2px; color: var(--text-primary); }
   .tcell.done .tct::before { content: "✓ "; color: var(--good); }
-  .tcell.off { background: repeating-linear-gradient(45deg, #262624 0 8px, #2b2b29 8px 16px); color: var(--text-muted); display: flex; justify-content: center; font-size: 14px; }
-  .tcell.wait { background: color-mix(in srgb, var(--c) 35%, #262624); color: var(--text-primary); }
+  .tcell.off { background: repeating-linear-gradient(45deg, #121212 0 8px, #171717 8px 16px); color: var(--text-muted); display: flex; justify-content: center; font-size: 14px; }
+  .tcell.wait { background: color-mix(in srgb, var(--c) 35%, #121212); color: var(--text-primary); }
   .tcell.next { box-shadow: 0 0 0 3px #fff, 0 0 18px 2px color-mix(in srgb, var(--c) 80%, transparent); }
   .tcell.next::after { content: "NEXT"; position: absolute; top: 5px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; background: #fff; color: #191919; border-radius: 4px; padding: 1px 6px; }
   .tph { border: 2px dashed var(--surface-3); border-radius: 12px; background: transparent; color: var(--text-secondary); font-size: 20px; font-weight: 600; }
@@ -1696,7 +1697,7 @@ function bdEquipState() {
   });
   return out;
 }
-const bdMix = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h, 16), base = [38, 38, 36]; const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * a + base[i] * (1 - a))); return `rgb(${c.join(',')})`; };
+const bdMix = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h, 16), base = [18, 18, 18]; const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * a + base[i] * (1 - a))); return `rgb(${c.join(',')})`; };
 
 /** Before Start: the saved deal (made at Save, or now if there isn't one that fits). */
 function bdPreview() {
@@ -1978,7 +1979,7 @@ function xAxis(W, H, x, span, gridTop) {
   let s = '';
   for (let t = 0; t <= span + 1; t += step) {
     const px = x(t);
-    s += `<line x1="${px}" x2="${px}" y1="${gridTop}" y2="${H - 22}" stroke="#3d3d3a" stroke-width="1"/>
+    s += `<line x1="${px}" x2="${px}" y1="${gridTop}" y2="${H - 22}" stroke="#2a2a2a" stroke-width="1"/>
           <text x="${px}" y="${H - 6}" fill="#a6a39a" font-size="12" text-anchor="middle">${fmt(t)}</text>`;
   }
   return s;
@@ -1991,7 +1992,7 @@ function drawTimeline(el, E, span, D) {
   let s = xAxis(W, H, x, span, top);
   for (let i = 0; i < D.N; i++) {
     const y = top + i * (laneH + laneGap);
-    s += `<g class="lane-open" data-m="${i}" style="cursor:pointer"><rect x="0" y="${y}" width="${labelW - 6}" height="${laneH}" rx="6" fill="#30302e"/>
+    s += `<g class="lane-open" data-m="${i}" style="cursor:pointer"><rect x="0" y="${y}" width="${labelW - 6}" height="${laneH}" rx="6" fill="#1b1b1b"/>
       <text x="8" y="${y + laneH / 2 + 5}" fill="#faf9f5" font-size="14" font-weight="600">${esc(D.names[i].slice(0, 9))}</text>
       <text x="${labelW - 16}" y="${y + laneH / 2 + 5}" fill="#a6a39a" font-size="13" text-anchor="middle">⤢</text></g>`;
   }
@@ -2025,7 +2026,7 @@ function drawProgress(el, E, span, D) {
   let s = xAxis(W, H, x, span, top);
   const yStep = T > 200 ? 50 : T > 100 ? 25 : T > 40 ? 20 : 10;
   Array.from({ length: Math.floor((T - 1) / yStep) + 1 }, (_, i) => i * yStep).forEach(n => {
-    s += `<line x1="${left}" x2="${W - padR}" y1="${y(n)}" y2="${y(n)}" stroke="#3d3d3a" stroke-width="1" ${n ? 'stroke-dasharray="2 4"' : ''}/>
+    s += `<line x1="${left}" x2="${W - padR}" y1="${y(n)}" y2="${y(n)}" stroke="#2a2a2a" stroke-width="1" ${n ? 'stroke-dasharray="2 4"' : ''}/>
           <text x="${left - 8}" y="${y(n) + 4}" fill="#a6a39a" font-size="12" text-anchor="end">${n}</text>`;
   });
   s += `<line x1="${left}" x2="${W - padR}" y1="${y(T)}" y2="${y(T)}" stroke="#75736c" stroke-width="1" stroke-dasharray="4 4"/>
@@ -2034,7 +2035,7 @@ function drawProgress(el, E, span, D) {
   E.forEach((r, i) => { d += ` H${x(r.elapsed)} V${y(i + 1)}`; });
   s += `<path d="${d}" fill="none" stroke="#d97757" stroke-width="2" stroke-linejoin="round"/>
         <line class="xh" y1="${top}" y2="${H - bottom}" stroke="#a6a39a" stroke-width="1" opacity="0"/>
-        <circle class="xd" r="5" fill="#d97757" stroke="#262624" stroke-width="2" opacity="0"/>
+        <circle class="xd" r="5" fill="#d97757" stroke="#121212" stroke-width="2" opacity="0"/>
         <rect x="${left}" y="0" width="${W - left - padR}" height="${H}" fill="transparent"/>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`;
   const svg = el.querySelector('svg'), xh = svg.querySelector('.xh'), xd = svg.querySelector('.xd');
@@ -2091,7 +2092,7 @@ function openLane(D, E, span, m, scrollFrac = 0) {
   const step = span / 60e3 > 60 ? 300e3 : 60e3;
   for (let t = 0; t <= span + 1; t += step) {
     const px = x(t), major = t % (step * 5) === 0;
-    s += `<line x1="${px}" x2="${px}" y1="${top - 6}" y2="${top + laneH + 6}" stroke="${major ? '#4a4a46' : '#34342f'}" stroke-width="1"/>
+    s += `<line x1="${px}" x2="${px}" y1="${top - 6}" y2="${top + laneH + 6}" stroke="${major ? '#383838' : '#222222'}" stroke-width="1"/>
           <text x="${px}" y="${top - 12}" fill="#a6a39a" font-size="12" text-anchor="middle">${fmt(t)}</text>
           <text x="${px}" y="${H - 6}" fill="#75736c" font-size="11" text-anchor="middle">${fmt(t)}</text>`;
   }
@@ -2153,7 +2154,7 @@ function lineChart(el, cfg) {
   const y = v => top + (1 - (v - lo) / (hi - lo)) * (H - top - bottom);
   let s = '';
   ticks.forEach((v, k) => {
-    s += `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="#3d3d3a" stroke-width="1" ${k ? 'stroke-dasharray="2 4"' : ''}/>
+    s += `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2a2a" stroke-width="1" ${k ? 'stroke-dasharray="2 4"' : ''}/>
           <text x="${left - 8}" y="${y(v) + 4}" fill="#a6a39a" font-size="12" text-anchor="end">${cfg.yFmt(v)}</text>`;
   });
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - left - right) / 78))));
@@ -2162,7 +2163,7 @@ function lineChart(el, cfg) {
     let d = '', pen = false;
     se.values.forEach((v, i) => { if (v == null) { if (!cfg.connect) pen = false; return; } d += `${pen ? ' L' : ' M'}${x(i)},${y(v)}`; pen = true; });
     s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${se.color}" stroke="#262624" stroke-width="2"/>`; });
+    se.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${se.color}" stroke="#121212" stroke-width="2"/>`; });
   });
   s += `<line class="xh" y1="${top}" y2="${H - bottom}" stroke="#a6a39a" stroke-width="1" opacity="0"/>
         <rect x="${left - 10}" y="0" width="${W - left - right + 20}" height="${H}" fill="transparent"/>`;
