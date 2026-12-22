@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,6 +35,9 @@
   /* No rubber-band bounce on a page that fits the screen (the boards): there's nothing to scroll, so a drag shouldn't move it.
      Pages that do scroll keep the browser's normal behavior (flick momentum, a little give at the ends). html.fit is set in JS. */
   html.fit, html.fit body { overscroll-behavior: none; }
+  /* No pinch-zoom (or double-tap zoom): one-finger scrolling only. Edge/Chrome on Windows touchscreens and Android honor this;
+     iPad/iPhone Safari and trackpad pinch are stopped in JS (see noZoom). */
+  html { touch-action: pan-x pan-y; }
   body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
   button:disabled { cursor: default; }
@@ -4054,6 +4057,14 @@ $app.addEventListener('change', e => {
 
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (['results', 'records', 'report', 'athlete', 'tresult', 'trec', 'tathlete'].includes(view) || (view === 'event' && isBlind())) render(); }, 150); });
+// No pinch-zoom: Safari's pinch gestures, two-finger moves, and trackpad pinch (Ctrl + wheel) or Ctrl +/−/0 zoom keys
+(function noZoom() {
+  const stop = e => e.preventDefault();
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, stop, { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault(); });
+})();
 // html.fit while the page fits the screen (no bounce then); rechecked whenever the page's size or the window changes
 const fitCheck = () => { const d = document.documentElement; d.classList.toggle('fit', d.scrollHeight <= innerHeight + 1 && d.scrollWidth <= innerWidth + 1); }; // fits both ways
 if (window.ResizeObserver) new ResizeObserver(fitCheck).observe($app); // $app grows and shrinks with each screen (body is fixed at 100%)
