@@ -74,6 +74,14 @@
   .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
   .actions .menu-btn { margin-left: 26px; position: relative; }
   .menu-btn.upbad { color: #f6c25b; }
+  .battslot { display: contents; }
+  .mbwrap { position: relative; display: inline-flex; flex: none; }
+  .battchip.badge { position: absolute; top: -9px; right: -8px; z-index: 2; font-size: 12px; padding: 2px 7px; pointer-events: none; background: #2a2213; }
+  .battchip.badge.crit { background: #2f1516; }
+  .battchip { align-self: center; white-space: nowrap; font-size: 15px; font-weight: 700; padding: 6px 10px; border-radius: 999px; color: #f6c25b; background: rgba(246, 194, 91, 0.14); box-shadow: inset 0 0 0 1px rgba(246, 194, 91, 0.45); font-variant-numeric: tabular-nums; }
+  .battchip.crit { color: #ff8b8c; background: rgba(235, 98, 99, 0.16); box-shadow: inset 0 0 0 1px rgba(235, 98, 99, 0.6); }
+  .battline { margin: -4px 0 12px; color: var(--text-secondary); font-size: 15px; }
+  .battline.low { color: #f6c25b; } .battline.crit { color: #ff8b8c; font-weight: 600; }
   .menu-btn .upw { margin-right: 4px; }
   .note.upwarn { margin: 10px 0 14px; display: flex; flex-direction: column; gap: 8px; }
   .note.upwarn .btn { align-self: flex-start; padding: 8px 14px; font-size: 15px; }
@@ -992,7 +1000,7 @@ function resetEvent() {
 }
 
 function openMenu() {
-  modal(`<h2>Menu</h2><p>${KINDS[KIND].name} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p>${upProblemNote()}<div class="stack">
+  modal(`<h2>Menu</h2><p>${KINDS[KIND].name} · ${N} athletes · ${fmtX(HYROX)} Hyrox${DIVISION ? ` · ${DIVISION}` : ''} · ${TOTAL} blocks</p>${battLine()}${upProblemNote()}<div class="stack">
       ${view === 'event' ? `<button class="btn ghost" data-x="results" ${ev.log.length ? '' : 'disabled'}>View results</button>` : ''}
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Event Data</button>
@@ -1352,7 +1360,7 @@ function simCard() {
 function renderHome() {
   if (recs.status === 'idle') loadRecords();
   $app.innerHTML = `<div class="page home">
-    <div class="rhead"><div><h1>Hyrox Training</h1><div class="meta">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
+    <div class="rhead"><div><h1>Hyrox Training</h1><div class="meta">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div>${battSlot()}</div>
     <div class="evgrid">
       ${withKind('scramble', teamCard)}
       ${withKind('shuffle', teamCard)}
@@ -2334,7 +2342,28 @@ function upProblemNote() {
     ${P.kept.length ? `<div>⚠ <b>${P.kept.length} file${P.kept.length === 1 ? ' was' : 's were'} changed on GitHub</b>, so ${P.kept.length === 1 ? 'it was' : 'they were'} left as is (not replaced or removed): ${P.kept.map(esc).join(', ')}.</div>` : ''}
     <button class="btn ghost sm" data-x="upset">Upload settings</button></div>`;
 }
-const upMenuBtn = attr => `<button class="btn ghost menu-btn${upHasProblem() ? ' upbad' : ''}" ${attr} aria-label="Menu${upHasProblem() ? ' (upload problem)' : ''}">${upHasProblem() ? '<span class="upw">⚠</span>' : ''}•••</button>`;
+/* Battery (Edge / Chrome; Safari and Firefox don't share it, so nothing shows there). No banners: a chip beside •••
+   only when it's low and not charging (amber at 20% or less, red at 10%), and a line in the ••• menus. */
+let batt = null;
+function battChip(badge) {
+  if (!batt || batt.charging || batt.level > 0.2) return '';
+  const pc = Math.round(batt.level * 100);
+  return `<span class="battchip${badge ? ' badge' : ''}${pc <= 10 ? ' crit' : ''}" role="status" title="Battery ${pc}%, not charging${pc <= 10 ? ': plug in' : ''}">🔋 ${pc}%${pc <= 10 && !badge ? ' · plug in' : ''}</span>`;
+}
+function battLine() {
+  if (!batt) return '';
+  const pc = Math.round(batt.level * 100), t = batt.dischargingTime, low = !batt.charging && pc <= 20;
+  const left = !batt.charging && isFinite(t) && t > 0 ? ` · about ${t >= 3600 ? `${Math.round(t / 360) / 10} h` : `${Math.max(1, Math.round(t / 60))} min`} left` : '';
+  return `<p class="battline${low ? (pc <= 10 ? ' crit' : ' low') : ''}">🔋 Battery ${pc}%${batt.charging ? ' · charging' : left}</p>`;
+}
+// Home: a chip in the header. Boards: a badge on the ••• button's corner, so it takes no room in a tight header.
+const battSlot = badge => `<span class="battslot"${badge ? ' data-badge="1"' : ''}>${battChip(badge)}</span>`;
+function battRefresh() { document.querySelectorAll('.battslot').forEach(e => { e.innerHTML = battChip(!!e.dataset.badge); }); } // no full redraw mid-workout
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  const read = () => { batt = { level: b.level, charging: b.charging, dischargingTime: b.dischargingTime }; battRefresh(); };
+  ['levelchange', 'chargingchange', 'dischargingtimechange'].forEach(ev => b.addEventListener(ev, read)); read();
+}).catch(() => {});
+const upMenuBtn = attr => `<span class="mbwrap">${battSlot(true)}<button class="btn ghost menu-btn${upHasProblem() ? ' upbad' : ''}" ${attr} aria-label="Menu${upHasProblem() ? ' (upload problem)' : ''}">${upHasProblem() ? '<span class="upw">⚠</span>' : ''}•••</button></span>`;
 /** One file: 'ok', 'conflict' (left alone), 'retry' (network) or 'stop' (token / repo problem). */
 async function upPut(it, c) {
   const api = `https://api.github.com/repos/${upRepo(c)}/contents/${RECORDS_DIR}${encodeURIComponent(it.name)}`, branch = c.branch || 'main', h = upHash(it.text);
@@ -3112,7 +3141,7 @@ const tNotDl = l => l.filter(a => a.end && !a.dl);
 const tNamesList = l => { const n = l.map(a => esc(a.name)); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
 function tBoardMenu() {
   const fin = tb.athletes.filter(a => a.end), nd = tNotDl(fin);
-  modal(`<h2>Hyrox Sim</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p>${upProblemNote()}<div class="stack">
+  modal(`<h2>Hyrox Sim</h2><p>${tb.athletes.length} on the board · ${tRunning().length} running</p>${battLine()}${upProblemNote()}<div class="stack">
       <button class="btn ghost" data-x="home">Home</button>
       <button class="btn ghost" data-x="records">Event Data</button>
       <button class="btn ghost" data-x="all" ${tb.athletes.some(a => tTaps(a).length) ? '' : 'disabled'}>Download all CSVs${nd.length ? ` (${nd.length} not downloaded yet)` : ''}</button>
