@@ -78,6 +78,8 @@
   .actions .menu-btn { margin-left: 26px; position: relative; }
   .menu-btn.upbad { color: #f6c25b; }
   .battslot { display: contents; }
+  .uplist { margin: 6px 0 14px; padding-left: 20px; font-size: 14px; color: var(--text-secondary); max-height: 40vh; overflow: auto; }
+  .uplist li { margin: 3px 0; word-break: break-all; }
   .mbwrap { position: relative; display: inline-flex; flex: none; }
   .battchip.badge { position: absolute; top: -9px; right: -8px; z-index: 2; font-size: 12px; padding: 2px 7px; pointer-events: none; background: #2a2213; }
   .battchip.badge.crit { background: #2f1516; }
@@ -2295,6 +2297,18 @@ function upPending(all, waiting) {
     && !(done[it.name] && (done[it.name].h === upHash(it.text) || done[it.name].conflict))
     && !q.some(x => x.name === it.name && upHash(x.text) === upHash(it.text)));
 }
+/** Everything this device could add to records/: work finished here and CSV files opened in Event Data, minus what's
+ *  already in records/ or already uploaded from here (same content). Opened files go up under their standard name. */
+function upNotUploaded() {
+  const inRecs = it => (recs.list || []).some(D => D.file === it.name || (D.start === it.start && (it.kind !== 'sim' || D.file === it.name)));
+  const done = load(KEY_UPD) || {};
+  const dev = upPending(true).filter(it => !inRecs(it));
+  const opened = (recs.local || []).filter(D => D.text).map(D => {
+    const name = D.eventType === 'timer' || D.eventType === 'doubles' ? tFileName(D) : evFileName(D);
+    return { name, text: D.text, start: D.start, kind: D.eventType === 'timer' || D.eventType === 'doubles' ? 'sim' : 'event', opened: true };
+  }).filter(it => !inRecs(it) && !dev.some(x => x.name === it.name) && !(done[it.name] && (done[it.name].h === upHash(it.text) || done[it.name].conflict)));
+  return dev.concat(opened);
+}
 function upEnqueue(items) {
   if (!items.length) return;
   const q = (load(KEY_UPQ) || []).filter(x => !items.some(i => i.name === x.name));
@@ -2478,7 +2492,7 @@ setTimeout(() => upKick(0), 3000);
 function upSettings() {
   const c = load(KEY_UP) || {}, repo = upRepo(c), q = load(KEY_UPQ) || [];
   setTimeout(() => { const d = load(KEY_UPD) || {}; let ch = false; Object.values(d).forEach(x => { if (x.conflict && !x.seen) { x.seen = true; ch = true; } }); if (ch) save(KEY_UPD, d); }, 0); // shown here, so ⚠ clears
-  const notUp = upPending(true).filter(it => !(recs.list || []).some(D => D.file === it.name || (D.start === it.start && (it.kind !== 'sim' || D.file === it.name))));
+  const notUp = upNotUploaded();
   modal(`<h2>Upload to GitHub</h2>
     <p class="hint" style="margin-top:0">With a GitHub token saved on <b>this device</b>, finished events and Sim workouts are saved straight to <code>records/</code>, with no download needed. The token stays in this browser only; visitors to the site can't upload. Files changed on GitHub are never overwritten.</p>
     ${c.err ? `<p class="warnnote" style="margin:8px 0">⚠ ${esc(c.err)}</p>` : ''}
@@ -2524,7 +2538,7 @@ function upSettings() {
     const rm = root.querySelector('[data-x=rm]');
     if (rm) rm.onclick = () => { close(); confirmModal('Remove the token?', 'Uploading stops on this device. (To revoke it everywhere, delete it on GitHub too.)', 'Remove', () => { localStorage.removeItem(KEY_UP); toast('Token removed from this device'); render(); }, true); };
     const now = root.querySelector('[data-x=now]');
-    if (now) now.onclick = () => { upEnqueue(notUp); close(); toast(`Uploading ${notUp.length} file${notUp.length === 1 ? '' : 's'}…`); upRun(); };
+    if (now) now.onclick = () => { upEnqueue(notUp); close(); upRun(); render(); };
   });
 }
 
@@ -2532,7 +2546,8 @@ async function openLocalFiles(fileList) {
   let ok = 0;
   for (const f of fileList) {
     try {
-      const D = parseRecord(await f.text(), null);
+      const txt = await f.text(), D = parseRecord(txt, null);
+      D.text = txt; // kept as opened, so Upload sends exactly this file
       D.source = 'local'; D.id = 'l' + (D.eventType === 'timer' ? D.id : D.start); D.localName = f.name;
       recs.local = recs.local.filter(x => x.id !== D.id).concat(D); ok++;
     } catch (e) { toast(`${f.name}: ${e.message}`, true); }
@@ -2653,6 +2668,8 @@ function renderRecords() {
         ${ev.start && !ev.end ? '<button class="btn ghost" data-act="back">Back to event</button>' : '<button class="btn ghost" data-act="home">← Home</button>'}
         <button class="btn ghost" data-act="refreshRecords">Refresh</button>
         <button class="btn ghost" data-act="upSettings">${upCfg() ? (upCfg().err ? '⚠ Upload' : upCfg().auto !== false ? '☁ Auto-upload on' : '☁ Upload') : '☁ Upload setup'}</button>
+        ${upCfg() ? (() => { const n = upNotUploaded().length, busy = (load(KEY_UPQ) || []).some(x => !x.del);
+          return `<button class="btn ghost" data-act="upNotUp" ${n && !busy ? '' : 'disabled'}>${busy ? '⏳ Uploading…' : n ? `⬆ Upload ${n} not uploaded` : '✓ All uploaded'}</button>`; })() : ''}
         <label class="btn ghost filebtn">Open CSV files<input type="file" accept=".csv,text/csv" multiple data-files hidden></label>
       </div>
     </div>
@@ -3100,6 +3117,7 @@ function tAthMenu(id) {
       ${a.start && !a.end ? `<button class="btn tfinbtn" data-x="fin" style="--c:${a.color}" ${P.count ? '' : 'disabled'}>Finish workout<small>${!P.count ? 'Tap a finished segment first' : a.plan.open ? 'End the open-ended workout and record what was done' : `${P.count} of ${P.total} segments done · record what's done so far`}</small></button>` : ''}
       ${a.start && !a.end && !a.plan.open ? `<button class="btn tactbtn" data-x="ext" style="--c:${a.color}">Extend workout<small>make it open ended: any station, any count, finish from here</small></button>` : ''}
       ${a.end ? `<button class="btn tactbtn" data-x="more" style="--c:${a.color}">Keep going<small>reopen as open ended; the clock carries on</small></button>` : ''}
+      ${a.end && upCfg() && !tSaveStatus(a).includes('✓') && !tSaveStatus(a).includes('different version') ? '<button class="btn ghost" data-x="upnow">Upload now<small>send it to records/ without waiting</small></button>' : ''}
       ${a.start ? '<div class="msep" role="separator"></div>' : ''}
       ${P.count ? '<button class="btn ghost" data-x="res">View result</button><button class="btn ghost" data-x="csv">Download CSV</button>' : ''}
       ${a.start ? '' : '<button class="btn ghost" data-x="edit">Edit workout</button>'}
@@ -3114,6 +3132,17 @@ function tAthMenu(id) {
     on('edit', () => tAddSheet(false, a));
     on('rst', () => tReset(id));
     on('fin', () => tFinishWorkout(id));
+    const upb = root.querySelector('[data-x=upnow]'); if (upb) upb.onclick = () => { // skip the 30 s wait; the menu stays open to show progress
+      const it = upItems().find(x => x.idn && x.idn.kind === 'sim' && x.idn.id === a.id && x.idn.start === a.start); if (!it) return;
+      upEnqueue([it]);
+      const bt = root.querySelector('[data-x=upnow]'), stl = () => root.querySelector('.tsavest');
+      bt.disabled = true; bt.firstChild.textContent = 'Uploading…'; if (stl()) stl().outerHTML = '<p class="tsavest warn">⏳ Uploading to records/…</p>';
+      upRun();
+      let n = 0; const poll = setInterval(() => {
+        const queued = (load(KEY_UPQ) || []).some(x => x.name === it.name && !x.del);
+        if (!queued || ++n > 30 || !root.isConnected) { clearInterval(poll); if (root.isConnected && stl()) { stl().outerHTML = tSaveStatus(a); if (!queued) bt.remove(); else { bt.disabled = false; bt.firstChild.textContent = 'Upload now'; } } }
+      }, 500);
+    };
     on('ext', () => tExtend(id));
     on('more', () => tExtend(id, true));
     on('rm', () => tRemove(id));
@@ -4017,6 +4046,17 @@ $app.addEventListener('click', e => {
     case 'delRec': { const D = allEvents().find(d => d.id === reportId); if (D) upDeleteDialog(D, `${D.bd ? 'Hyrox Shuffle' : 'Hyrox Scramble'} · ${evDate(D)} · ${evTime(D)} · ${evSetup(D)}`, () => { view = 'records'; render(); window.scrollTo(0, 0); }); break; }
     case 'records': if (b.dataset.cat) { recCat = b.dataset.cat; recTab = 'events'; tRecTab = 'workouts'; tRecFilter = 'all'; } view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'backRecords': view = 'records'; render(); window.scrollTo(0, 0); break;
+    case 'upNotUp': { // Event Data: send everything not in records/ yet, after a look at the list
+      const list = upNotUploaded(); if (!list.length || !upCfg()) break;
+      modal(`<h2>Upload ${list.length} file${list.length === 1 ? '' : 's'} to records/?</h2>
+        <p class="hint">To <b>${esc(upRepo(upCfg()))}</b>. A file already in records/ that was changed on GitHub is never replaced.</p>
+        <ul class="uplist">${list.slice(0, 10).map(it => `<li>${esc(it.name)}${it.opened ? ' <span class="badge">opened file</span>' : ''}</li>`).join('')}${list.length > 10 ? `<li>…and ${list.length - 10} more</li>` : ''}</ul>
+        <div class="btns"><button class="btn ghost" data-x="c">Cancel</button><button class="btn" data-x="ok">Upload ${list.length}</button></div>`, (root, close) => {
+        root.querySelector('[data-x=c]').onclick = close;
+        root.querySelector('[data-x=ok]').onclick = () => { upEnqueue(list); close(); render(); upRun(); };
+      });
+      break;
+    }
     case 'refreshRecords': recs.status = 'ready'; loadRecords(true); render(); break;
     case 'rtab': recTab = b.dataset.tab; render(); break;
     case 'rcat': recCat = b.dataset.cat; render(); break;
