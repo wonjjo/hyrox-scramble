@@ -221,6 +221,18 @@ The current event, and every event in Event Data, uses the same report:
 
 The device keeps only the current event. The CSV is the permanent record, so download it before choosing **Reset event**.
 
+## Data source (which repo holds the data)
+
+The app is one copy, hosted here, that any gym can use with its own data. Each **device** has a **data source**: the GitHub repo (`owner/repo`) whose `records/` folder Event Data shows and where that device's results upload. This repo, `wonjjo/hyrox-training`, holds both the app and our records.
+
+- **Setting it:** Event Data → **Data: …** (it reads **⚠ Data source** when none is set). Enter `owner/repo` (a github.com link works too) and Save. It's saved in that browser only.
+- **By link:** opening the app with **`?data=owner/repo`** at the end of its address sets it, and it's remembered, e.g. `https://wonjjo.github.io/hyrox-training/?data=wonjjo/hyrox-training`. A link naming a repo wins over the saved setting; the plain address keeps whatever is saved. A kiosk can open its link every launch so it can never drift.
+- **Blank = no Event Data.** The boards still work; Event Data, "last time with this workout", Sim averages and projections, and Shuffle's default block times (which fall back to the starting estimates) need data.
+- **Reading:** the file list comes from GitHub's API (remembered for 5 minutes); the files come from that repo's GitHub Pages site (`owner.github.io/repo/records/…`), or GitHub's raw copy right after an upload or if Pages isn't on for it (that copy can lag up to about 5 minutes). The repo must be public.
+- **Uploads** go to the data source, with that gym's token (Upload settings no longer has a Repository field). A token only writes to the repo it was made for; pointed elsewhere, uploads pause with the ⚠.
+- **Another gym, once:** create a public repo with a `records/` folder (a placeholder file is enough), turn on **Settings → Pages** (deploy from `main`), make a fine-grained token for it (Contents: read and write) for devices that upload, and open `https://wonjjo.github.io/hyrox-training/?data=<their-owner>/<their-repo>` once on each device.
+- Everyone runs this one copy of the app, so a change pushed here reaches every gym right away.
+
 ## Upload to GitHub (no download needed)
 
 Finished events and Sim workouts can be saved straight to `records/` from the iPad, instead of downloading the CSV and adding it by hand.
