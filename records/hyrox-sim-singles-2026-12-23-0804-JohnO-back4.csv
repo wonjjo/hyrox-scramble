@@ -1,0 +1,23 @@
+press,athlete,block,segment,block_number,amount,volume_pct,timestamp,elapsed,elapsed_seconds,split,split_seconds,per_full_volume,per_full_volume_seconds
+1,JohnO,Run,Run 1,1,1 km,100,2026-12-23T13:09:31.457Z,5:15.6,315.6,5:15.6,315.6,5:15.6,315.6
+2,JohnO,RowErg,RowErg,1,1000 m,100,2026-12-23T13:14:27.831Z,10:12.0,612.0,4:56.3,296.3,4:56.3,296.3
+3,JohnO,Run,Run 2,2,1 km,100,2026-12-23T13:19:45.025Z,15:29.2,929.2,5:17.1,317.1,5:17.1,317.1
+4,JohnO,Farmers Carry,Farmers Carry,1,200 m,100,2026-12-23T13:22:59.272Z,18:43.4,1123.4,3:14.2,194.2,3:14.2,194.2
+5,JohnO,Run,Run 3,3,1 km,100,2026-12-23T13:28:17.689Z,24:01.9,1441.9,5:18.4,318.4,5:18.4,318.4
+6,JohnO,Sandbag Lunges,Sandbag Lunges,1,100 m,100,2026-12-23T13:34:58.217Z,30:42.4,1842.4,6:40.5,400.5,6:40.5,400.5
+7,JohnO,Run,Run 4,4,1 km,100,2026-12-23T13:40:25.181Z,36:09.4,2169.4,5:26.9,326.9,5:26.9,326.9
+8,JohnO,Wall Balls,Wall Balls,1,100 reps,100,2026-12-23T13:48:20.778Z,44:04.9,2644.9,7:55.5,475.5,7:55.5,475.5
+
+event_type,hyrox-timer
+athlete,JohnO
+division,mens-pro
+event_start,2026-12-23T13:04:15.779Z
+event_end,2026-12-23T13:48:20.778Z
+total_time,44:04.9,2644.9
+workout,Back 4
+runs,4
+run_distance_m,1000
+stations,RowErg 100%; Farmers Carry 100%; Sandbag Lunges 100%; Wall Balls 100%
+order,Run; RowErg; Run; Farmers Carry; Run; Sandbag Lunges; Run; Wall Balls
+segments_total,8
+hyrox_volume,0.500
