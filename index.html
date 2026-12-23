@@ -1907,6 +1907,7 @@ function renderReport(D, opts = {}) {
         ${isCurrent && opts.back !== 'records' ? '<button class="btn ghost" data-act="records">Event Data</button>' : ''}
         ${isCurrent ? '<button class="btn ghost" data-act="menu">•••</button>' : ''}
         ${!isCurrent && D.source === 'record' && D.file && upCfg() ? '<button class="btn ghost danger" data-act="delRec">Delete…</button>' : ''}
+        ${D.end && (isCurrent || D.unsaved || D.source === 'local') && !recs.list.some(x => x.start === D.start) ? '<button class="btn ghost" data-act="forgetEv" style="color:var(--danger)">Remove from this device…</button>' : ''}
       </div>
     </div>
 
@@ -2314,6 +2315,8 @@ function upNotUploaded() {
   }).filter(it => !inRecs(it) && !dev.some(x => x.name === it.name) && !(done[it.name] && (done[it.name].h === upHash(it.text) || done[it.name].conflict)));
   return dev.concat(opened);
 }
+/** Forget a queued upload (its result was removed from this device before it went up). */
+function upUnqueue(name) { save(KEY_UPQ, (load(KEY_UPQ) || []).filter(x => x.name !== name || x.del)); }
 function upEnqueue(items) {
   if (!items.length) return;
   const q = (load(KEY_UPQ) || []).filter(x => !items.some(i => i.name === x.name));
@@ -4015,14 +4018,16 @@ function renderTRec() {
   const onBoard = W.boardId && tAth(W.boardId) && tAth(W.boardId).start === W.start; // this run is still the one on the board
   const btns = `<button class="btn ghost" data-tact="trecBack">← ${tBack === 'tathlete' ? esc(W.name) : 'Event Data'}</button>
     ${W.source === 'device' ? `<button class="btn" data-tact="tcsvRec">Download CSV</button>${onBoard ? '' : '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>'}` : ''}
+    ${W.source === 'local' ? '<button class="btn ghost" data-tact="tforget" style="color:var(--danger)">Remove from this device…</button>' : ''}
     ${W.source === 'record' && W.file && upCfg() ? '<button class="btn ghost danger" data-tact="tdelRec">Delete…</button>' : ''}`;
   tResultPage(W, btns, list);
 }
 function tForget() {
   const W = tFindRec(tRecId);
-  if (!W || W.source !== 'device') return;
-  confirmModal(`Remove this workout?`, `Removes ${esc(W.name)}'s ${tPlanLabel(W.plan)} from ${evDate(W)} from this device. Download its CSV first if you want to keep it.`, 'Remove', () => {
-    save(T_HIST, (load(T_HIST) || []).filter(h => !(h.id === W.boardId && h.start === W.start)));
+  if (!W || (W.source !== 'device' && W.source !== 'local')) return;
+  confirmModal(`Remove this workout?`, `Removes ${esc(W.name)}'s ${tPlanLabel(W.plan)} from ${evDate(W)} from this device only. ${W.source === 'local' ? 'The CSV file you opened isn\'t changed.' : 'It isn\'t in records/, so nothing on GitHub changes. Download its CSV first if you want to keep it.'}`, 'Remove', () => {
+    if (W.source === 'local') recs.local = recs.local.filter(D => D !== W);
+    else { save(T_HIST, (load(T_HIST) || []).filter(h => !(h.id === W.boardId && h.start === W.start))); upUnqueue(tFileName(W)); }
     view = tBack === 'tathlete' ? 'tathlete' : 'records'; render();
   }, true);
 }
@@ -4071,6 +4076,16 @@ $app.addEventListener('click', e => {
     case 'records': if (b.dataset.cat) { recCat = b.dataset.cat; recTab = 'events'; tRecTab = 'workouts'; tRecFilter = 'all'; } view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'backRecords': view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'dataSource': dsSettings(); break;
+    case 'forgetEv': { // a finished Scramble / Shuffle event that's only on this device (not in records/), or an opened file
+      const D = view === 'results' ? currentData() : allEvents().find(d => d.id === reportId); if (!D) break;
+      const local = D.source === 'local', name = `${D.bd ? 'Hyrox Shuffle' : 'Hyrox Scramble'} · ${evDate(D)} · ${evTime(D)}`;
+      confirmModal('Remove this event?', `<b>${esc(name)}</b><br><br>Removes it from this device only. ${local ? 'The CSV file you opened isn\'t changed.' : 'It isn\'t in records/, so nothing on GitHub changes. This can\'t be undone: Download CSV first if you want to keep a copy.'}`, 'Remove', () => {
+        if (local) recs.local = recs.local.filter(x => x !== D);
+        else { upDeviceCopies(D).purge(); upUnqueue(evFileName(D)); }
+        view = 'records'; render(); window.scrollTo(0, 0);
+      }, true);
+      break;
+    }
     case 'upNotUp': { // Event Data: send everything not in records/ yet, after a look at the list
       const list = upNotUploaded(); if (!list.length || !upCfg()) break;
       modal(`<h2>Upload ${list.length} file${list.length === 1 ? '' : 's'} to records/?</h2>

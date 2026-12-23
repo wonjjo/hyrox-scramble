@@ -254,6 +254,8 @@ Finished events and Sim workouts can be saved straight to `records/` from the iP
 
 **Adding an event:** after an event, choose **Download CSV**. Then add that file to the **`records/`** folder in the GitHub repo, either with **Add file → Upload files** on github.com or by asking Claude. The app lists the folder through GitHub's public API, so there's nothing else to update. The list is cached for 5 minutes; **Refresh** reloads it. If GitHub's API is unavailable, the app falls back to `records/index.json`, an optional JSON list of the file names.
 
+**Removing a result that's only on this device:** an event or Sim workout that isn't in `records/` (finished here and not uploaded, or a CSV opened with Open CSV files) has **Remove from this device…** on its report. It needs no token or data source, changes nothing on GitHub, and also cancels its pending upload. A finished Scramble / Shuffle event removed this way clears that event slot, like starting a new event. (A finished Sim athlete still on the board: Reset timer first, then remove the kept result.) Results already in `records/` use **Delete…** instead, which needs a token.
+
 **Previewing:** **Open CSV files** loads CSVs on the current device only. This is useful for checking a file before uploading it. A finished event on the device that isn't in `records/` yet is included and tagged *Not uploaded*.
 
 The division is recorded with every event and shown in the report header and the Events list. Results and Event Data don't yet separate or compare by division; that will be decided later.
