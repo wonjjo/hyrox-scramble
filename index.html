@@ -78,6 +78,9 @@
   .actions .menu-btn { margin-left: 26px; position: relative; }
   .menu-btn.upbad { color: #f6c25b; }
   .battslot { display: contents; }
+  .modal h3.dsh { margin: 18px 0 8px; font-size: 17px; padding-top: 14px; border-top: 1px solid var(--surface-3); }
+  .modal h3.dsh:first-of-type { border-top: 0; padding-top: 0; margin-top: 10px; }
+  .modal h3.dsh span { font-weight: 500; font-size: 13px; color: var(--text-secondary); margin-left: 6px; }
   .uplist { margin: 6px 0 14px; padding-left: 20px; font-size: 14px; color: var(--text-secondary); max-height: 40vh; overflow: auto; }
   .uplist li { margin: 3px 0; word-break: break-all; }
   .mbwrap { position: relative; display: inline-flex; flex: none; }
@@ -2258,7 +2261,7 @@ async function loadRecords(force) {
   if (['records', 'report', 'athlete', 'results', 'home', 'tresult', 'trec', 'tathlete'].includes(view)) render();
 }
 /* ================= Upload to GitHub (records/) =================
- * A fine-grained GitHub token, limited to this repo's contents, is pasted once in Upload settings and kept only in
+ * A fine-grained GitHub token, limited to this repo's contents, is pasted once in Data Source and kept only in
  * this browser's storage, never in the code. With it the app commits each finished event or Sim workout's CSV to
  * records/ through GitHub's API. Without a token (every other visitor) nothing is uploaded and nothing changes.
  * Safety: a file already in records/ is only replaced if it is still exactly what this device uploaded; a file
@@ -2352,20 +2355,20 @@ async function upRun() {
   } finally { upBusy = false; }
   if (changed && view !== 'setup') render();
 }
-/** Upload problems, shown off the boards (no banners): ⚠ on the ••• button, a note at the top of its menu, the athlete menu, and Upload settings.
- *  err: uploading stopped (token / repo). kept: files left as they are because they were changed on GitHub (until seen in Upload settings). */
+/** Upload problems, shown off the boards (no banners): ⚠ on the ••• button, a note at the top of its menu, the athlete menu, and Data Source.
+ *  err: uploading stopped (token / repo). kept: files left as they are because they were changed on GitHub (until seen in Data Source). */
 function upProblems() {
   const c = upCfg(), d = load(KEY_UPD) || {};
   return { err: c && c.err, kept: Object.keys(d).filter(n => d[n].conflict && !d[n].seen) };
 }
 const upHasProblem = () => { const P = upProblems(); return !!(P.err || P.kept.length); };
 function upFlagged() { setTimeout(() => { if (['timer', 'event'].includes(view) && !document.querySelector('.scrim')) render(); }, 0); }
-/** Note for the top of a board's ••• menu, with a button to Upload settings. */
+/** Note for the top of a board's ••• menu, with a button to Data Source. */
 function upProblemNote() {
   const P = upProblems(); if (!P.err && !P.kept.length) return '';
   return `<div class="note warnnote upwarn">${P.err ? `<div>⚠ <b>Upload stopped:</b> ${esc(P.err)} Results are kept on this device.</div>` : ''}
     ${P.kept.length ? `<div>⚠ <b>${P.kept.length} file${P.kept.length === 1 ? ' was' : 's were'} changed on GitHub</b>, so ${P.kept.length === 1 ? 'it was' : 'they were'} left as is (not replaced or removed): ${P.kept.map(esc).join(', ')}.</div>` : ''}
-    <button class="btn ghost sm" data-x="upset">Upload settings</button></div>`;
+    <button class="btn ghost sm" data-x="upset">Data Source</button></div>`;
 }
 /* Battery (Edge / Chrome; Safari and Firefox don't share it, so nothing shows there). No banners: a chip beside •••
    only when it's low and not charging (amber at 20% or less, red at 10%), and a line in the ••• menus. */
@@ -2496,78 +2499,86 @@ function upDeleteDialog(R, label, after) {
 window.addEventListener('online', () => upKick(0));
 setTimeout(() => upKick(0), 3000);
 
-/** Upload settings: paste the token, test it, turn auto-upload on or off, upload anything still on this device. */
-/** Data source dialog (Event Data → Data): the GitHub repo this device reads records/ from and uploads to. */
+/** (Upload settings are part of the Data Source window, dsSettings.) */
+/** Data Source window (Event Data → Data Source): everything about where this device's data lives, saved on this device only.
+ *  Repo: the GitHub repo whose records/ Event Data shows (blank = no Event Data). Uploading (optional): token, branch,
+ *  auto-upload; uploads always go to the repo above. One Test checks both. */
 function dsSettings() {
-  const cur = dataRepo();
-  modal(`<h2>Data source</h2>
-    <p class="hint" style="margin-top:0">The GitHub repo whose <code>records/</code> folder this device shows in Event Data, and where its results upload. It's saved on <b>this device only</b>. Blank = no Event Data.</p>
-    <label class="field"><span>Repo</span><input id="dsIn" value="${esc(cur)}" placeholder="owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <p class="hint" id="dsStat">The repo must be public. Turning on GitHub Pages for it makes new results show up fastest. To set a device with a link, add <code>?data=owner/repo</code> to the app's address: opening it sets this.</p>
-    <div class="btns"><button class="btn ghost" data-x="c">Cancel</button><button class="btn" data-x="ok">Save</button></div>`, (root, close) => {
-    const inp = root.querySelector('#dsIn'), st = root.querySelector('#dsStat');
-    root.querySelector('[data-x=c]').onclick = close;
-    root.querySelector('[data-x=ok]').onclick = () => {
-      if (!setDataRepo(inp.value)) { st.textContent = 'Enter it as owner/repo, for example wonjjo/hyrox-training.'; st.style.color = '#f6c25b'; return; }
-      close(); loadRecords(true); upKick(0); render();
-    };
-    inp.focus();
-  });
-}
-function upSettings() {
-  const c = load(KEY_UP) || {}, repo = upRepo(c), q = load(KEY_UPQ) || [];
+  const c = load(KEY_UP) || {}, repo = dataRepo(), q = load(KEY_UPQ) || [];
   setTimeout(() => { const d = load(KEY_UPD) || {}; let ch = false; Object.values(d).forEach(x => { if (x.conflict && !x.seen) { x.seen = true; ch = true; } }); if (ch) save(KEY_UPD, d); }, 0); // shown here, so ⚠ clears
-  const notUp = upNotUploaded();
-  modal(`<h2>Upload to GitHub</h2>
-    <p class="hint" style="margin-top:0">With a GitHub token saved on <b>this device</b>, finished events and Sim workouts are saved straight to <code>records/</code>, with no download needed. The token stays in this browser only; visitors to the site can't upload. Files changed on GitHub are never overwritten.</p>
-    ${c.err ? `<p class="warnnote" style="margin:8px 0">⚠ ${esc(c.err)}</p>` : ''}
-    ${(() => { const k = upProblems().kept; return k.length ? `<p class="warnnote" style="margin:8px 0">⚠ Changed on GitHub, so left as is (not replaced or removed from here): ${k.map(esc).join(', ')}. The version on GitHub is kept; the one on this device stays in Event Data.</p>` : ''; })()}
+  const notUp = upNotUploaded(), kept = upProblems().kept, waiting = upPending(false, true).length;
+  modal(`<h2>Data Source</h2>
+    <p class="hint" style="margin-top:0">Saved on <b>this device only</b>.</p>
+    ${c.err ? `<p class="warnnote" style="margin:8px 0">⚠ Upload stopped: ${esc(c.err)}</p>` : ''}
+    ${kept.length ? `<p class="warnnote" style="margin:8px 0">⚠ Changed on GitHub, so left as is (not replaced or removed from here): ${kept.map(esc).join(', ')}. The version on GitHub is kept; the one on this device stays in Event Data.</p>` : ''}
+    <h3 class="dsh">Event Data</h3>
+    <div class="uprow"><label class="field"><span>Repo</span><input id="dsIn" value="${esc(repo)}" placeholder="owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+    <p class="hint">The public GitHub repo whose <code>records/</code> folder Event Data shows; results from this device upload there too. Blank = no Event Data. A link ending in <code>?data=owner/repo</code> sets it.</p>
+    <h3 class="dsh">Uploading <span>optional · leave the token empty on a viewing-only device</span></h3>
     <div class="uprow"><label class="field"><span>Token</span><input id="upTok" type="password" autocomplete="off" placeholder="${c.token ? '•••••••• saved (paste a new one to replace)' : 'github_pat_…'}"></label></div>
     <details class="uphelp"><summary>How to make the token</summary><ol>
       <li>On GitHub, open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b> (<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">open it</a>).</li>
       <li>Name it (e.g. "Hyrox iPad"), and choose an <b>Expiration</b>.</li>
-      <li><b>Repository access:</b> Only select repositories → <b>${esc(repo.split('/')[1] || 'your data repo')}</b>.</li>
+      <li><b>Repository access:</b> Only select repositories → <b>${esc(repo.split('/')[1] || 'the repo above')}</b>.</li>
       <li><b>Permissions → Repository permissions → Contents: Read and write</b>. Nothing else.</li>
       <li>Generate, copy it, paste it above, then Test.</li></ol>
-      <p class="hint">If this device is lost, delete the token on GitHub and it stops working at once.</p></details>
-    <p class="hint">Uploads go to this device's data source: <b>${repo ? esc(repo) : 'none set (Event Data → Data source)'}</b>.</p>
+      <p class="hint">The token stays in this browser only, so visitors to the site can't upload. If this device is lost, delete the token on GitHub and it stops working at once. Files changed on GitHub are never overwritten.</p></details>
     <div class="uprow"><label class="field"><span>Branch</span><input id="upBr" value="${esc(c.branch || 'main')}"></label></div>
     <label class="upchk"><input type="checkbox" id="upAuto" ${c.auto !== false ? 'checked' : ''}> Upload automatically when an event or Sim workout finishes</label>
-    <p class="hint" id="upStat">${c.token ? `Token saved on this device${c.since && c.auto !== false ? ` · auto-upload on since ${new Date(c.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.` : 'No token on this device: uploading is off.'}${q.length ? ` ${q.length} waiting to upload (will retry).` : ''}${upPending(false, true).length ? ` ${upPending(false, true).length} finished just now (uploads 30 s after finishing).` : ''}</p>
+    <p class="hint" id="upStat">${!repo ? 'No repo set: Event Data is empty and nothing uploads.' : c.token ? `Token saved: uploads go to <b>${esc(repo)}</b>${c.since && c.auto !== false ? `, automatically since ${new Date(c.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.` : 'No token: this device reads Event Data but doesn\'t upload.'}${q.length ? ` ${q.length} waiting to upload (will retry).` : ''}${c.token && waiting ? ` ${waiting} finishing up (uploads 30 s after finishing).` : ''}</p>
     <div class="btns" style="flex-wrap:wrap">
-      ${c.token ? '<button class="btn ghost danger" data-x="rm">Remove token</button>' : ''}
-      ${c.token && notUp.length ? `<button class="btn ghost" data-x="now">Upload ${notUp.length} not uploaded now</button>` : ''}
+      ${c.token ? '<button class="btn ghost danger" data-x="rm" style="margin-right:auto">Remove token</button>' : ''}
+      ${c.token && repo && notUp.length ? `<button class="btn ghost" data-x="now">Upload ${notUp.length} not uploaded now</button>` : ''}
       <button class="btn ghost" data-x="test">Test</button>
-      <button class="btn ghost" data-x="cancel">Close</button>
+      <button class="btn ghost" data-x="cancel">Cancel</button>
       <button class="btn" data-x="save">Save</button></div>`, (root, close) => {
     const val = id => root.querySelector('#' + id).value.trim();
     const draftCfg = () => ({ ...c, token: val('upTok') || c.token, repo: undefined, branch: val('upBr') || 'main', auto: root.querySelector('#upAuto').checked });
-    const stat = (t, bad) => { const el = root.querySelector('#upStat'); el.textContent = t; el.style.color = bad ? '#f2b33d' : ''; };
+    const norm = v => v.replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+    const stat = (t, bad) => { const el = root.querySelector('#upStat'); el.innerHTML = t; el.style.color = bad ? '#f2b33d' : ''; };
+    /** Can the repo be read (public), and can the token (if any) write to it? */
+    const check = async (r, d) => {
+      const pub = await fetch(`https://api.github.com/repos/${r}`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      if (pub.status === 404) return [`Can't find a public repo called <b>${esc(r)}</b>. Check the spelling, and that it's public.`, true];
+      if (!pub.ok) return [`GitHub didn't answer (HTTP ${pub.status}). Try again in a minute.`, true];
+      const recs0 = await fetch(`https://api.github.com/repos/${r}/contents/records`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      const rd = recs0.ok ? `✓ Event Data can read <b>${esc(r)}</b>.` : `✓ <b>${esc(r)}</b> found, but it has no <code>records/</code> folder yet (it's created with the first upload).`;
+      if (!d.token) return [`${rd} No token, so this device won't upload.`, false];
+      const res = await fetch(`https://api.github.com/repos/${r}`, { headers: upHeaders(d), cache: 'no-store' });
+      if (res.status === 401) return [`${rd} But GitHub refused the token (check it was copied in full, or that it hasn't expired).`, true];
+      if (!res.ok) return [`${rd} But this token can't see ${esc(r)} (HTTP ${res.status}). Check its Repository access.`, true];
+      const j = await res.json();
+      return j.permissions && j.permissions.push ? [`${rd} ✓ This token can save to it.`, false] : [`${rd} But this token can only read it. Set Contents to Read and write.`, true];
+    };
     root.querySelector('[data-x=cancel]').onclick = close;
     root.querySelector('[data-x=test]').onclick = async () => {
-      const d = draftCfg(); if (!d.token) return stat('Paste a token first.', true);
+      const r = norm(val('dsIn'));
+      if (!r) return stat('Enter the repo first (owner/repo).', true);
+      if (!DS_RE.test(r)) return stat('Enter the repo as owner/repo, for example wonjjo/hyrox-training.', true);
       stat('Testing…');
-      if (!repo) return stat('Set a data source first (Event Data → Data source).', true);
-      try {
-        const res = await fetch(`https://api.github.com/repos/${repo}`, { headers: upHeaders(d), cache: 'no-store' });
-        if (!res.ok) return stat(res.status === 401 ? 'GitHub refused the token (check it was copied in full, or that it has not expired).' : `This token can't see ${repo} (HTTP ${res.status}). Check Repository access.`, true);
-        const j = await res.json();
-        stat(j.permissions && j.permissions.push ? `✓ Connected: this token can save to ${j.full_name}.` : `This token can read ${j.full_name} but not write. Set Contents to Read and write.`, !(j.permissions && j.permissions.push));
-      } catch (e) { stat('No connection to GitHub. Check the internet connection.', true); }
+      try { const [t, bad] = await check(r, draftCfg()); stat(t, bad); } catch (e) { stat('No connection to GitHub. Check the internet connection.', true); }
     };
     root.querySelector('[data-x=save]').onclick = () => {
-      const d = draftCfg();
-      if (!d.token) { stat('Paste a token first.', true); return; }
-      if (d.auto && (!c.auto || !c.since || !c.token)) d.since = Date.now(); // auto-upload covers work finished from now on
-      d.err = null; save(KEY_UP, d); close(); toast(d.auto ? 'Saved: finished events and workouts will upload automatically' : 'Saved: use Upload now in Upload settings');
-      upKick(0); render();
+      const r = norm(val('dsIn'));
+      if (r && !DS_RE.test(r)) return stat('Enter the repo as owner/repo, for example wonjjo/hyrox-training.', true);
+      const changed = r !== repo, d = draftCfg();
+      setDataRepo(r);
+      if (d.token) {
+        if (d.auto && (!c.auto || !c.since || !c.token)) d.since = Date.now(); // auto-upload covers work finished from now on
+        d.err = null; save(KEY_UP, d);
+        if (changed && r) check(r, d).then(([t, bad]) => { if (bad && /token/.test(t)) { save(KEY_UP, { ...load(KEY_UP), err: `This token can't save to ${r}. Open Data Source and enter a token for that repo.` }); render(); } }).catch(() => {});
+      }
+      close(); loadRecords(true); upKick(0); render();
     };
     const rm = root.querySelector('[data-x=rm]');
-    if (rm) rm.onclick = () => { close(); confirmModal('Remove the token?', 'Uploading stops on this device. (To revoke it everywhere, delete it on GitHub too.)', 'Remove', () => { localStorage.removeItem(KEY_UP); toast('Token removed from this device'); render(); }, true); };
+    if (rm) rm.onclick = () => { close(); confirmModal('Remove the token?', 'Uploading stops on this device; Event Data still reads the repo. (To revoke the token everywhere, delete it on GitHub too.)', 'Remove', () => { localStorage.removeItem(KEY_UP); render(); }, true); };
     const now = root.querySelector('[data-x=now]');
     if (now) now.onclick = () => { upEnqueue(notUp); close(); upRun(); render(); };
+    (root.closest('.modal') || root.querySelector('.modal') || root).style.width = 'min(600px, 100%)';
+    if (!repo) root.querySelector('#dsIn').focus();
   });
 }
+const upSettings = dsSettings; // older entry points (the ⚠ notes in the ••• menus) open the same window
 
 async function openLocalFiles(fileList) {
   let ok = 0;
@@ -2659,7 +2670,7 @@ const pct = v => v == null ? '–' : `${Math.round(v * 100)}%`;
 function recordsStatusNote() {
   if (recs.status !== 'ready') return `<p class="note">Loading event data…</p>`;
   const out = [];
-  if (!dataRepo()) out.push(`No data source on this device, so there's no saved Event Data. Tap <b>Data source</b> above and enter the GitHub repo (owner/repo) that holds your <code>records/</code>, or open the app with <code>?data=owner/repo</code> at the end of its address.`);
+  if (!dataRepo()) out.push(`No data source on this device, so there's no saved Event Data. Tap <b>Data Source</b> above and enter the GitHub repo (owner/repo) that holds your <code>records/</code>, or open the app with <code>?data=owner/repo</code> at the end of its address.`);
   else if (recs.note === 'nolist') out.push(`Couldn't list the <code>records/</code> folder in <b>${esc(dataRepo())}</b>. Check the repo name and that it's public, or GitHub's API may be busy; try Refresh in a few minutes.`);
   else if (!recs.list.length && recCat === 'scramble') out.push(`No records yet. Add the CSV from each finished event to the <code>records/</code> folder in the GitHub repo.`);
   if (recs.errors.length) out.push(`Some files couldn't be read: ${recs.errors.map(esc).join('; ')}`);
@@ -2692,9 +2703,8 @@ function renderRecords() {
           return [un ? `+${un} unfinished` : '', dq ? `+${dq} DQ` : ''].filter(Boolean).map(t => ` (${t})`).join(''); })()} · ${G.athletes.length} athletes${recs.local.length ? ` · ${recs.local.length} opened on this device` : ''}`}</div></div>
       <div class="btns">
         ${ev.start && !ev.end ? '<button class="btn ghost" data-act="back">Back to event</button>' : '<button class="btn ghost" data-act="home">← Home</button>'}
-        <button class="btn ghost" data-act="dataSource" title="Where Event Data comes from on this device">${dataRepo() ? `Data: ${esc(dataRepo())}` : '⚠ Data source'}</button>
+        <button class="btn ghost" data-act="dataSource">Data Source</button>
         <button class="btn ghost" data-act="refreshRecords">Refresh</button>
-        <button class="btn ghost" data-act="upSettings">${upCfg() ? (upCfg().err ? '⚠ Upload' : upCfg().auto !== false ? '☁ Auto-upload on' : '☁ Upload') : '☁ Upload setup'}</button>
         ${upCfg() ? (() => { const n = upNotUploaded().length, busy = (load(KEY_UPQ) || []).some(x => !x.del);
           return `<button class="btn ghost" data-act="upNotUp" ${n && !busy ? '' : 'disabled'}>${busy ? '⏳ Uploading…' : n ? `⬆ Upload ${n} not uploaded` : '✓ All uploaded'}</button>`; })() : ''}
         <label class="btn ghost filebtn">Open CSV files<input type="file" accept=".csv,text/csv" multiple data-files hidden></label>
@@ -3132,7 +3142,7 @@ function tSaveStatus(a) {
   let t, cls = 'ok';
   if (d && d.conflict) { t = 'A different version of this result is in records/ (changed on GitHub). The one on this device is kept in Event Data.'; cls = 'warn'; }
   else if (inRecs || (d && d.h === upHash(tCsv(a)))) t = '✓ Uploaded to records/: saved for good.';
-  else if (c && c.err) { t = `⚠ Upload stopped: ${esc(c.err)} Saved on this iPad for now; fix it in Upload settings (••• menu or Event Data).`; cls = 'warn'; }
+  else if (c && c.err) { t = `⚠ Upload stopped: ${esc(c.err)} Saved on this iPad for now; fix it in Data Source (••• menu or Event Data).`; cls = 'warn'; }
   else if (c && q) { t = '⏳ Waiting to upload (no connection yet; it retries).'; cls = 'warn'; }
   else if (c && c.auto !== false && a.end >= (c.since || 0)) t = '⏳ Uploads to records/ 30 s after finishing.';
   else { t = `Not uploaded yet: saved on this iPad (Event Data, marked Not uploaded).${a.dl ? ' CSV downloaded.' : ''} ${c ? 'Use Upload now in Event Data → Upload.' : 'Set up Upload in Event Data, or download the CSV, to keep it for good.'}`; cls = 'warn'; }
@@ -4071,7 +4081,7 @@ $app.addEventListener('click', e => {
         'Clear and continue', () => { ev = freshEvent(); applyConfig(); save(KEY_EVENT, ev); view = 'event'; render(); }, true); break;
     case 'menu': openMenu(); break;
     case 'csv': downloadCSV(); break;
-    case 'upSettings': upSettings(); break;
+    case 'upSettings': dsSettings(); break;
     case 'delRec': { const D = allEvents().find(d => d.id === reportId); if (D) upDeleteDialog(D, `${D.bd ? 'Hyrox Shuffle' : 'Hyrox Scramble'} · ${evDate(D)} · ${evTime(D)} · ${evSetup(D)}`, () => { view = 'records'; render(); window.scrollTo(0, 0); }); break; }
     case 'records': if (b.dataset.cat) { recCat = b.dataset.cat; recTab = 'events'; tRecTab = 'workouts'; tRecFilter = 'all'; } view = 'records'; render(); window.scrollTo(0, 0); break;
     case 'backRecords': view = 'records'; render(); window.scrollTo(0, 0); break;
