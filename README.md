@@ -216,6 +216,10 @@ The current event, and every event in Event Data, uses the same report:
   - ✕ Close returns to the report
 - **Athletes:** blocks, share, Hyrox equivalent, working time, average run and station split, fastest split and time done before the finish.
 - **Work is weighted by typical block time.** Share, Hyrox equivalent, Load (per event and on average), Work done on an athlete's page, the Hyrox column in Athlete careers and the Most work leaderboard all weigh each block by the same times Shuffle's default deal uses: the median split of each block type over every finished Scramble and Shuffle event (starting estimates fill any block type with fewer than 4 results). A run counts for about five Farmers Carry laps, so an athlete who did fewer but longer blocks isn't shown as carrying less. One Hyrox = the weight of its 43 blocks, so a finished team still adds up to exactly its Hyrox count. Block counts are still shown as plain counts. As more events are recorded the weights (and so these numbers) shift a little, the same way Shuffle's default times do.
+- **Work by station** (spider chart): one spoke per station and one shape per athlete, in their colors. Each spoke is on a relative scale, since runs take far longer than stations and one athlete may do every run:
+  - **Share** (default): the athlete's share of the station's blocks (distance or reps, not time, so a fast athlete isn't shrunk for being fast). 100% = they did all of it.
+  - **Pace vs team:** the team's average split there ÷ the athlete's. The dashed ring is the team average; further out = faster. Stations they didn't do sit at the center (hollow dot).
+  - Tap or hover a point for the numbers. The names beside it (with working time) toggle athletes on and off, any mix; **Show all** brings everyone back. On phones the names sit under the chart.
 - **Stations:** for each block type, the average, fastest and slowest split, plus each athlete's average × blocks, with the best average highlighted.
 - **Full log:** every tap, folded away until you tap to show it.
 
