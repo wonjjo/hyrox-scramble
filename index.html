@@ -88,12 +88,13 @@
   .seg button.on { background: var(--surface-3); color: var(--text-primary); }
   .radarwrap { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 20px; align-items: center; }
   .radar { position: relative; }
-  .rdlegend { display: flex; flex-direction: column; gap: 8px; }
+  .rdlegend { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto; }
   .rdchip { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid transparent; border-radius: 10px; padding: 10px 12px; color: var(--text-primary); font: inherit; font-size: 16px; text-align: left; }
   .rdchip i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
   .rdchip span { flex: 1; font-weight: 600; } .rdchip b { font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .rdchip.off { opacity: .4; } .rdchip.off i { background: transparent !important; box-shadow: inset 0 0 0 2px var(--text-secondary); }
-  .linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; padding: 0 0 0 4px; }
+  .rdbtns { display: flex; gap: 8px; } .rdbtns:empty { display: none; }
+  .linkbtn { border: 0; background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
   @media (max-width: 700px) { .radarwrap { grid-template-columns: 1fr; } .rdlegend { flex-direction: row; flex-wrap: wrap; } .rdchip { flex: 1 1 40%; } }
   .uplist { margin: 6px 0 14px; padding-left: 20px; font-size: 14px; color: var(--text-secondary); max-height: 40vh; overflow: auto; }
   .uplist li { margin: 3px 0; word-break: break-all; }
@@ -1996,64 +1997,97 @@ function renderReport(D, opts = {}) {
   drawRadar(document.getElementById('radar'), E, D);
 }
 
-/** Spider chart, one shape per athlete, one spoke per station. Stations take very different times (runs are long, and in a
- *  Scramble one athlete may do every run), so each spoke is on a relative scale that is the same for all stations:
- *  Share = the athlete's part of the work done at that station, by blocks (each block is a fixed distance or rep count), 0–100%. Pace = team average split there ÷ the athlete's
- *  average split (100% = team average, further out = faster). Athletes in the legend toggle on and off. */
-function drawRadar(el, E, D) {
-  const wrap = el.closest('.card'), legend = wrap.querySelector('#radarLegend'), hint = wrap.querySelector('#radarHint');
-  const team = BLOCKS.map(b => { const l = E.filter(r => r.b === b.key); const sum = l.reduce((a, r) => a + r.split, 0); return { n: l.length, sum, avg: l.length ? sum / l.length : 0 }; });
-  const data = Array.from({ length: D.N }, (_, m) => BLOCKS.map((b, i) => { const l = E.filter(r => r.m === m && r.b === b.key); const sum = l.reduce((a, r) => a + r.split, 0), avg = l.length ? sum / l.length : 0;
-    return { n: l.length, sum, avg, share: team[i].n ? l.length / team[i].n : 0, pace: avg ? team[i].avg / avg : 0 }; }));
-  let mode = 'share'; const shown = new Set(Array.from({ length: D.N }, (_, m) => m));
-  const pct = v => Math.round(v * 100) + '%';
+/** Spider chart core, shared by the Scramble report and Sim Event Data. S: { labels (spoke names), series: [{ name, color, sub,
+ *  vals: [number|null] (0..top; null = not done → center, hollow dot), tips: [html] }], top, rings: [values], avgRing (value drawn
+ *  dashed and labelled), avgLabel, ringFmt, shown: Set of series indexes, note (legend footnote) }. Names toggle on and off, any mix. */
+function spider(el, legend, S) {
   const draw = () => {
-    hint.innerHTML = mode === 'share'
-      ? 'Each athlete’s share of the work at each station: blocks done (distance or reps), not time, so going faster doesn’t shrink it. Further out = they did more of that station.'
-      : 'Each athlete’s average split compared with the team’s at that station. The dashed ring is the team average; further out = faster. Stations an athlete didn’t do sit at the center (hollow dot).';
-    const W = Math.min(el.clientWidth || 520, 560), H = W * 0.86, cx = W / 2, cy = H / 2 + 6, Rr = Math.min(W, H) / 2 - 46;
-    const top = mode === 'share' ? 1 : Math.max(1.25, Math.ceil(Math.max(...data.flat().map(x => x.pace)) * 4) / 4);
-    const rings = mode === 'share' ? [0.25, 0.5, 0.75, 1] : Array.from({ length: Math.round(top * 4) }, (_, k) => (k + 1) / 4).filter(v => v >= 0.5);
-    const ang = i => -Math.PI / 2 + (i * 2 * Math.PI) / BLOCKS.length;
-    const pt = (i, v) => [cx + Math.cos(ang(i)) * Rr * (v / top), cy + Math.sin(ang(i)) * Rr * (v / top)];
+    const W = Math.min(el.clientWidth || 520, 560), H = W * 0.86, cx = W / 2, cy = H / 2 + 6, Rr = Math.min(W, H) / 2 - 46, K = S.labels.length;
+    const ang = i => -Math.PI / 2 + (i * 2 * Math.PI) / K;
+    const pt = (i, v) => [cx + Math.cos(ang(i)) * Rr * (v / S.top), cy + Math.sin(ang(i)) * Rr * (v / S.top)];
     let g = '';
-    rings.forEach(v => {
-      const avgRing = mode === 'pace' && v === 1;
-      g += `<polygon points="${BLOCKS.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="${avgRing ? '#75736c' : '#2a2a2a'}" stroke-width="1" ${avgRing ? 'stroke-dasharray="4 4"' : ''}/>`;
-      const [lx, ly] = pt(0, v); g += `<text x="${lx + 5}" y="${ly + 4}" fill="${avgRing ? '#a6a39a' : '#75736c'}" font-size="11">${avgRing ? 'team avg' : pct(v)}</text>`;
+    S.rings.forEach(v => {
+      const av = S.avgRing != null && Math.abs(v - S.avgRing) < 1e-9;
+      g += `<polygon points="${S.labels.map((_, i) => pt(i, v).join(',')).join(' ')}" fill="none" stroke="${av ? '#75736c' : '#2a2a2a'}" stroke-width="1" ${av ? 'stroke-dasharray="4 4"' : ''}/>`;
+      const la = ang(0) + Math.PI / K, lr = Rr * (v / S.top) * Math.cos(Math.PI / K); g += `<text x="${cx + Math.cos(la) * lr + 4}" y="${cy + Math.sin(la) * lr - 4}" fill="${av ? '#a6a39a' : '#75736c'}" font-size="11">${av ? S.avgLabel : S.ringFmt(v)}</text>`; // between the first two spokes, clear of the dots
     });
-    BLOCKS.forEach((b, i) => {
-      const [x2, y2] = pt(i, top); g += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#2a2a2a" stroke-width="1"/>`;
-      const [tx, ty] = pt(i, top * 1.13), c = Math.cos(ang(i));
-      g += `<text x="${tx}" y="${ty + 4}" fill="#a6a39a" font-size="13" font-weight="600" text-anchor="${Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end'}">${BLOCK_SHORT[b.key]}</text>`;
+    S.labels.forEach((lab, i) => {
+      const [x2, y2] = pt(i, S.top); g += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#2a2a2a" stroke-width="1"/>`;
+      const [tx, ty] = pt(i, S.top * 1.13), c = Math.cos(ang(i));
+      g += `<text x="${tx}" y="${ty + 4}" fill="#a6a39a" font-size="13" font-weight="600" text-anchor="${Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end'}">${esc(lab)}</text>`;
     });
-    const order = Array.from({ length: D.N }, (_, m) => m).filter(m => shown.has(m));
-    order.forEach(m => { const col = MEMBER_COLORS[m] || '#75736c', P = data[m].map((x, i) => pt(i, x[mode]));
-      g += `<polygon points="${P.map(p => p.join(',')).join(' ')}" fill="${col}" fill-opacity="${order.length > 2 ? 0.10 : 0.20}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`; });
-    order.forEach(m => { const col = MEMBER_COLORS[m] || '#75736c';
-      data[m].forEach((x, i) => { const [px, py] = pt(i, x[mode]); g += `<circle cx="${px}" cy="${py}" r="4.5" fill="${x.n ? col : '#121212'}" stroke="${x.n ? '#121212' : col}" stroke-width="2" data-m="${m}" data-i="${i}"/>`; }); });
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto">${g}</svg>`;
-    legend.innerHTML = Array.from({ length: D.N }, (_, m) => { const tot = data[m].reduce((a, x) => a + x.sum, 0);
-      return `<button class="rdchip${shown.has(m) ? '' : ' off'}" data-m="${m}" aria-pressed="${shown.has(m)}"><i style="background:${MEMBER_COLORS[m]}"></i><span>${esc(D.names[m])}</span><b>${fmt(tot)}</b></button>`; }).join('')
-      + `<p class="hint" style="margin:6px 0 0">Working time. Tap names to show or hide them.${shown.size < D.N ? ' <button class="linkbtn" data-all>Show all</button>' : ''}</p>`;
-    legend.querySelectorAll('.rdchip').forEach(b => b.onclick = () => { const m = +b.dataset.m; shown.has(m) ? shown.delete(m) : shown.add(m); draw(); });
-    const all = legend.querySelector('[data-all]'); if (all) all.onclick = () => { for (let m = 0; m < D.N; m++) shown.add(m); draw(); };
+    const order = S.series.map((_, m) => m).filter(m => S.shown.has(m));
+    order.forEach(m => { const se = S.series[m], P = se.vals.map((v, i) => pt(i, v || 0));
+      g += `<polygon points="${P.map(p => p.join(',')).join(' ')}" fill="${se.color}" fill-opacity="${order.length > 2 ? 0.10 : 0.20}" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`; });
+    order.forEach(m => { const se = S.series[m];
+      se.vals.forEach((v, i) => { const [px, py] = pt(i, v || 0); g += `<circle cx="${px}" cy="${py}" r="4.5" fill="${v != null ? se.color : '#121212'}" stroke="${v != null ? '#121212' : se.color}" stroke-width="2" data-m="${m}" data-i="${i}"/>`; }); });
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto;width:${W}px;max-width:100%;height:auto">${g}</svg>`;
+    legend.innerHTML = S.series.map((se, m) => `<button class="rdchip${S.shown.has(m) ? '' : ' off'}" data-m="${m}" aria-pressed="${S.shown.has(m)}"><i style="background:${se.color}"></i><span>${esc(se.name)}</span><b>${se.sub}</b></button>`).join('')
+      + `<p class="hint" style="margin:6px 0 0">${S.note} Tap names to show or hide them.</p><div class="rdbtns">${S.shown.size < S.series.length ? '<button class="linkbtn" data-all>Show all</button>' : ''}${S.shown.size ? '<button class="linkbtn" data-none>Clear</button>' : ''}</div>`;
+    legend.querySelectorAll('.rdchip').forEach(b => b.onclick = () => { const m = +b.dataset.m; S.shown.has(m) ? S.shown.delete(m) : S.shown.add(m); draw(); });
+    const all = legend.querySelector('[data-all]'); if (all) all.onclick = () => { S.series.forEach((_, m) => S.shown.add(m)); draw(); };
+    const none = legend.querySelector('[data-none]'); if (none) none.onclick = () => { S.shown.clear(); draw(); };
     const svg = el.querySelector('svg'), dots = [...svg.querySelectorAll('circle')];
     const show = e2 => {
       const box = svg.getBoundingClientRect(), sx = (e2.clientX - box.left) * W / box.width, sy = (e2.clientY - box.top) * H / box.height;
       let best = null, bd = 28 * 28;
       dots.forEach(c => { const d = (c.cx.baseVal.value - sx) ** 2 + (c.cy.baseVal.value - sy) ** 2; if (d < bd) { bd = d; best = c; } });
       if (!best) return hideTip(el);
-      const m = +best.dataset.m, i = +best.dataset.i, x = data[m][i], b = BLOCKS[i], t = team[i];
-      const body = !x.n ? `none done (team: ${fmt(t.sum)} over ${t.n})`
-        : mode === 'share' ? `${x.n} of ${t.n} ${b.name} blocks (${pct(x.share)})<br>${fmt(x.sum)} working there · avg ${fmt(x.avg)}`
-        : `avg ${fmt(x.avg)} vs team ${fmt(t.avg)}<br>${Math.abs(x.pace - 1) < 0.005 ? 'same as the team' : `${pct(Math.abs(x.pace - 1))} ${x.pace > 1 ? 'faster' : 'slower'}`} · ${x.n} block${x.n > 1 ? 's' : ''}`;
-      tipAt(el, `<b>${esc(D.names[m])}</b> · ${b.name}<br>${body}`, best.cx.baseVal.value * box.width / W + (box.left - el.getBoundingClientRect().left), best.cy.baseVal.value * box.height / H);
+      const se = S.series[+best.dataset.m];
+      tipAt(el, `<b>${esc(se.name)}</b> · ${se.tips[+best.dataset.i]}`, best.cx.baseVal.value * box.width / W + (box.left - el.getBoundingClientRect().left), best.cy.baseVal.value * box.height / H);
     };
     svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show); svg.addEventListener('pointerleave', () => hideTip(el));
   };
-  wrap.querySelectorAll('#radarMode button').forEach(b => b.onclick = () => { mode = b.dataset.m; wrap.querySelectorAll('#radarMode button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
   draw();
+}
+/** Rings for a pace index (reference ÷ athlete; 1 = the reference): 50% up to the outermost value, in 25% steps. */
+const paceScale = vals => { const top = Math.max(1.25, Math.ceil(Math.max(1, ...vals.filter(v => v != null)) * 4) / 4);
+  return { top, rings: Array.from({ length: Math.round(top * 4) }, (_, k) => (k + 1) / 4).filter(v => v >= 0.5), avgRing: 1, ringFmt: v => Math.round(v * 100) + '%' }; };
+const paceWord = x => Math.abs(x - 1) < 0.005 ? 'the same' : `${Math.round(Math.abs(x - 1) * 100)}% ${x > 1 ? 'faster' : 'slower'}`;
+
+/** Scramble report spider: one shape per athlete, one spoke per station. Each spoke is on a relative scale (runs take far
+ *  longer than stations, and one athlete may do every run). Share = the athlete's part of the station's blocks (each block is a
+ *  fixed distance or rep count), 0–100%. Pace = team average split there ÷ the athlete's (100% = team average, further out = faster). */
+function drawRadar(el, E, D) {
+  const wrap = el.closest('.card'), legend = wrap.querySelector('#radarLegend'), hint = wrap.querySelector('#radarHint');
+  const team = BLOCKS.map(b => { const l = E.filter(r => r.b === b.key); const sum = l.reduce((a, r) => a + r.split, 0); return { n: l.length, sum, avg: l.length ? sum / l.length : 0 }; });
+  const data = Array.from({ length: D.N }, (_, m) => BLOCKS.map((b, i) => { const l = E.filter(r => r.m === m && r.b === b.key); const sum = l.reduce((a, r) => a + r.split, 0), avg = l.length ? sum / l.length : 0;
+    return { n: l.length, sum, avg, share: team[i].n ? l.length / team[i].n : 0, pace: avg ? team[i].avg / avg : null }; }));
+  const shown = new Set(data.map((_, m) => m));
+  const draw = mode => {
+    hint.textContent = mode === 'share'
+      ? 'Each athlete’s share of the work at each station: blocks done (distance or reps), not time, so going faster doesn’t shrink it. Further out = they did more of that station.'
+      : 'Each athlete’s average split compared with the team’s at that station. The dashed ring is the team average; further out = faster. Stations an athlete didn’t do sit at the center (hollow dot).';
+    const sc = mode === 'share' ? { top: 1, rings: [0.25, 0.5, 0.75, 1], avgRing: null, ringFmt: v => Math.round(v * 100) + '%' } : paceScale(data.flat().map(x => x.pace));
+    spider(el, legend, { ...sc, avgLabel: 'team avg', labels: BLOCKS.map(b => BLOCK_SHORT[b.key]), shown, note: 'Working time.',
+      series: data.map((row, m) => ({ name: D.names[m], color: MEMBER_COLORS[m] || '#75736c', sub: fmt(row.reduce((a, x) => a + x.sum, 0)),
+        vals: row.map(x => mode === 'share' ? (x.n ? x.share : null) : x.pace),
+        tips: row.map((x, i) => { const b = BLOCKS[i], t = team[i];
+          return `${b.name}<br>${!x.n ? `none done (team: ${t.n} block${t.n === 1 ? '' : 's'})` : mode === 'share' ? `${x.n} of ${t.n} ${b.name} blocks (${Math.round(x.share * 100)}%)<br>${fmt(x.sum)} working there · avg ${fmt(x.avg)}` : `avg ${fmt(x.avg)} vs team ${fmt(t.avg)}<br>${paceWord(x.pace)} · ${x.n} block${x.n > 1 ? 's' : ''}`}`; }) })) });
+  };
+  wrap.querySelectorAll('#radarMode button').forEach(b => b.onclick = () => { wrap.querySelectorAll('#radarMode button').forEach(x => x.classList.toggle('on', x === b)); draw(b.dataset.m); });
+  draw('share');
+}
+
+/** Sim Event Data → Stations: athletes (or doubles teams) compared station by station. Each spoke is the average per full volume
+ *  of everyone (the Avg column) ÷ the athlete's average there; runs use pace per km. Starts with the two with most workouts. */
+function simSpiderCard(T) {
+  const ath = T.athletes.filter(P => P.fin.length).sort((x, y) => y.fin.length - x.fin.length);
+  if (!ath.length) return '';
+  const keys = ['run', ...T_STATIONS], all = T.fin.flatMap(W => [...tM(W).runs, ...tM(W).sts]);
+  const ref = keys.map(k => { const l = all.filter(r => r.b === k).map(r => r.perFull); return l.length ? avgOf(l) : null; });
+  const series = ath.map((P, pi) => {
+    const mine = keys.map(k => P.fin.flatMap(W => (k === 'run' ? tM(W).runs : tM(W).sts.filter(r => r.b === k)).map(r => r.perFull)));
+    const avg = mine.map(l => l.length ? avgOf(l) : null);
+    return { name: P.name, color: P.color || MEMBER_COLORS[pi % MEMBER_COLORS.length], sub: `${P.fin.length} workout${P.fin.length === 1 ? '' : 's'}`,
+      vals: avg.map((v, i) => v && ref[i] ? ref[i] / v : null),
+      tips: keys.map((k, i) => `${k === 'run' ? 'Run pace' : BLOCK[k].name}<br>${avg[i] == null ? 'none done yet'
+        : `avg ${k === 'run' ? tPace(avg[i]) : fmt(avg[i])} vs everyone ${k === 'run' ? tPace(ref[i]) : fmt(ref[i])}<br>${paceWord(ref[i] / avg[i])} · ${mine[i].length} ${k === 'run' ? 'run' : 'time'}${mine[i].length === 1 ? '' : 's'}`}`) };
+  });
+  const id = 'simSpider' + T.cat;
+  return `<section class="card"><h2>${T.noun[2]} compared by station</h2>
+    <p class="hint">Each ${T.cat === 'doubles' ? 'team' : 'athlete'}’s average per full volume compared with everyone’s (the Avg column above; runs: pace per km). The dashed ring is that average; further out = faster. Stations not done yet sit at the center (hollow dot).</p>
+    <div class="radarwrap">${chartBox(id, { draw: el => spider(el, el.closest('.radarwrap').querySelector('.rdlegend'), { ...paceScale(series.flatMap(x => x.vals)), avgLabel: 'everyone', labels: keys.map(k => BLOCK_SHORT[k]), series, shown: new Set(series.map((_, m) => m).slice(0, 2)), note: '' }) }).replace('class="chart"', 'class="chart radar"')}<div class="rdlegend"></div></div></section>`;
 }
 
 /* ================= Charts ================= */
@@ -2801,7 +2835,7 @@ function renderRecords() {
     ${recCat === 'blind' && !G.evs.length ? `<section class="card"><h2>Hyrox Shuffle</h2><p class="hint">No Shuffle events yet. Start one from <b>Hyrox Shuffle</b> on the home page. Shuffle events are kept separate from Scramble ones here, though their splits still count toward the default work points and each athlete's All events view.</p></section>` : isSc ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${recTab === k ? 'on' : ''}" data-act="rtab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${body}` : tRecordsBody(T)}
   </div>`;
-  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
+  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) (cfg.draw ? cfg.draw(el) : lineChart(el, cfg)); });
 }
 
 function recEvents(G) {
@@ -2949,7 +2983,7 @@ function renderAthlete(k) {
       <div class="tablewrap"><table><thead><tr><th>Date</th><th>Setup</th><th class="num">Blocks</th><th class="num">Load</th><th class="num">Avg run</th><th class="num">Avg station</th><th class="num">Done before finish</th><th class="num">Team solo-eq.</th></tr></thead><tbody>${evRows}</tbody></table></div></section>
     ${allEventsSection(k, 'sae')}${tDoublesLinks(k)}
   </div>`;
-  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
+  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) (cfg.draw ? cfg.draw(el) : lineChart(el, cfg)); });
 }
 
 /* =====================================================================
@@ -3983,6 +4017,7 @@ function tRecStations(T) {
   const matrix = ath.map((P, pi) => `<tr class="click" data-tact="openTAth" data-k="${esc(P.key)}"><td>${tWho(P)}</td>${avgs[pi].map((v, i) => v == null ? '<td class="num muted">–</td>' : `<td class="num${v === colBest[i] && ath.length > 1 ? ' best' : ''}">${fmt(v)}</td>`).join('')}</tr>`).join('');
   return `<section class="card"><h2>Stations, per full volume</h2><p class="hint">Every split is scaled to the full Hyrox volume (a 50% SkiErg in 2:15 counts as 4:30) and includes the transition. Typical is the stand-in used in projections until an athlete has their own average.</p>
     <div class="tablewrap"><table><thead><tr><th>Station</th><th class="num">Done</th><th class="num">Avg</th><th class="num">Typical</th><th class="num">🥇 Fastest</th><th class="num">🥈 2nd</th><th class="num">🥉 3rd</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+    ${simSpiderCard(T)}
     ${ath.length ? `<section class="card"><h2>${T.noun[2]} × stations</h2><p class="hint">Each athlete's average per full volume. The fastest average for each station is highlighted.</p>
     <div class="tablewrap"><table><thead><tr><th>${T.noun[1]}</th>${T_STATIONS.map(k => `<th class="num">${BLOCK[k].abbr}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div></section>` : ''}`;
 }
@@ -4058,7 +4093,7 @@ function renderTAthlete(k) {
     <section class="card"><h2>Workouts</h2><p class="hint">Tap a workout for its full result.</p>
       <div class="tablewrap"><table><thead><tr><th>Date</th><th>Workout</th><th class="num">Time</th><th class="num">Run pace</th><th class="num">Volume</th><th class="num">Projected</th><th></th></tr></thead><tbody>${wRows}</tbody></table></div></section>
   </div>`;
-  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) lineChart(el, cfg); });
+  pendingCharts.forEach(([id, cfg]) => { const el = document.getElementById(id); if (el) (cfg.draw ? cfg.draw(el) : lineChart(el, cfg)); });
 }
 
 /* ---------- All events: the measures that mean the same in Scramble and the Timer ---------- */
