@@ -115,7 +115,8 @@ The team does the same blocks as in Scramble, but they are **dealt to the athlet
   - **Pass** and **Done ✓** side by side, the same size;
   - the hidden-card count and their last split.
   - Before Start, cards show how many cards are dealt, face down, and that athlete's share of the work.
-- **Done** logs the block and reveals the next card, briefly showing the split.
+- **Card timer:** the bottom right of each card face shows the time on the current card, counted from when it was revealed (so it matches the split that's recorded, including after a Pass or Claim).
+- **Done** logs the block and reveals the next card. The card timer holds the finished split in green (✓ 3:13) for about 2 seconds, then fades into the new card's running time; nothing covers the card. Pass, Claim, Undo and Redo show a short note there the same way.
 - **Pass** puts the current block back into the athlete's own hidden list at a random later spot and draws the next one. It's disabled on the last card or when no passes are left.
 - **Equipment** (1 sled shared by push and pull, 2 SkiErgs, 2 rowers, 2 wall ball targets): whoever drew a card needing it first holds it; later ones wait. When the equipment is taken, Pass turns amber and says why ("Pass · sled busy"). It updates on every tap. The app only knows taps, not where people stand.
 - **All done:** a finished athlete's card shows **✓ All done** and, optionally, **Claim a hidden card** from any teammate with hidden cards (their hidden count and estimated time left are shown). A claim takes a random hidden card, never the one they're on, and it counts for the claimer.

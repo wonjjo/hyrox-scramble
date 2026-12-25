@@ -347,10 +347,19 @@
   .bdfin .claim { border-radius: 10px; background: var(--surface-2); color: var(--text-primary); font-size: 15px; font-weight: 700; padding: 8px 10px; text-align: left; }
   .bdfin .claim .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
   .bdfin .claim small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-top: 1px; }
-  .bdflash { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); background: rgba(10, 10, 10, 0.86); color: #fff; font-size: 24px; font-weight: 800; border-radius: 14px; padding: 12px 20px; opacity: 0; pointer-events: none; white-space: nowrap; }
-  .bdflash.show { animation: bdfl 1.6s ease-out; }
-  @keyframes bdfl { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  /* Card timer (bottom right of the card): time on the current card. After Done / Pass / Claim / Undo it holds a short note
+     (✓ and the split, in green, for Done) and then fades back to the running time. */
+  .bdct { position: absolute; right: 14px; bottom: 10px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; pointer-events: none; display: grid; justify-items: end; }
+  .bdct > * { grid-area: 1 / 1; }
+  .bdct .held { opacity: 0; color: var(--text-primary); }
+  .bdct .held.ok { color: var(--good); }
+  .bdct.hold .held { animation: bdhold 2.6s ease-out var(--d, 0ms) forwards; }
+  .bdct.hold .run { animation: bdrun 2.6s ease-out var(--d, 0ms) forwards; }
+  @keyframes bdhold { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes bdrun { 0%, 65% { opacity: 0; } 100% { opacity: 1; } }
+  .bdcard.fin .bdct { bottom: 14px; right: 18px; }
   .bdboard.dense .bdpb .b { font-size: 28px; }
+  .bdboard.dense .bdct { font-size: 18px; bottom: 7px; right: 10px; }
   .bdboard.dense .bdpb .a { font-size: 16px; }
   .bdboard.dense .ch .nm { font-size: 19px; }
   .bdboard.dense .bbtns button { height: 54px; font-size: 18px; }
@@ -789,6 +798,7 @@
     .bdboard.port .bdcard .bdpb .b { font-size: 24px; }
     .bdboard.port .bdcard .bdpb .a { font-size: 14px; margin-top: 1px; }
     .bdboard.port .bdcard .pill { top: 6px; right: 8px; font-size: 11px; padding: 2px 8px; }
+    .bdboard.port .bdct { right: 9px; bottom: 5px; font-size: 15px; }
     .bdboard.port .bdcard .bbtns { margin-top: 6px; gap: 8px; }
     .bdboard.port .bdcard .bbtns button { height: 46px; font-size: 18px; }
     .bdboard.port .bdcard .foot { margin-top: 5px; font-size: 12px; }
@@ -1465,6 +1475,7 @@ setInterval(() => {
   if ((view !== 'event' && view !== 'setup') || !ev.start || ev.end) return; // setup: the board behind its sheet keeps ticking
   const c = document.getElementById('clock');
   if (c) c.textContent = fmt(Date.now() - ev.start);
+  if (ev.bd) $app.querySelectorAll('.bdct .run').forEach(el => { const m = +el.parentNode.dataset.m; if (ev.bd.drawn[m]) el.textContent = fmt(Date.now() - ev.bd.drawn[m]); });
 }, 250);
 
 /* =====================================================================
@@ -1680,7 +1691,7 @@ function bdDone(m) {
   if (ev.log.length >= TOTAL) ev.end = now;
   bdCommit(before); render();
   const E = enriched(), r = [...E].reverse().find(x => x.m === m);
-  bdFlash(m, `✓ ${BD_SHORT[b]} ${r ? fmt(r.split) : ''}`);
+  bdFlash(m, `✓ ${r ? fmt(r.split) : BD_SHORT[b]}`, true);
   if (ev.end) { releaseAwake(); toast(`Finished! Team time ${fmt(ev.end - ev.start)}`); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
 }
 function bdPass(m) {
@@ -1697,7 +1708,7 @@ function bdClaim(m, f) {
   const before = bdSnap(), now = Date.now();
   const b = src.splice(1 + Math.floor(Math.random() * (src.length - 1)), 1)[0]; // never their current card
   ev.bd.decks[m].unshift(b); ev.bd.drawn[m] = now; ev.bd.acts.push({ t: now, m, type: 'claim', b, from: f });
-  bdCommit(before); render(); bdFlash(m, `Claimed from ${names[f]}`);
+  bdCommit(before); render(); bdFlash(m, `From ${names[f]}`);
 }
 /** Athletes whose deck differs between two snapshots (to show whose card Undo/Redo changed). */
 const bdChanged = (a, b) => { const x = JSON.parse(a).decks, y = JSON.parse(b).decks; return x.map((d, m) => (JSON.stringify(d) !== JSON.stringify(y[m]) ? m : -1)).filter(m => m >= 0); };
@@ -1715,10 +1726,16 @@ function bdRedo() {
   save(KEY_EVENT, ev); render(); bdChanged(now, next).forEach(m => bdFlash(m, 'Redone'));
   if (ev.end) { releaseAwake(); setTimeout(() => { if (ev.end) { view = 'results'; render(); } }, 1800); }
 }
-function bdFlash(m, text) {
-  const el = $app.querySelector(`.bdcard[data-m="${m}"] .bdflash`);
-  if (!el) return;
-  el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+const BD_HOLD = 2600, bdHeld = {}; // m → { text, ok, t }: the note a card timer is holding
+function bdFlash(m, text, ok) { bdHeld[m] = { text, ok: !!ok, t: Date.now() }; const c = $app.querySelector(`.bdcard[data-m="${m}"]`); if (!c) return; const fin = c.classList.contains('fin'), el = c.querySelector('.bdct'), html = bdTimerHTML(m, fin);
+  if (el) el.outerHTML = html; else (fin ? c : c.querySelector('.panel') || c).insertAdjacentHTML('beforeend', html); }
+/** The card timer: running time on the current card (from when it was revealed), plus any held note fading out.
+ *  The held note is kept in bdHeld, so a redraw from another athlete's tap carries on its fade where it was. */
+function bdTimerHTML(m, finCard) {
+  const h = bdHeld[m], age = h ? Date.now() - h.t : Infinity, hold = age < BD_HOLD;
+  const run = finCard || !ev.start ? '' : fmt((ev.end || Date.now()) - ev.bd.drawn[m]);
+  if (!hold && !run) return '';
+  return `<div class="bdct${hold ? ' hold' : ''}" data-m="${m}"${hold ? ` style="--d:-${age}ms"` : ''}>${hold ? `<span class="held${h.ok ? ' ok' : ''}">${esc(h.text)}</span>` : ''}${run ? `<span class="run">${run}</span>` : ''}</div>`;
 }
 /** Who holds each piece of equipment: athletes whose current card needs it, earliest draw first. */
 function bdEquipState() {
@@ -1776,9 +1793,8 @@ function renderBlind() {
     const pl = bdPassLeft(m, bd), passTxt = bd.passes === 'unl' ? 'unlimited passes' : `${Math.max(0, pl)} pass${pl === 1 ? '' : 'es'} left`;
     const head = `<div class="ch"><span class="nm">${esc(names[m])}</span><span class="meta"><b>${mine.length}</b> of ${n} blocks · <b>${tot ? Math.round((myPts / tot) * 100) : 0}%</b> of their work${dense ? '' : `<span class="pt${bd.passes === 'unl' ? ' unl' : ''}"><br>${passTxt}</span>`}</span></div>
       <div class="mini"><i style="width:${tot ? (myPts / tot) * 100 : 0}%;background:${dk.length ? MEMBER_COLORS[m] : 'var(--good)'}"></i></div>`;
-    const flash = '<div class="bdflash"></div>';
     if (!started) {
-      return `<div class="bdcard" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}<div class="bdwait"><span class="stack">${'<i></i>'.repeat(5)}</span><div><b>${dk.length} cards dealt</b><br><span class="sub2">${bdPct(bdLoad(dk, pts), bdTotal(pts, HYROX)).toFixed(1)}% of the work · hidden until the clock starts</span></div></div>${flash}</div>`;
+      return `<div class="bdcard" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}<div class="bdwait"><span class="stack">${'<i></i>'.repeat(5)}</span><div><b>${dk.length} cards dealt</b><br><span class="sub2">${bdPct(bdLoad(dk, pts), bdTotal(pts, HYROX)).toFixed(1)}% of the work · hidden until the clock starts</span></div></div></div>`;
     }
     if (!dk.length) {
       const fin = mine.length ? mine[mine.length - 1].t : null;
@@ -1786,7 +1802,7 @@ function renderBlind() {
       return `<div class="bdcard fin" data-m="${m}" style="--col:${MEMBER_COLORS[m]}">${head}
         <div class="bdfin"><div class="fh"><span class="big">✓ All done</span><span class="sub2">${fin ? `finished at ${fmt(fin - ev.start)}` : ''}${donors.length ? ' · Help out? Claim a hidden card' : ''}</span></div>
           ${donors.length ? `<div class="claims">${donors.map(f => `<button class="claim" data-act="bdClaim" data-m="${m}" data-f="${f}"><span class="dot" style="background:${MEMBER_COLORS[f]}"></span>${esc(names[f])}<small>${bd.decks[f].length - 1} hidden · ${bdAmt(bdLoad(bd.decks[f], pts), pts)} left</small></button>`).join('')}</div>
-          <p class="sub2" style="margin:6px 0 0;font-size:12px">Takes a random card from their hidden deck, never the one they're on.</p>` : ''}</div>${flash}</div>`;
+          <p class="sub2" style="margin:6px 0 0;font-size:12px">Takes a random card from their hidden deck, never the one they're on.</p>` : ''}</div>${bdTimerHTML(m, true)}</div>`;
     }
     const k = dk[0], q = bdEquipOf(k);
     let badge = 'no equipment', busy = false;
@@ -1801,10 +1817,10 @@ function renderBlind() {
       <div class="panel" style="background:${bdMix(BLOCK_COLORS[k], 0.22)};box-shadow:inset 0 0 0 1.5px ${bdMix(BLOCK_COLORS[k], 0.6)}">
         <span class="sw" style="background:${BLOCK_COLORS[k]}"></span>
         <div class="bdpb"><span class="k">Now · ${dk.length === 1 ? 'last block!' : `block ${mine.length + 1}`}</span><div class="b">${BLOCK[k].name}</div><div class="a">${BD_AMT[k]}</div></div>
-        <span class="pill ${busy ? 'busyp' : ''}">${badge}</span></div>
+        <span class="pill ${busy ? 'busyp' : ''}">${badge}</span>${bdTimerHTML(m)}</div>
       <div class="bbtns"><button class="pass ${busy && canPass ? 'hint' : ''}" data-act="bdPass" data-m="${m}" ${canPass ? '' : 'disabled'}>${!canPass ? (dk.length < 2 ? 'Pass · last card' : 'Pass · none left') : busy ? `Pass · ${q.label.toLowerCase()} busy` : 'Pass'}</button>
         <button class="done" data-act="bdDone" data-m="${m}" ${ev.end ? 'disabled' : ''}>Done ✓</button></div>
-      <div class="foot"><span class="stack">${'<i></i>'.repeat(Math.min(5, dk.length - 1))}</span><span class="hid">${dk.length - 1} hidden</span>${dense || !lr ? '' : `<span class="last">last: ${BLOCK[lr.b].name} in <b>${fmt(lr.split)}</b></span>`}</div>${flash}</div>`;
+      <div class="foot"><span class="stack">${'<i></i>'.repeat(Math.min(5, dk.length - 1))}</span><span class="hid">${dk.length - 1} hidden</span>${dense || !lr ? '' : `<span class="last">last: ${BLOCK[lr.b].name} in <b>${fmt(lr.split)}</b></span>`}</div></div>`;
   }).join('');
   const cols = portrait ? 2 : N <= 4 ? 2 : N <= 6 ? 3 : 4;
   const rows = Math.max(2, Math.ceil(N / cols)); // at least 2 rows: with 2-3 athletes the cards stay the 4-athlete size
