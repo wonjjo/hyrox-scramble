@@ -298,7 +298,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 | **Workouts** | Every workout, newest first: athlete, workout, time, run pace, station time, volume and projected full Hyrox. Chips filter by workout (Full Hyrox, Half Hyrox, 4 + 4, Custom…). Tap one for its full result. |
 | **Leaderboards** | Each athlete's best projected full Hyrox; run pace (average per km, 3+ runs); most work (Hyrox volume); and **best times by workout**, top 5 for each exact workout (same runs, distance, stations and %). |
 | **Athletes** | Workouts, volume, km run, average run pace, best projected and latest workout. Tap an athlete for their Sim profile. |
-| **Stations** | Per station, per full volume: count, average, the typical value used as a stand-in, and the top 3; plus an athletes × stations table of averages. |
+| **Stations** | Per station, per full volume: count, average, the typical value used as a stand-in, and the top 3; then **Athletes compared by station**, a spider chart of each athlete's (or team's) average per full volume against everyone's average, with run pace as a spoke (dashed ring = everyone's average, further out = faster; it starts with the two who have the most workouts and names toggle on and off in any mix); plus an athletes × stations table of averages. |
 | **Trends** | Projected full Hyrox and run pace by day, one line per athlete. |
 
 **Sim athlete profile:** best projected, run pace, volume and station time; each station's average and best per full volume and rank; projected and run pace charts; **Same workout** (each exact workout with best, latest and latest vs best); **All events**; and every workout.
