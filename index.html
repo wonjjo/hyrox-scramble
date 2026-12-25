@@ -93,8 +93,9 @@
   .rdchip i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
   .rdchip span { flex: 1; font-weight: 600; } .rdchip b { font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .rdchip.off { opacity: .4; } .rdchip.off i { background: transparent !important; box-shadow: inset 0 0 0 2px var(--text-secondary); }
-  .rdbtns { display: flex; gap: 8px; } .rdbtns:empty { display: none; }
+  .rdbtns { display: flex; gap: 8px; }
   .linkbtn { border: 0; background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
+  .linkbtn:disabled { opacity: .35; }
   @media (max-width: 700px) { .radarwrap { grid-template-columns: 1fr; } .rdlegend { flex-direction: row; flex-wrap: wrap; } .rdchip { flex: 1 1 40%; } }
   .uplist { margin: 6px 0 14px; padding-left: 20px; font-size: 14px; color: var(--text-secondary); max-height: 40vh; overflow: auto; }
   .uplist li { margin: 3px 0; word-break: break-all; }
@@ -2023,7 +2024,7 @@ function spider(el, legend, S) {
       se.vals.forEach((v, i) => { const [px, py] = pt(i, v || 0); g += `<circle cx="${px}" cy="${py}" r="4.5" fill="${v != null ? se.color : '#121212'}" stroke="${v != null ? '#121212' : se.color}" stroke-width="2" data-m="${m}" data-i="${i}"/>`; }); });
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;margin:0 auto;width:${W}px;max-width:100%;height:auto">${g}</svg>`;
     legend.innerHTML = S.series.map((se, m) => `<button class="rdchip${S.shown.has(m) ? '' : ' off'}" data-m="${m}" aria-pressed="${S.shown.has(m)}"><i style="background:${se.color}"></i><span>${esc(se.name)}</span><b>${se.sub}</b></button>`).join('')
-      + `<p class="hint" style="margin:6px 0 0">${S.note} Tap names to show or hide them.</p><div class="rdbtns">${S.shown.size < S.series.length ? '<button class="linkbtn" data-all>Show all</button>' : ''}${S.shown.size ? '<button class="linkbtn" data-none>Clear</button>' : ''}</div>`;
+      + `<p class="hint" style="margin:6px 0 0">${S.note} Tap names to show or hide them.</p><div class="rdbtns"><button class="linkbtn" data-all ${S.shown.size === S.series.length ? 'disabled' : ''}>Show all</button><button class="linkbtn" data-none ${S.shown.size ? '' : 'disabled'}>Clear</button></div>`;
     legend.querySelectorAll('.rdchip').forEach(b => b.onclick = () => { const m = +b.dataset.m; S.shown.has(m) ? S.shown.delete(m) : S.shown.add(m); draw(); });
     const all = legend.querySelector('[data-all]'); if (all) all.onclick = () => { S.series.forEach((_, m) => S.shown.add(m)); draw(); };
     const none = legend.querySelector('[data-none]'); if (none) none.onclick = () => { S.shown.clear(); draw(); };

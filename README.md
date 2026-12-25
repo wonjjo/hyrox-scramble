@@ -219,7 +219,7 @@ The current event, and every event in Event Data, uses the same report:
 - **Work by station** (spider chart): one spoke per station and one shape per athlete, in their colors. Each spoke is on a relative scale, since runs take far longer than stations and one athlete may do every run:
   - **Share** (default): the athlete's share of the station's blocks (distance or reps, not time, so a fast athlete isn't shrunk for being fast). 100% = they did all of it.
   - **Pace vs team:** the team's average split there ÷ the athlete's. The dashed ring is the team average; further out = faster. Stations they didn't do sit at the center (hollow dot).
-  - Tap or hover a point for the numbers. The names beside it (with working time) toggle athletes on and off, any mix; **Show all** and **Clear** sit under them. On phones the names sit under the chart.
+  - Tap or hover a point for the numbers. The names beside it (with working time) toggle athletes on and off, any mix; **Show all** and **Clear** sit under them (greyed out when already in effect). On phones the names sit under the chart.
 - **Stations:** for each block type, the average, fastest and slowest split, plus each athlete's average × blocks, with the best average highlighted.
 - **Full log:** every tap, folded away until you tap to show it.
 
