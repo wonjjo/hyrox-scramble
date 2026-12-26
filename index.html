@@ -3086,10 +3086,11 @@ function tPlanText(p) {
 }
 /** Share of a full Hyrox: ½ × (km run ÷ 8) + ½ × (Σ station % ÷ 8) */
 const tVolume = p => p.open ? 0 : 0.5 * ((p.runs * p.dist) / 1000 / 8) + 0.5 * (tPlanStations(p).reduce((s, k) => s + p.st[k] * tCnt(p, k), 0) / 100 / 8);
-/** Identifies an exact workout for comparisons; Custom ones also list their stations, since the summary text alone can match different workouts. */
-function tPlanSig(p) {
-  const label = tPlanLabel(p);
-  return `${label} · ${tPlanText(p)}${label === 'Custom' && tPlanStations(p).length ? ` · ${tPlanStations(p).map(k => `${BLOCK_SHORT[k]}${tCnt(p, k) > 1 ? ' ×' + tCnt(p, k) : ''}`).join(', ')}` : ''}`;
+/** Identifies an exact workout for comparisons (PB, best times by workout, Same workout): the workout and the division, so Pro and
+ *  Open (different weights) are kept apart. Custom ones also list their stations, since the summary text alone can match different workouts. */
+function tPlanSig(p, div) {
+  const label = tPlanLabel(p), dl = tDivLabel(div);
+  return `${label}${dl ? ` – ${dl}` : ''} · ${tPlanText(p)}${label === 'Custom' && tPlanStations(p).length ? ` · ${tPlanStations(p).map(k => `${BLOCK_SHORT[k]}${tCnt(p, k) > 1 ? ' ×' + tCnt(p, k) : ''}`).join(', ')}` : ''}`;
 }
 function tPresetKey(p) {
   if (p.open) return null;
@@ -3404,7 +3405,7 @@ function tAddSheet(doubles = false, edit = null) {
     const pcts = [...new Set(tPlanStations(p).map(k => p.st[k]))];
     const lastHtml = (() => { // from real workouts (records/ + finished on this device) with exactly this setup, so a removed test run disappears too
       const k = lastKey(); if (!k) return '';
-      const sig = tPlanSig(p), l = tAllWorkouts(doubles ? 'doubles' : 'timer').filter(W => tKey(W) === k && tM(W).finished && tM(W).sig === sig);
+      const sig = tPlanSig(p, st.division), l = tAllWorkouts(doubles ? 'doubles' : 'timer').filter(W => tKey(W) === k && tM(W).finished && tM(W).sig === sig);
       if (!l.length) return '';
       const lw = l[l.length - 1], best = Math.min(...l.map(W => tM(W).total)), d = W => new Date(W.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       return `<div>Last time with this workout: <b>${fmt(tM(lw).total)}</b> (${d(lw)})${l.length > 1 ? ` · best <b>${fmt(best)}</b> · done ${l.length}×` : ''}</div>`;
@@ -3888,7 +3889,7 @@ function tM(W) {
     runPace: runs.length ? runs.reduce((s, r) => s + r.perFull, 0) / runs.length : null,
     bestRun: runs.length ? runs.reduce((m, r) => (r.perFull < m.perFull ? r : m)) : null,
     stTime: sts.reduce((s, r) => s + r.split, 0), vol: tVolume(p), km: (runs.length * p.dist) / 1000,
-    plan: p, sig: W.stop && W.stop.partial ? tPlanSig(p).replace(' · ', ' + partial · ') : tPlanSig(p), key: tKey(W), // "Front 4 + partial · …": never ranked with clean Front 4s
+    plan: p, sig: W.stop && W.stop.partial ? tPlanSig(p, W.division).replace(' · ', ' + partial · ') : tPlanSig(p, W.division), key: tKey(W), // "Front 4 + partial · …": never ranked with clean Front 4s
   };
   // Finished early with a partial block: its time is in the total, but it's not a completed segment
   const part = W.stop && W.stop.partial, lastT = S.length ? S[S.length - 1].t : W.start;
@@ -4011,7 +4012,7 @@ function tRecLeaders(T) {
       ${board('Run pace', 'Average pace per km over all Sim runs, at least 3 runs. Short runs give a faster pace than 1 km runs.', pace, x => `${fmt(x.avg)} /km`, x => `${x.n} runs · best ${fmt(x.best)} /km`)}
       ${board('Most work', 'Hyrox volume of all finished workouts.', vol, x => fmtNum(x.v, 1), x => `${x.n} workout${x.n === 1 ? '' : 's'}`)}
     </div>
-    <h2 class="sech">Best times by workout</h2><p class="hint" style="font-size:14px;margin:0 0 12px">Only the exact same workout is compared (same runs, distance, stations and volume).</p>
+    <h2 class="sech">Best times by workout</h2><p class="hint" style="font-size:14px;margin:0 0 12px">Only the exact same workout is compared (same runs, distance, stations, volume and division, so Pro and Open are kept apart).</p>
     <div class="twocol">${sigCards}</div>`;
 }
 function tRecAthletes(T) {

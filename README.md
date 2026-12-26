@@ -193,7 +193,7 @@ Singles workouts (and doubles teams, below) on the same iPad. Each athlete has t
 
 **Result** (per athlete):
 - Total time, average run pace per km, station time, **Hyrox volume** (with "at today's rate"), and **Projected full Hyrox**.
-- Under Total time: **PB** (with the old best) or "best before", when the athlete has finished this exact workout before.
+- Under Total time: **PB** (with the old best) or "best before", when the athlete has finished this exact workout before, in the same division (Pro and Open are never compared).
 - **Projected full Hyrox (from parts)** adds up today's run pace × 8 km, today's stations scaled to full volume, and, for stations not done today, the athlete's **own average per full volume** from their other finished Sim workouts (dashed orange, "your avg ×n"). With no history for a station it uses a typical time (dashed gray). Scramble data isn't used here.
 - A segment strip and a table: volume, split, per full volume (pace per km for runs), **vs your best** and clock time. *vs your best* compares each segment with the athlete's best per full volume for that station in earlier Sim workouts (runs: pace per km at the same run distance). **PB** means faster by at least a second; within a second shows "= best"; "first" means no earlier one.
 
@@ -298,7 +298,7 @@ Athletes are matched across events **by name**, ignoring capitals and extra spac
 | Tab | What's in it |
 |---|---|
 | **Workouts** | Every workout, newest first: athlete, workout, time, run pace, station time, volume and projected full Hyrox. Chips filter by workout (Full Hyrox, Half Hyrox, 4 + 4, Custom…). Tap one for its full result. |
-| **Leaderboards** | Each athlete's best projected full Hyrox; run pace (average per km, 3+ runs); most work (Hyrox volume); and **best times by workout**, top 5 for each exact workout (same runs, distance, stations and %). |
+| **Leaderboards** | Each athlete's best projected full Hyrox; run pace (average per km, 3+ runs); most work (Hyrox volume); and **best times by workout**, top 5 for each exact workout (same runs, distance, stations, % and **division**, so Men's Pro and Men's Open are separate cards, titled for example "Full Hyrox – Men's Pro"). |
 | **Athletes** | Workouts, volume, km run, average run pace, best projected and latest workout. Tap an athlete for their Sim profile. |
 | **Stations** | Per station, per full volume: count, average, the typical value used as a stand-in, and the top 3; then **Athletes compared by station**, a spider chart of each athlete's (or team's) average per full volume against everyone's average, with run pace as a spoke (dashed ring = everyone's average, further out = faster; it starts with the two who have the most workouts and names toggle on and off in any mix); plus an athletes × stations table of averages. |
 | **Trends** | Projected full Hyrox and run pace by day, one line per athlete. |
