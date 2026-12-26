@@ -504,6 +504,8 @@
   button.tclk:active { background: var(--surface-2); }
   .tclk { font-family: var(--mono); font-size: 58px; font-weight: 700; line-height: 1; text-align: center; white-space: nowrap; } /* fills the header under the name, centered both ways; no Next line once started */
   .tath.fin .tclk { color: var(--good); }
+  button.tclk:has(.tsplit) { flex-direction: column; gap: 0.1em; }
+  .tsplit { font-family: var(--font); font-size: 0.48em; font-weight: 800; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--c) 70%, #fff); } /* split timer: time on the current segment, in the athlete's color, scales with the clock */
   .tplan { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tnx { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tnx b { color: var(--text-primary); }
@@ -3113,6 +3115,8 @@ function tFreshPlan(key) {
 }
 
 /* ---------- per-athlete progress ---------- */
+/** When the athlete's current segment began: their last tap, or Start. The split timer under the clock counts from here, as the recorded split does. */
+const tSegStart = a => tb.taps.reduce((t, x) => x.a === a.id && x.t > t ? x.t : t, a.start);
 function tProgress(a) {
   const taps = tTaps(a), done = {};
   taps.forEach(x => { done[x.b] = (done[x.b] || 0) + 1; });
@@ -3616,7 +3620,7 @@ function renderTimer() {
     h += `<div class="tath ${a.end ? 'fin' : ''}" style="--c:${a.color}">
       ${a.team ? '<span class="tdbl">Doubles</span>' : ''}<button class="tnmrow${a.team ? ' team' : ''}" data-tact="menu" data-id="${a.id}"><span><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</span><span class="sub2">${P.count}${a.plan.open ? '' : `/${P.total}`}</span></button>
       ${!a.start ? `<div class="tstartwrap"><div><button class="tstartbtn" data-tact="start" data-id="${a.id}">Start</button><div class="tplan">${tPlanLabel(a.plan)} · ${tPlanText(a.plan)}</div></div></div>`
-        : `<button class="tclk" data-tact="menu" data-id="${a.id}" aria-label="${esc(a.name)}: result and options">${fmt((a.end || Date.now()) - a.start)}</button>
+        : `<button class="tclk" data-tact="menu" data-id="${a.id}" aria-label="${esc(a.name)}: result and options"><span class="tclkt">${fmt((a.end || Date.now()) - a.start)}</span>${a.end ? '' : `<span class="tsplit">${fmt(Date.now() - tSegStart(a))}</span>`}</button>
 `}
     </div>`;
   });
@@ -3644,7 +3648,7 @@ function renderTimer() {
     ${h}</div>`;
 }
 setInterval(() => {
-  if (view === 'timer') $app.querySelectorAll('.tclk[data-id]').forEach(el => { const a = tAth(el.dataset.id); if (a && a.start && !a.end) el.textContent = fmt(Date.now() - a.start); });
+  if (view === 'timer') $app.querySelectorAll('.tclk[data-id]').forEach(el => { const a = tAth(el.dataset.id); if (a && a.start && !a.end) { el.firstChild.textContent = fmt(Date.now() - a.start); const sp = el.querySelector('.tsplit'); if (sp) sp.textContent = fmt(Date.now() - tSegStart(a)); } });
   if (view === 'home') $app.querySelectorAll('.tlive[data-id]').forEach(el => { const a = tAth(el.dataset.id); if (a && a.start && !a.end) el.textContent = fmt(Date.now() - a.start); });
 }, 250);
 
